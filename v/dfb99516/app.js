@@ -2,16 +2,17 @@
 import * as T from './three.module.min.js';
 import { monument, L, Builder, TALL } from './geometry.js';
 import { materials, canvas, texture, speckle, blot, rnd, std, leaf } from './textures.js';
-import { surroundings, treeSpots, treeGeometry, ground, WATER } from './city.js';
-import { solid, solidAt, move, stand } from './walk.js';
+import { surroundings, treeSpots, treeGeometry, ground, WATER, SOBOR } from './city.js';
+import { solid, solidAt, move, stand, openFoot } from './walk.js';
 import { pal, inYard } from './bkd.js';
 import { GUNP, RISE, stage, GUARDP, GUARDA, POSTS, LAMPS } from './senat.js';
 import { RULERS } from './data.js';
-import { SRC, POINTS, HOME, YARD_NAME, GARDEN, PLACES, LOW } from './facts.js';
+import { SRC, POINTS, INNER, HOME, YARD_NAME, HALL_NAME, GARDEN, PLACES, LOW } from './facts.js';
 import { initMap } from './map.js';
 import { patch, rig, U } from './light.js';
 import { sky as heaven, noise, moment, lit, windows } from './sky.js';
 import { FLAME } from './lamps.js';
+import * as SB from './sobor.js';
 import { STATUE } from './statue-data.js';
 import { AO } from './ao-data.js';
 
@@ -59,9 +60,9 @@ function setSun(h, live) {
   hour = h; const m = now = moment(h % 24), moonlit = m.deg < -4, D = moonlit ? m.M : m.S, day = T.MathUtils.smoothstep(m.deg, -5, 9), u = SKY.u; nightK = m.night;
   u.sun.value.copy(m.S); u.moon.value.copy(m.M); ['top', 'hor', 'hoA', 'low', 'glow', 'cL', 'cD'].forEach((k, i) => u[k].value.copy(m.c[i])); u.prm.value.set(1, 1 - T.MathUtils.smoothstep(m.deg, -13, -5), T.MathUtils.smoothstep(m.ma, -.5, 3) * (.18 + .82 * m.night), full ? 1 : 0); turnM.makeRotationFromQuaternion(turnQ.setFromAxisAngle(polar, h / 24 * 6.28319)); u.rs.value.setFromMatrix4(turnM);
   sunL.position.copy(D).multiplyScalar(130); sunL.color.copy(moonlit ? lunar : m.sunC); sunL.intensity = moonlit ? .78 * m.moonK : m.sunK * 1.42; if (LIGHT.sun(D) && !live) LIGHT.due(); U.uMisc.value.z = sunL.intensity > .02 ? moonlit ? .45 : .60 : 0;
-  hemi.color.copy(mixC('#3d4f86', '#cfe0f2', day)); hemi.groundColor.copy(mixC('#1d1c22', '#8c7f68', day)); hemi.intensity = .95 - .63 * day; scene.fog.color.copy(u.hor.value).lerp(u.hoA.value, .45).lerp(u.top.value, .18); scene.fog.density = .00105 + .0006 * m.night; scene.environmentIntensity = 2.1 - 1.42 * day; U.fgC.value.copy(u.glow.value).multiplyScalar(.32 * (1 - .75 * m.night)); R.toneMappingExposure = 1.04 + 1.15 * m.night;
+  hemi.color.copy(mixC('#3d4f86', '#cfe0f2', day)); hemi.groundColor.copy(mixC('#1d1c22', '#8c7f68', day)); hemi.intensity = .95 - .63 * day; scene.fog.color.copy(u.hor.value).lerp(u.hoA.value, .45).lerp(u.top.value, .18); scene.fog.density = .00105 + .0006 * m.night; scene.environmentIntensity = 2.1 - 1.42 * day; U.fgC.value.copy(u.glow.value).multiplyScalar(.32 * (1 - .75 * m.night)); R.toneMappingExposure = .97 + 1.22 * m.night;
   if (!live || performance.now() - envAt > 220) { envAt = performance.now(); const old = envT; envT = pm.fromScene(SKY.env, .015, .1, 100); scene.environment = envT.texture; old?.dispose(); }
-  U.uWin.value = windows(h % 24); FIRE.forEach(l => { l.on = lit(h % 24, l.k); }); flames(0); if (glass) glass.emissiveIntensity = .3 + m.night * 5; halo.visible = FIRE.some(l => l.on > 0); if (!live) LIGHT.fresh(); dirty = true;
+  if (SOB) setHall(); U.uWin.value = windows(h % 24); FIRE.forEach(l => { l.on = lit(h % 24, l.k); }); flames(0); if (glass) glass.emissiveIntensity = .3 + m.night * 5; halo.visible = FIRE.some(l => l.on > 0); if (!live) LIGHT.fresh(); dirty = true;
   const H = Math.floor(h % 24), I = Math.floor(h % 1 * 60 + .01); $('hour').textContent = `${String(H).padStart(2, '0')}:${String(I).padStart(2, '0')}`; $('alt').textContent = m.deg > -.5 ? `солнце ${Math.max(0, Math.round(m.deg))}° над горизонтом` : m.deg > -6 ? 'солнце село, зажигают фонари' : m.ma > 1 ? `ночь, луна на ${Math.round(m.ma)}°` : 'ночь, горят фонари';
 }
 /* пламя чуть дрожит; у посетителя ночью в руке свой фонарик */
@@ -107,6 +108,23 @@ async function spasYard() {
   // из двора не видно ничего, что ниже дворцовых стен: такое там не рисуется
   const c = new T.Vector3(); s.behind = scene.children.filter(m => { if (m === s.root || m === sky || m.isLight || m.isSprite) return false; if (m === BELLO?.root) return true; if (!m.isMesh) return false; const g = m.isInstancedMesh ? m : m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const b = g.boundingSphere; c.copy(b.center).applyMatrix4(m.matrixWorld); const d = Math.hypot(c.x - YC[0], c.z - YC[1]) - b.radius - 36; return d > 0 && (c.y + b.radius + .8 - 1.65) / d < .30; });
 }
+/* Архангельский собор: сначала фасады с дверями, потом интерьер. На телефоне грузится, когда к нему подходят */
+let SOB = null, sobP = null, sobN = 0; const wantSobor = () => sobP ||= (SB.able ? sobor() : Promise.reject(new Error('браузер не умеет распаковывать'))).catch(e => { console.warn('Архангельский собор остался простым:', e); if (SB.able && ++sobN < 4) setTimeout(() => { sobP = null; if (!touch) wantSobor(); }, 12000 * sobN); });      // связь пропала: попробовать ещё
+async function sobor() {
+  let o = SOB?.o; if (!o) { o = await SB.outside({ lite: touch && !window.__sobFull }); SB.IN.scale = o.META.ls; scene.add(o.root); setHall(); await compile(); settle(o.root, m => m.castShadow); for (const m of scene.children.filter(m => /^sob0/.test(m.name))) { scene.remove(m); LIGHT.drop(m); m.geometry.dispose(); }
+  openFoot(SOBOR); solidAt(4, SB.solids(o.META, false), ...SB.AT, 28); SOB = { o, i: null, deep: false, seen: false, eye: 0, shut: true }; relight(); window.soborReady = 1; }
+  if (touch) await new Promise(r => setTimeout(r, 400));
+  const i = await SB.inside({ lite: touch && !window.__sobFull, aniso: Math.min(touch ? 4 : 8, R.capabilities.getMaxAnisotropy()) }); for (const t of i.maps) { R.initTexture(t); await new Promise(f => setTimeout(f, 20)); } scene.add(i.root); await compile(); every(i.root, m => LIGHT.own(m)); i.root.visible = false; solidAt(4, SB.solids(o.META, true), ...SB.AT, 28); SOB.i = i; dirty = true; window.hallReady = 1;
+}
+const setHall = () => { const u = SKY.u; SB.hour(now, hour % 24, u.top.value.clone().lerp(u.hor.value, .55)); };
+/* двери, полутьма внутри и что сейчас видно: за закрытыми дверями улица не рисуется, а с улицы не рисуется зал */
+function hall(dt, t) {
+  if (!SOB) return false; const p = cam.position, l = SB.toL(p.x, p.y, p.z), z = mode === 'orbit' ? 0 : SB.zone(l), q = SB.step(l, dt, !!SOB.i && mode !== 'orbit'); let act = q.act; if (q.act) moving = 3; else if (moving && !--moving) { every(SOB.o.root, m => { if (m.name === 'sob-door') { LIGHT.drop(m); LIGHT.cast(m); } }); relight(); }
+  SOB.zone = z; SOB.shut = q.shut; const eye = z ? 1 : 0; if (Math.abs(SOB.eye - eye) > .004) { SOB.eye += (eye - SOB.eye) * Math.min(1, dt * 1.6); act = true; } else SOB.eye = eye;
+  const seen = !!SOB.i && (z > 0 || !q.shut); if (seen !== SOB.seen) { SOB.seen = seen; SOB.i.root.visible = seen; every(SOB.i.root, m => { if (!m.castShadow) return; if (seen) LIGHT.cast(m); else LIGHT.drop(m); }); relight(); act = true; }
+  if (seen && SB.roomDue(SOB.i)) { SB.room(R, pm, SOB.i, sunL, hemi); act = true; } SOB.deep = z > 0 && q.shut; SOB.o.out.visible = !SOB.deep; SB.glow(seen && !calm ? t : 0, SOB.eye); return act;
+}
+let moving = 0;
 /* место у угла казарм: сайт ставит туда модель, которую его владелец положил в models/pushka.glb. Нет файла, площадка остаётся пустой */
 let GUNO = null, gunNo = false, gunP = null; const wantGun = () => gunP ||= ownModel().catch(e => { gunNo = true; const p = POINTS.find(p => p[0] === 'gun'); if (p) p[5] += ' Самой пушки здесь сейчас нет, площадка пустая.'; console.info('Площадка у казарм осталась пустой:', e.message || e); });
 /* мягкая тень на земле под предметом: угольник или круг. Размыто тенью холста, потому что фильтра blur нет в Safari */
@@ -128,7 +146,7 @@ async function ownModel() {
 const stageGeo = () => { const B = new Builder(); stage(B); return Object.values(B.geometries()); };
 /* подробный часовой: отдельным файлом, грузится вместе с пушкой */
 let guardP = null; const wantGuard = () => guardP ||= import('./guard.js').then(async m => { const g = m.guard({ aniso: Math.min(touch ? 4 : 8, R.capabilities.getMaxAnisotropy()) }); g.position.set(GUARDP[0], L.plaza, GUARDP[1]); g.rotation.y = GUARDA; g.updateMatrixWorld(true); scene.add(g); soft(GUARDP[0] + Math.sin(GUARDA) * .05, L.plaza + .006, GUARDP[1] + Math.cos(GUARDA) * .05, .95, .8, .72, 0, 1); soft(POSTS[1][0], L.plaza + .005, POSTS[1][1], 1.86, 1.86, .66, GUARDA - Math.PI / 2); await compile(); settle(g, () => true); relight(); window.guardReady = 1; }).catch(e => console.warn('Часовой не загрузился:', e));
-const late = { 'Царь-пушка': [() => GUNO || gunNo, () => { wantGuard(); return wantGun(); }, 'Подгружаю Царь-пушку'], 'Царь-колокол': [() => BELLO, wantBell, 'Подгружаю подробный колокол'], 'Спас на Бору': [() => SPASO, wantSpas, 'Подгружаю Спас на Бору'] };
+const late = { 'Царь-пушка': [() => GUNO || gunNo, () => { wantGuard(); return wantGun(); }, 'Подгружаю Царь-пушку'], 'Царь-колокол': [() => BELLO, wantBell, 'Подгружаю подробный колокол'], 'Спас на Бору': [() => SPASO, wantSpas, 'Подгружаю Спас на Бору'], 'Архангельский собор': [() => SOB?.i || !SB.able, wantSobor, 'Подгружаю Архангельский собор'], 'Внутри собора': [() => SOB?.i || !SB.able, wantSobor, 'Подгружаю собор и его интерьер'] };
 // полочки и верх цоколей в тени светит только небо, и они синели, как просветы: рассеянный свет для них теплее
 const warm = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '{ float up = max(0., dot(geometryNormal, (viewMatrix * vec4(0., 1., 0., 0.)).xyz)); vec3 w = mix(vec3(1.), vec3(1.08, .96, .74), up); irradiance *= w; iblIrradiance *= w; }\n#include <lights_fragment_end>'); };
 /* вечером в окнах горит свет: у каждого окна своё число, по нему и решается, горит ли оно в этот час */
@@ -191,6 +209,7 @@ function city() {
   windowIds(S.geos.winS);
   const flatK = /^(cob|winS|clock|script|icon|fres|lampG|lampR|flame)$/;
   for (const [k, g] of Object.entries(S.geos)) { const mt = D[k] || std({ color: C[k] || '#ccc', roughness: .85 }); mt.onBeforeCompile = own[k] || warm; { const q = own[k] ? k === 'winS' || !/^(c|h)/.test(k) || k === 'cob' ? k : 'wins' : 'warm'; mt.customProgramCacheKey = () => q; } for (const h of pieces(g)) { const m = new T.Mesh(h, mt); m.name = k; m.castShadow = !flatK.test(k); m.matrixAutoUpdate = false; scene.add(m); } }
+  for (const [k, g] of Object.entries(S.simple)) { const m = new T.Mesh(g, D[k] || std({ color: C[k] || '#ccc', roughness: .85 })); if (!D[k]) { m.material.onBeforeCompile = warm; m.material.customProgramCacheKey = () => 'warm'; } m.name = 'sob0' + k; m.castShadow = !flatK.test(k); m.matrixAutoUpdate = false; scene.add(m); }
   solidAt(3, stageGeo(), ...GUNP, 6);
   const gt = texture(canvas(512, 512, (x, w, h) => { x.fillStyle = '#dcdcdc'; x.fillRect(0, 0, w, h); for (let i = 0; i < 26000; i++) { const v = 170 + rnd() * 85 | 0; x.fillStyle = `rgba(${v},${v},${v},.5)`; const s = 1 + rnd() * 2.4; x.fillRect(rnd() * w, rnd() * h, s, s); } blot(x, w, h, 'rgba(120,120,120,.10)', 60, 34); }, 1)); gt.repeat.set(1 / 6, 1 / 6);
   { const mt = std({ map: gt, vertexColors: true, roughness: .95 }); for (const h of pieces(S.terrain, 2500, 120)) { const m = new T.Mesh(h, mt); m.name = 'land'; m.castShadow = true; scene.add(m); } }
@@ -217,9 +236,10 @@ $('cardX').onclick = () => { $('card').hidden = true; };
 const me = { x: -10.5, z: 47, y: L.plaza, eye: L.plaza + 1.65, yaw: 0, pitch: 0, vy: 0, dy: 0, air: false }, orb = { t: new T.Vector3(0, 5, 0), r: 78, a: .5, p: .32 }; let mode = 'walk', W = 1, H = 1, fly = null;
 const look = (fx, fy, fz, tx, ty, tz) => ({ yaw: Math.atan2(-(tx - fx), -(tz - fz)), pitch: Math.atan2(ty - fy, Math.hypot(tx - fx, tz - fz)) });
 const at = (u, v, y) => { const p = pal(u, v); return [p[0], y, p[1]]; };
-const VIEWS = [['С плаца', [-10.5, L.plaza, 47], [0, 11.6, 0]], ['У статуи', [-2.4, 0, 12.4], [.1, 8.2, 0]], ['Под куполом', [.2, 1.67, 3.3], [0, 14.6, -.4]], ['Галерея', [-12.93, 0, 9.4], [-12.93, 2.9, -4]], ['Лестница', [16.5, L.plaza, 11], [16.3, -7.5, -10]], ['Фасад к реке', [-13, L.garden, -47], [0, -2.6, -10]], ['Вид на реку', [2, 0, -12.8], [-10, -6, -120]], ['Царь-колокол', [72.6, L.plaza, 110.6], [70, 3.3, 122.8]], ['Спас на Бору', at(41.5, 91.5, L.plaza), at(53.5, 60, 7.4)], ['Царь-пушка', [36.07, L.plaza, 272.2], [46.83, 1.62, 269.9]], ['С высоты', null]];
+const VIEWS = [['С плаца', [-10.5, L.plaza, 47], [0, 11.6, 0]], ['У статуи', [-2.4, 0, 12.4], [.1, 8.2, 0]], ['Под куполом', [.2, 1.67, 3.3], [0, 14.6, -.4]], ['Галерея', [-12.93, 0, 9.4], [-12.93, 2.9, -4]], ['Лестница', [16.5, L.plaza, 11], [16.3, -7.5, -10]], ['Фасад к реке', [-13, L.garden, -47], [0, -2.6, -10]], ['Вид на реку', [2, 0, -12.8], [-10, -6, -120]], ['Царь-колокол', [72.6, L.plaza, 110.6], [70, 3.3, 122.8]], ['Спас на Бору', at(41.5, 91.5, L.plaza), at(53.5, 60, 7.4)], ['Царь-пушка', [36.07, L.plaza, 272.2], [46.83, 1.62, 269.9]], ['Архангельский собор', [...SB.toW(-9, 0, 40).slice(0, 1), L.plaza, SB.toW(-9, 0, 40)[2]], SB.toW(0, 17, 0)], ['Внутри собора', SB.toW(0, .55, 7.4), SB.toW(0, 6.4, -6), true], ['С высоты', null]].filter(v => SB.able || v[0] !== 'Внутри собора');
 function go(i, now) {
-  const v = VIEWS[i]; if (i) $('hint').classList.add('off'); { const q = late[v[0]]; if (q && !q[0]()) { $('hint').textContent = q[2]; $('hint').classList.remove('off'); q[1]().then(() => $('hint').classList.add('off')); } } document.querySelectorAll('#views button').forEach((b, k) => b.setAttribute('aria-pressed', k === i)); $('card').hidden = true;
+  const v = VIEWS[i]; if (i) $('hint').classList.add('off'); if (v[3] && !SOB?.i) { $('hint').textContent = late[v[0]][2]; $('hint').classList.remove('off'); wantSobor().then(() => { $('hint').classList.add('off'); if (SOB?.i) go(i, true); }); return; }      // в зал можно попасть, только когда он загрузился
+  { const q = late[v[0]]; if (q && !q[0]()) { $('hint').textContent = q[2]; $('hint').classList.remove('off'); q[1]().then(() => $('hint').classList.add('off')); } } document.querySelectorAll('#views button').forEach((b, k) => b.setAttribute('aria-pressed', k === i)); $('card').hidden = true;
   if (!v[1]) { setMode('orbit'); return; } setMode('walk'); const [x, y, z] = v[1], q = look(x, y + 1.65, z, ...v[2]); fly = { t: 0, a: { p: cam.position.clone(), yaw: curYaw(), pitch: curPitch() }, b: { p: new T.Vector3(x, y + 1.65, z), ...q } }; let d = fly.b.yaw - fly.a.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); fly.b.yaw = fly.a.yaw + d; Object.assign(me, { x, y, z, eye: y + 1.65, yaw: fly.b.yaw, pitch: q.pitch, vy: 0, air: false }); if (calm || now) fly = null; dirty = true;
 }
 const eul = new T.Euler(0, 0, 0, 'YXZ'), curYaw = () => eul.setFromQuaternion(cam.quaternion).y, curPitch = () => eul.setFromQuaternion(cam.quaternion).x;
@@ -281,7 +301,7 @@ function sharp(v) { ratio = Math.max(minR, Math.min(maxR, v)); fit(); keep.set(f
 function adapt(raw) {
   if (raw > 400) return; sum += raw; if (++cnt < 14) return; const avg = sum / cnt; sum = cnt = 0;
   if (prev && avg > prev[0] * .9) { const r = prev[1]; prev = 0; cap = maxR; adapt.floor = Math.max(45, avg * 1.3); sharp(r); return; }   // меньше точек не помогло: частоту держит сам экран, режим экономии или окно закрыто другим. Возвращаем как было
-  prev = 0; if (avg < 22) adapt.floor = 0;
+  prev = 0; if (avg < 22) adapt.floor = 0; else if (avg > 37 && adapt.floor) adapt.floor *= .97;      // стало совсем тяжело: скоро пробуем ещё раз
   if (avg > (adapt.floor || 27) && ratio > minR) { prev = [avg, ratio]; cap = ratio; easy = 0; sharp(ratio * Math.max(.6, Math.min(.9, Math.sqrt(20 / avg)))); }
   else if (avg < 18.5 && ratio < maxR - .01) { if (ratio < cap * .9 - .01) { if (++good > 7) sharp(Math.min(cap * .9, ratio * 1.12)); } else if (++easy > 36) { easy = 0; cap = Math.min(maxR / .9, cap * 1.3); } } else good = 0;      // долго шло легко: потолок понемногу поднимается обратно
 }
@@ -294,21 +314,21 @@ function frame(t) {
   if (act || dirty) idle = 0; else idle += raw; if (!run && !act && !dirty && (idle > 700 && (touch || calm || idle > 9e4))) { ran = false; return; } if (!run && idle > 2500 && (skip = !skip)) { ran = false; return; }
   if (!calm) { wind += dt; SKY.u.dr.value.set(wind * .00055 + .21, wind * .00034 + .07); U.clO.value.x = wind * .0036 + CLOUD0[0]; U.clO.value.y = wind * .0023 + CLOUD0[1]; if (halo.visible) flames(t / 1000); }
   if (run) { setSun((hour + dt * PACE) % 24, true); $('sun').value = hour < 4 ? hour + 24 : hour; }
-  dirty = false; aimOld = true; place(); draw(); if (ran) adapt(raw); ran = true; if (touch && !bellP && Math.hypot(cam.position.x - 70, cam.position.z - 122.8) < 72 && !fly) wantBell(); if ((!gunP || !guardP) && !fly && gunD() < (touch ? 95 : 170)) { wantGuard(); wantGun(); }
+  dirty = false; aimOld = true; place(); if (hall(dt, t / 1000)) dirty = true; draw(); if (ran) adapt(raw); ran = true; if (touch && !bellP && Math.hypot(cam.position.x - 70, cam.position.z - 122.8) < 72 && !fly) wantBell(); if ((!gunP || !guardP) && !fly && gunD() < (touch ? 95 : 170)) { wantGuard(); wantGun(); } if (touch && !sobP && !fly && Math.hypot(cam.position.x - SB.AT[0], cam.position.z - SB.AT[1]) < 78) wantSobor();
 }
 function place() {
   const base = W / H < 1 ? 74 : 60; cam.fov = 2 * Math.atan(Math.tan(base * Math.PI / 360) * zoom) * 57.29578; cam.updateProjectionMatrix();
   if (mode === 'orbit') { const c = Math.cos(orb.p), k = W / H < 1 ? 1.45 : 1; cam.position.set(orb.t.x + orb.r * k * c * Math.sin(orb.a), orb.t.y + orb.r * k * Math.sin(orb.p), orb.t.z + orb.r * k * c * Math.cos(orb.a)); const g = ground(cam.position.x, cam.position.z) + 1.5; if (cam.position.y < g) cam.position.y = g; cam.lookAt(orb.t); }
   else if (fly) { const s = fly.t * fly.t * (3 - 2 * fly.t), A = fly.a, Bq = fly.b; cam.position.lerpVectors(A.p, Bq.p, s); cam.position.y += Math.sin(s * Math.PI) * Math.min(14, A.p.distanceTo(Bq.p) * .22); cam.rotation.set(A.pitch + (Bq.pitch - A.pitch) * s, A.yaw + (Bq.yaw - A.yaw) * s, 0, 'YXZ'); if (fly.t >= 1) fly = null; }
   else { cam.position.set(me.x, me.eye, me.z); cam.rotation.set(me.pitch, me.yaw, 0, 'YXZ'); }
-  cam.updateMatrixWorld(); sky.position.copy(cam.position); const k = 2 * Math.tan(cam.fov * Math.PI / 360) * (touch ? 40 : 34) / H; for (const s of marks) { s.visible = showMarks && s.position.distanceTo(cam.position) < (mode === 'orbit' ? 400 : 62) && s.position.distanceTo(cam.position) > 1.4; s.scale.set(k, k, 1); }
+  cam.updateMatrixWorld(); sky.position.copy(cam.position); const k = 2 * Math.tan(cam.fov * Math.PI / 360) * (touch ? 40 : 34) / H; for (const s of marks) { s.visible = showMarks && (INNER.test(s.userData.p[0]) ? SOB?.seen && SOB.zone > 0 : !SOB?.deep) && s.position.distanceTo(cam.position) < (mode === 'orbit' ? 400 : 62) && s.position.distanceTo(cam.position) > 1.4; s.scale.set(k, k, 1); }
   if (mode === 'walk') who(); where(); MAP?.update(cam.position.x, cam.position.z, curYaw());
 }
 /* заголовок: у чего вы стоите */
 let here = null, begun = false;
 function where() {
   const { x, y, z } = cam.position; begun ||= mode === 'orbit' || Math.hypot(x + 10.5, z - 47) > 1.2; const far = L => { let b = 1e9; for (let i = 0; i < L.length; i++) { const [ax, az] = L[i], [bx, bz] = L[i + 1] || L[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); b = Math.min(b, Math.hypot(x - ax - dx * t, z - az - dz * t)); } return b; };
-  const q = mode === 'orbit' || !begun ? HOME : inYard(x, z, 2) ? YARD_NAME : (y < -7 ? LOW : PLACES).find(p => far(p[3]) < p[4]) || (y < -7 ? GARDEN : HOME); if (q === here) return; here = q; $('topT').textContent = q[0]; $('topS').textContent = q[1]; $('topL').textContent = q[2] || ''; $('topL').hidden = !q[2]; flush();
+  const q = mode === 'orbit' || !begun ? HOME : SOB && SB.zone(SB.toL(x, y, z)) ? HALL_NAME : inYard(x, z, 2) ? YARD_NAME : (y < -7 ? LOW : PLACES).find(p => far(p[3]) < p[4]) || (y < -7 ? GARDEN : HOME); if (q === here) return; here = q; $('topT').textContent = q[0]; $('topS').textContent = q[1]; $('topL').textContent = q[2] || ''; $('topL').hidden = !q[2]; flush();
 }
 /* три строки заголовка начинаются с одной вертикали: учитывается и поле буквы, и поле красной метки */
 const ink = document.createElement('canvas').getContext('2d');
@@ -317,7 +337,8 @@ addEventListener('resize', () => flush()); document.fonts?.ready.then(() => flus
 const draw = all => {
   BELLO?.lod(cam.position); const yard = inYard(cam.position.x, cam.position.z, 4) && cam.position.y < 26; if (SPASO) { SPASO.root.visible = yard || mode === 'orbit' || cam.position.y > 30; if (yard !== SPASO.yard) { SPASO.yard = yard; for (const m of SPASO.behind) m.visible = !yard; } }
   const e = cam.matrixWorld.elements, p = cam.position; U.hP.value.set(p.x + e[0] * .35 - e[4] * .4, p.y + e[1] * .35 - e[5] * .4, p.z + e[2] * .35 - e[6] * .4, 13); halo.material.uniforms.pw.value = (full ? 1 : .55) * (1 - .3 * T.MathUtils.smoothstep(now.deg, -4, 1));
-  LIGHT.render({ at: mode === 'orbit' ? orb.t : p, all, live: run, night: halo.visible || U.hC.value.w > 0 ? 1 : 0, ao: true, sunC: SKY.u.glow.value, rays: now.deg > -3 && now.deg < 60 ? T.MathUtils.lerp(.85, .22, now.high) * T.MathUtils.smoothstep(now.deg, -3, 0) : 0, bloom: .035 + .05 * nightK, ui });
+  const hid = []; if (SOB?.deep) for (const m of scene.children) if (m.visible && m !== SOB.o.root && m !== SOB.i.root && !m.isLight) { m.visible = false; hid.push(m); }
+  LIGHT.render({ at: mode === 'orbit' ? orb.t : p, all, live: run, night: halo.visible || U.hC.value.w > 0 ? 1 : 0, ao: true, sunC: SKY.u.glow.value, rays: !SOB?.deep && now.deg > -3 && now.deg < 60 ? T.MathUtils.lerp(.8, .17, T.MathUtils.smoothstep(now.deg, 2, 15)) * T.MathUtils.smoothstep(now.deg, -3, 0) : 0, bloom: .035 + .05 * nightK, ui }); for (const m of hid) m.visible = true;
 }, gunD = () => Math.hypot(cam.position.x - GUNP[0], cam.position.z - GUNP[1]);
 
 /* -------------------------------------------------------- интерфейс */
@@ -335,5 +356,5 @@ $('hint').textContent = touch ? 'Ходить: круг слева. Осмотр
 size();
 build().then(() => { const v = VIEWS[0], q = look(v[1][0], v[1][1] + 1.65, v[1][2], ...v[2]); Object.assign(me, q); place(); LIGHT.into(() => R.compile(scene, cam)); const hid = []; scene.traverse(m => { if (m.isMesh && m.frustumCulled) { m.frustumCulled = false; hid.push(m); } }); draw(true); for (const m of hid) m.frustumCulled = true; { const gl = R.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); } draw(true);   // всё уходит в видеопамять, пока висит заставка, чтобы первый поворот головы не дёргался
   $('load').classList.add('gone'); setTimeout(() => $('load')?.remove(), 700); setTimeout(() => $('hint').classList.add('off'), 14000); requestAnimationFrame(frame);
-  window.view = (p, t, f, n = 14) => { mode = 'test'; cam.fov = f || 60; cam.updateProjectionMatrix(); cam.position.set(...p); cam.lookAt(...t); cam.updateMatrixWorld(); sky.position.copy(cam.position); LIGHT.fresh(); for (let i = 0; i < (full ? n : 1); i++) draw(true); dirty = false; return R.info.render; }; window.dbg = { LIGHT, SKY, U, flow, when, get now() { return now; }, me, map: () => MAP, move, stand, go, setSun, scene, R, cam, marks, setMode, orb, keys, joy, seen, get ratio() { return ratio; }, adapt, who, wantBell, wantSpas, wantGun, wantGuard, pal }; window.ready = 1; if (!touch) wantBell().then(wantSpas);
+  window.view = (p, t, f, n = 14) => { mode = 'test'; cam.fov = f || 60; cam.updateProjectionMatrix(); cam.position.set(...p); cam.lookAt(...t); cam.updateMatrixWorld(); sky.position.copy(cam.position); for (let i = 0; i < 40 && hall(.1, 1); i++); LIGHT.fresh(); for (let i = 0; i < (full ? n : 1); i++) draw(true); dirty = false; return R.info.render; }; window.dbg = { SB, get SOB() { return SOB; }, hall, wantSobor, LIGHT, SKY, U, flow, when, get now() { return now; }, me, map: () => MAP, move, stand, go, setSun, scene, R, cam, marks, setMode, orb, keys, joy, seen, get ratio() { return ratio; }, adapt, who, wantBell, wantSpas, wantGun, wantGuard, pal }; window.ready = 1; if (!touch) wantBell().then(wantSpas).then(wantSobor);
 }).catch(e => { console.error(e); $('loadT').textContent = 'Не получилось запустить 3D: ' + (e.message || e); });
