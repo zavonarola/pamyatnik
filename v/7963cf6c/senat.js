@@ -123,11 +123,47 @@ function round(B, x, z) {                                            // Угло
 export const NIK = W2(-170, -471), UGL = W2(-250, -540), TRO = W2(-377, -219), KOM = W2(-402, -146);
 /* ----------------------------------------------- фонари: столбы и стёкла */
 export const LAMPS = [[-190.6, -146], [-171.5, -146.5], [-179, -176], [-190, -221], [-226, -197.8], [-262, -201.5], [-300, -204.8], [-256, -233]].map(p => W2(...p));
-function lamp(B, x, z) {
+function lamp(B, x, z, g = 'lampG') {
   B.lathe('iron', x, z, [[.20, y - .1], [.20, y + .25], [.13, y + .4], [.075, y + .8], [.055, y + 2.7], [.10, y + 2.78], [.05, y + 2.9]], 8, { seg: 9 }); B.rod('iron', [x - .28, y + 2.62, z], [x + .28, y + 2.62, z], .018, 5);
-  np(B, 'lampG', x, z, [[.13, y + 2.92], [.23, y + 3.42]], 4, .5); np(B, 'iron', x, z, [[.27, y + 3.42], [.25, y + 3.46], [.10, y + 3.66], [.12, y + 3.70], [.05, y + 3.80], [.02, y + 3.95]], 4, .5); for (let i = 0; i < 4; i++) { const e = .5 + (i + .5) * PI / 2, k = Math.SQRT2; B.rod('iron', [x + .13 * k * Math.cos(e), y + 2.92, z + .13 * k * Math.sin(e)], [x + .23 * k * Math.cos(e), y + 3.43, z + .23 * k * Math.sin(e)], .014, 4); }
+  np(B, g, x, z, [[.13, y + 2.92], [.23, y + 3.42]], 4, .5); np(B, 'iron', x, z, [[.27, y + 3.42], [.25, y + 3.46], [.10, y + 3.66], [.12, y + 3.70], [.05, y + 3.80], [.02, y + 3.95]], 4, .5); for (let i = 0; i < 4; i++) { const e = .5 + (i + .5) * PI / 2, k = Math.SQRT2; B.rod('iron', [x + .13 * k * Math.cos(e), y + 2.92, z + .13 * k * Math.sin(e)], [x + .23 * k * Math.cos(e), y + 3.43, z + .23 * k * Math.sin(e)], .014, 4); }
+}
+/* ---- место у угла казарм: каменная площадка, полосатая будка часового, фонарь. На площадку app.js ставит модель, которую владелец сайта кладёт в папку models */
+export const GUNP = [47.34, 268.71], RISE = .4;                          // середина площадки и её высота
+const gp = (a, b) => [48.07 - a, 268.71 - b];                            // a вперёд от угла казарм, b вправо
+export const POSTS = [[...gp(4.4, -4.7), .16], [...gp(3.2, -3.35), .74], [...gp(4.3, -2.48), .32]];     // фонарь, будка и часовой: круглые преграды
+export function stage(B) { const [x0, z1] = gp(4.75, -2.05), [x1, z0] = gp(-3.3, 2.05), o = { seg: 60 }; B.box('slab', x0 + .06, x1 - .06, y - .2, y + RISE - .12, z0 + .06, z1 - .06, { ...o, skip: 'tb' }); B.box('slab', x0, x1, y + RISE - .12, y + RISE, z0, z1, o); }
+/* Будка часового по фотографии 1890 года: обшита досками, «ёлка» чёрным и белым, тёсовая крыша, сзади глухой щипец, по бокам окошки. Проём смотрит туда же, куда на цветном снимке 1890-х */
+const BW = 1.24, BE = 1.91, BR = .385, BC = gp(3.2, -3.35), BF = [-.967, .219 * 1.163];
+export const GUARDP = gp(4.3, -2.48), GUARDA = Math.atan2(BF[0], BF[1]);
+function booth(B) {
+  const l = Math.hypot(...BF), f = BF.map(v => v / l), at = (n, u, h, t) => [BC[0] + n[0] * (BW / 2 + t) + n[1] * u, y + h, BC[1] + n[1] * (BW / 2 + t) - n[0] * u], N = [f, [-f[0], -f[1]], [f[1], -f[0]], [-f[1], f[0]]], H = BW / 2, o3 = (n, k = 1) => [n[0] * k, 0, n[1] * k];
+  const q = (m, n, P, t, k = 1, du = 0) => B.quad(m, ...P.map(p => at(n, p[0], p[1], t)), o3(n, k), { uv: P.map(p => m === 'booth' ? [(p[0] + H) / BW * .5 + du, p[1] / 2.48] : [p[0], p[1]]), seg: 60 }), R = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]];
+  const gable = [[-H, BE], [H, BE], [0, BE + BR], [0, BE + BR]], w0 = -.112, w1 = .076, h0 = 1.565, h1 = 1.722, holed = [R(-H, H, 0, h0), R(-H, H, h1, BE), R(-H, w0, h0, h1), R(w1, H, h0, h1)], j = .42, ap = BE + BR - .235, jt = ap - j * BR / H;
+  for (const P of [R(-H, H, 0, BE), gable]) { q('booth', N[1], P, 0, 1, .5); q('boothI', N[1], P, -.03, -1); }                                            // глухая стена
+  for (const n of [N[2], N[3]]) { for (const P of holed) { q('booth', n, P, 0); q('boothI', n, P, -.03, -1); } for (const [a, b, h] of [[w0, h0, [0, 1, 0]], [w0, h1, [0, -1, 0]]]) B.quad('boothI', at(n, a, b, 0), at(n, w1, b, 0), at(n, w1, b, -.03), at(n, a, b, -.03), h, Q); for (const [a, g] of [[w0, 1], [w1, -1]]) B.quad('boothI', at(n, a, h0, 0), at(n, a, h1, 0), at(n, a, h1, -.03), at(n, a, h0, -.03), [n[1] * g, 0, -n[0] * g], Q); }
+  for (const g of [-1, 1]) { q('booth', N[0], [[g * H, 0], [g * j, 0], [g * j, jt], [g * H, BE]], 0); q('booth', N[0], [[g * H, BE], [g * j, jt], [0, ap], [0, BE + BR]], 0); B.quad('boothI', at(f, g * j, 0, 0), at(f, g * j, jt, 0), at(f, g * j, jt, -.03), at(f, g * j, 0, -.03), [-f[1] * g, 0, f[0] * g], Q); B.quad('boothI', at(f, g * j, jt, 0), at(f, 0, ap, 0), at(f, 0, ap, -.03), at(f, g * j, jt, -.03), [-f[1] * g * .8, -1, f[0] * g * .8], Q); }      // проём под самый щипец
+  B.quad('boothI', at(f, -H, .06, 0), at(f, H, .06, 0), at(f, H, .06, -BW), at(f, -H, .06, -BW), [0, 1, 0], Q); q('boothI', f, R(-j, j, 0, .06), -.002);
+  for (const n of N) { q('boothI', n, R(-H - .03, H + .03, -.02, .07), .03); B.quad('boothI', at(n, -H - .03, .07, .03), at(n, H + .03, .07, .03), at(n, H, .07, 0), at(n, -H, .07, 0), [0, 1, 0], Q); }
+  const e = .086, k = BR / H, F0 = .11, F1 = -BW - .05, L = F0 - F1, th = .028, up = g => [f[1] * g * k, 1, -f[0] * g * k], J = [0, .285, .518, .776, .937, 1], dl = [.004, -.006, .007, -.003, .005];      // крыша: пять досок сверху вниз, концы чуть неровные; конёк накрыт двумя узкими досками
+  for (const g of [-1, 1]) { const b = BE + BR;
+    for (let i = 0; i < 5; i++) { const E = e + dl[g > 0 ? i : 4 - i], a = [g * (H + E), BE - E * k], u0 = J[i], u1 = J[i + 1], t0 = F0 - u0 * L, t1 = F0 - u1 * L, S = h => [at(f, a[0], a[1] + h, t0), at(f, a[0], a[1] + h, t1), at(f, 0, b + h, t1), at(f, 0, b + h, t0)], z = (i % 2) * .004;
+      B.quad('boothR', ...S(th + z), up(g), { uv: [[u0, 0], [u1, 0], [u1, 1], [u0, 1]], seg: 60 }); B.quad('boothI', ...S(0), up(g).map(v => -v), Q); B.quad('boothR', at(f, a[0], a[1], t0), at(f, a[0], a[1], t1), at(f, a[0], a[1] + th + z, t1), at(f, a[0], a[1] + th + z, t0), [f[1] * g, 0, -f[0] * g], { uv: [[u0, 0], [u1, 0], [u1, .04], [u0, .04]], seg: 60 });
+      if (i === 0 || i === 4) { const t = i ? F1 : F0; B.quad('boothI', at(f, a[0], a[1], t), at(f, 0, b, t), at(f, 0, b + th + z, t), at(f, a[0], a[1] + th + z, t), o3(f, i ? -1 : 1), Q); } }
+    const c = [g * .066, b - .066 * k + th], z = .022, X0 = F0 + .006, X1 = F1 - .006; B.quad('boothR', at(f, c[0], c[1] + z, X0), at(f, c[0], c[1] + z, X1), at(f, 0, b + th + z, X1), at(f, 0, b + th + z, X0), up(g), { uv: [[.33, .02], [.33, .98], [.40, .98], [.40, .02]], seg: 60 }); B.quad('boothI', at(f, c[0], c[1], X0), at(f, c[0], c[1], X1), at(f, c[0], c[1] + z, X1), at(f, c[0], c[1] + z, X0), [f[1] * g, 0, -f[0] * g], Q); for (const [t, s] of [[X0, 1], [X1, -1]]) B.quad('boothI', at(f, c[0], c[1], t), at(f, 0, b + th, t), at(f, 0, b + th + z, t), at(f, c[0], c[1] + z, t), o3(f, s), Q); }
+}
+// люди на площади: [x, z, поворот, вид]
+const fp = (e, s, a, o = {}) => [...W2(e, s), a, o];
+export const FOLK = [[...gp(6.3, 2.7), .9, {}], [...gp(6.9, 3.5), 1.1, { c: 'pBrown', cap: 1 }], [...gp(-1.6, -6.4), PI, { w: 1, c: 'pBlue', c2: 'pLight', u: 1 }], [...gp(-.8, -6.8), 2.9, {}], fp(-172, -168, .4, { c: 'pBrown' }), fp(-171.3, -168.5, .5, { w: 1, c: 'pRose', c2: 'pLight' }), fp(-184, -112, 3.6, { cap: 1 }), fp(-205, -232, 5.2, { c: 'pBrown' }), fp(-181, -262, 1.1, { w: 1, c: 'pBrown', c2: 'pBlue', u: 1 }), fp(-240, -226, 4.4, { c: 'pGreen', cap: 1 })];
+/* мостовая: булыжник от Чудова монастыря до Троицкой башни, вдоль монастыря и к воротам плитяные дорожки, тумбы */
+const COB = [[-158.8, -134.2], [-175.2, -212.4], [-89, -268.3], [-63.5, -300.5], [-153, -236.6], [-169.6, -243.9], [-157.2, -408], [-172, -462], [-186.6, -458.5], [-266.2, -250], [-357, -241.5], [-367.5, -224], [-372.5, -208.5], [-369, -206], [-356, -198.3], [-341, -187], [-337, -194.2], [-322.2, -193.7], [-202.9, -182.8], [-205, -162], [-196.9, -153.6], [-196, -132.3], [-187.2, -113.4], [-166.6, -92.1], [-156.2, -96.1]];
+export const TUMBY = Array.from({ length: 10 }, (_, i) => { const t = (i + .5) / 10, n = [-.977, .212]; return W2(-158.95 - 17.05 * t + n[0] * 2.75, -134.05 - 78.75 * t + n[1] * 2.75); });
+function paving(B) {
+  const F = (e, s, t) => { const p = W2(e, s); return [p[0], y + t, p[1]]; }, strip = (P, w) => { for (let i = 0; i + 1 < P.length; i++) { const [a, b] = [P[i], P[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [-(b[1] - a[1]) / l * w / 2, (b[0] - a[0]) / l * w / 2]; B.quad('slab', F(a[0] - n[0], a[1] - n[1], .03), F(b[0] - n[0], b[1] - n[1], .03), F(b[0] + n[0], b[1] + n[1], .03), F(a[0] + n[0], a[1] + n[1], .03), [0, 1, 0], Q); } };
+  B.plate('cob', F, COB, 0, .012, { flat: 1 }); strip([[-160.2, -133.8], [-177.2, -212.4]], 2.4); strip([[-157.2, -95.8], [-159.4, -134.2]], 1.8); strip([[-189.5, -186], [-187.5, -160], [-176.6, -103]], 1.9);
+  for (const p of TUMBY) np(B, 'cStone', p[0], p[1], [[.17, y - .05], [.14, y + .62], [.09, y + .74], [.01, y + .78]], 8, .2);
 }
 export function senateSquare(B, FOOT, tag) {
+  paving(B); stage(B); booth(B); lamp(B, ...gp(4.4, -4.7), 'lampR');
   tag('kaz', () => kazarmy(B, FOOT)); tag('arsenal', () => arsenal(B, FOOT)); tag('senate', () => senat(B, FOOT)); tag('chudov', () => chudov2(B, FOOT)); tag('apostles', () => apostles(B, FOOT)); tag('grille', () => grille(B, FOOT));
   tag('tower', () => spasskaya(B, FOOT, ...TRO, { a: 2.571, clock: 0 })); nikolskaya(B, ...NIK); round(B, ...UGL);
   { const e = [[-369.5, -207], [-356.5, -199], [-370, -138], [-388, -146]].map(p => W2(...p)), m = mid(e); FOOT.push(e); e.forEach((p, i) => front(B, wall(p, e[(i + 1) % 4], m, y), { H: 9.6, m: 'hYeb', step: 4.4, rows: [[1.6, 1.1, 1.8, 0], [5.6, 1.1, 1.8, 0]], belts: [[0, .8, .12], [4.4, 4.7, .14]], corn: [[8.8, .6]] })); hip(B, 'roofK', e, y + 9.6, 2.6, .5); }

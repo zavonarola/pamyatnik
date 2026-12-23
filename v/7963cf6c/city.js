@@ -4,7 +4,7 @@ import { Builder, L } from './geometry.js';
 import { np, cathedral, ivan, spasskaya, dome, palace, chudov, convent } from './kremlin.js';
 import { bkd } from './bkd.js';
 import { kremlinTowers, basil, elena } from './towers.js';
-import { senateSquare, NIK, UGL, TRO, KOM, LAMPS } from './senat.js';
+import { senateSquare, NIK, UGL, TRO, KOM, FOLK } from './senat.js';
 
 const TAU = Math.PI * 2, G0 = L.plaza;
 let sd = 5; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
@@ -105,7 +105,7 @@ function man(B, x, y, z, a, o = {}) {                            // фигуры
 function people(B) {
   man(B, -1.2, 0, 11.4, Math.PI, { bare: 1 }); man(B, -.35, 0, 11.6, 2.9, { w: 1, c: 'pBlue', c2: 'pLight' }); man(B, 6.9, 0, 9.4, 3.9, {}); man(B, 7.8, 0, 9.2, 4.1, { w: 1, c: 'pRose', c2: 'pLight', u: 1 }); man(B, 7.3, 0, 8.6, 3.8, { w: 1, c: 'pLight', k: .68 });
   man(B, -6.8, 0, -7.2, .7, { c: 'pBrown' }); man(B, -4.6, G0, 21.5, 2.9, { c: 'pBrown', cap: 1 }); man(B, 3.6, G0, 24, 3.3, {}); man(B, 4.4, G0, 24.3, 3.2, { w: 1, c: 'pBrown', c2: 'pBlue', u: 1 }); man(B, -14, G0, 21, 2.6, { c: 'pGreen', cap: 1 });
-  man(B, 12.9, .0, 1.4, 1.5, { c: 'pBrown', bare: 1 }); man(B, -2.2, ground(-2.2, -24.5), -24.5, .2, {}); man(B, -1.3, ground(-1.3, -24.7), -24.7, .1, { w: 1, c: 'pBlue', c2: 'pLight' }); man(B, 16.4, L.land1, -3.4, 1.9, { c: 'pBrown', cap: 1 }); man(B, 24, G0, 13.6, 2.6, {});
+  man(B, 12.9, .0, 1.4, 1.5, { c: 'pBrown', bare: 1 }); man(B, -2.2, ground(-2.2, -24.5), -24.5, .2, {}); man(B, -1.3, ground(-1.3, -24.7), -24.7, .1, { w: 1, c: 'pBlue', c2: 'pLight' }); man(B, 16.4, L.land1, -3.4, 1.9, { c: 'pBrown', cap: 1 }); man(B, 24, G0, 13.6, 2.6, {}); for (const [x, z, a, o] of FOLK) man(B, x, G0, z, a, o);
 }
 export const FENCE = [[[18.96, 10.68], [60, 24.6], [100, 38.6], [132, 51], [206, 81]], [[-18.96, 11.01], [-57, 10.6], [-90, 27], [-117.5, 41.7], [-146, 78.3], [-157, 115.2], [-173, 146.6], [-188, 156.5]]];
 function fence(B) {                                              // решётка вдоль бровки: каменный цоколь и железо
