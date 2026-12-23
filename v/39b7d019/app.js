@@ -275,13 +275,15 @@ const jump = q => { if (mode === 'orbit') setMode('walk'); Object.assign(me, q, 
 /* ------------------------------------------------------------- кадр */
 let last = 0, idle = 0, skip = false; const PACE = 1 / 12, CLOUD0 = [0, .04];      // ход времени: пять минут за секунду, сутки меньше чем за пять минут
 /* чёткость под устройство: среднее по кадрам, которые шли подряд. В покое счёт не сбрасывается, поэтому подбор занимает секунды, а не минуты. */
-let cap = maxR, sum = 0, cnt = 0, good = 0, prev = 0, still = 0, ran = false;
+let cap = maxR, sum = 0, cnt = 0, good = 0, easy = 0, prev = 0, still = 0, ran = false;
 const fit = () => { if (full) { LIGHT.size(cv.width, cv.height, ratio / maxR); points.size?.set(cv.width, cv.height); } else R.setPixelRatio(ratio); halo.material.uniforms.px.value = (full ? cv.height * ratio / maxR : cv.height) / 2; };
 function sharp(v) { ratio = Math.max(minR, Math.min(maxR, v)); fit(); keep.set(full ? 'ratio2' : 'ratio', +ratio.toFixed(2)); dirty = true; good = 0; }
 function adapt(raw) {
   if (raw > 400) return; sum += raw; if (++cnt < 14) return; const avg = sum / cnt; sum = cnt = 0;
-  if (prev && avg > prev[0] * .93 && avg < 37) { const r = prev[1]; prev = 0; cap = maxR; adapt.floor = 45; sharp(r); return; }   // меньше точек не помогло: частоту держит сам экран (режим экономии), возвращаем как было
-  prev = 0; if (avg > (adapt.floor || 27) && ratio > minR) { prev = [avg, ratio]; cap = ratio; sharp(ratio * Math.max(.6, Math.min(.9, Math.sqrt(20 / avg)))); } else if (avg < 18.5 && ratio < Math.min(maxR, cap * .9) - .01) { if (++good > 7) sharp(Math.min(cap * .9, ratio * 1.12)); } else good = 0;
+  if (prev && avg > prev[0] * .9) { const r = prev[1]; prev = 0; cap = maxR; adapt.floor = Math.max(45, avg * 1.3); sharp(r); return; }   // меньше точек не помогло: частоту держит сам экран, режим экономии или окно закрыто другим. Возвращаем как было
+  prev = 0; if (avg < 22) adapt.floor = 0; else if (avg > 37 && adapt.floor) adapt.floor *= .97;      // стало совсем тяжело: скоро пробуем ещё раз
+  if (avg > (adapt.floor || 27) && ratio > minR) { prev = [avg, ratio]; cap = ratio; easy = 0; sharp(ratio * Math.max(.6, Math.min(.9, Math.sqrt(20 / avg)))); }
+  else if (avg < 18.5 && ratio < maxR - .01) { if (ratio < cap * .9 - .01) { if (++good > 7) sharp(Math.min(cap * .9, ratio * 1.12)); } else if (++easy > 36) { easy = 0; cap = Math.min(maxR / .9, cap * 1.3); } } else good = 0;      // долго шло легко: потолок понемногу поднимается обратно
 }
 function size() { W = innerWidth; H = innerHeight; R.setSize(W, H, false); cam.aspect = W / H; fit(); dirty = true; }
 addEventListener('resize', size);
