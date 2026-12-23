@@ -378,7 +378,9 @@ function corners(B) {                        // угловые отсеки сз
     // внутренний угол стен к форуму
     B.box(S, Math.min(X(10.79), X(11.6)), Math.max(X(10.79), X(11.6)), 2.78, 3.86, -11.45, -10.64, { skip: 'tb' });
     const c = [X((xi + xo) / 2), -(zi + zo) / 2];
-    B.patch('mosaicVault', 10, 10, (s, t) => { const u = (s * 2 - 1) * 1.32, v = (t * 2 - 1) * 1.32, y = 3.86 + .62 * (1 - Math.max(Math.abs(u), Math.abs(v)) ** 2 / 1.7424), p = [c[0] + u, y, c[1] + v]; return { p, n: norm([-u * .35, -1, -v * .35]), uv: [(u + 1.32) / 1.93, (v + 1.32) / 2.64] }; });
+    // свод отсека: к коридорам край заходит в толщу арки и поднимается по её дуге, иначе над краем видно изнанку крыши
+    const E = 1.32, rise = v => Math.abs(v) < 1.19 ? Math.max(0, 2.795 + Math.sqrt(1.44 - v * v) - 3.86) : 0, ease = v => { const k = Math.max(0, Math.min(1, (v - .5) / .8)); return k * k * (3 - 2 * k); };
+    B.patch('mosaicVault', 28, 28, (s, t) => { const p = -E + (2 * E + .075) * s, q = -E + (2 * E + .075) * t, u = -sx * p, v = q, y = 3.86 + .62 * (1 - Math.min(1, Math.max(Math.abs(p), Math.abs(q)) / E) ** 2) + rise(q) * ease(p) + rise(p) * ease(q); return { p: [c[0] + u, y, c[1] + v], n: norm([-u * .35, -1, -v * .35]), uv: [(u + E) / 1.93, (v + E) / 2.64] }; });
     B.quad('paveGal', V(c[0] - 1.7, .014, c[1] - 1.7), V(c[0] + 1.7, .014, c[1] - 1.7), V(c[0] + 1.7, .014, c[1] + 1.7), V(c[0] - 1.7, .014, c[1] + 1.7), [0, 1, 0]);
     lampadary(B, c[0], 4.4, c[1]);
   }

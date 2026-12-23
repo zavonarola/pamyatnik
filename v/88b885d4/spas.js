@@ -7,7 +7,7 @@ import { pal, court } from './bkd.js';
 
 const PI = Math.PI, G0 = L.plaza, dec = (s, A) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new A(u.buffer); };
 // цвета материалов модели
-const C = { w: '#f4ecd8', l: '#fff6df', s: '#c8bda8', i: '#e2d6c0', f: '#ccbaa0', r: '#4d6d5f', j: '#6a8874', e: '#34504a', d: '#d9a441', t: '#a8762c', k: '#2c3132', g: '#e2ab4c', g2: '#a8752e', b: '#776242', B: '#8a744c', N: '#3a332a', p: '#42565f', v: '#1c1e1d', a: '#5b3b2b', o: '#865233', m: '#6e382f', u: '#304555', x: '#9d573c' };
+const C = { w: '#f4ecd8', l: '#fff6df', s: '#c8bda8', i: '#e2d6c0', f: '#ccbaa0', r: '#4d6d5f', j: '#6a8874', e: '#34504a', d: '#d9a441', t: '#a8762c', k: '#2c3132', g: '#e2ab4c', g2: '#a8752e', b: '#776242', p: '#42565f', v: '#1c1e1d', a: '#5b3b2b', o: '#865233', m: '#6e382f', u: '#304555', x: '#9d573c' };
 export const AT = { u: 52.8, v: 62.0, a: 6 * Math.PI / 180 };         // большая глава в осях дворца и поворот храма
 
 export async function spas({ touch = false, aniso = 8 } = {}) {
