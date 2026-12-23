@@ -20,8 +20,13 @@ const progress = async v => { $('bar').style.width = Math.round(v * 100) + '%'; 
 
 /* ---------------------------------------------------------- рендер */
 const R = new T.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!window.__test });
-let ratio = Math.min(devicePixelRatio || 1, touch ? 1.75 : 2, Math.max(1, Math.sqrt((touch ? 1.7e6 : 2.9e6) / (innerWidth * innerHeight)))); R.setPixelRatio(ratio);
+const keep = { get(k, d) { try { return JSON.parse(localStorage.getItem('a2-' + k)) ?? d; } catch (_) { return d; } }, set(k, v) { try { localStorage.setItem('a2-' + k, JSON.stringify(v)); } catch (_) {} } };
+const maxR = Math.min(devicePixelRatio || 1, touch ? 1.75 : 2, Math.max(1, Math.sqrt((touch ? 1.7e6 : 2.9e6) / (innerWidth * innerHeight)))); let ratio = Math.min(maxR, Math.max(.7, +keep.get('ratio', touch ? 1.2 : maxR) || 1)); R.setPixelRatio(ratio);   // чёткость: телефон начинает с малой, дальше подбирает adapt()
 R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.02; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;
+if (touch) T.ShaderChunk.shadowmap_pars_fragment = T.ShaderChunk.shadowmap_pars_fragment.replace(/(#elif defined\( SHADOWMAP_TYPE_PCF_SOFT \))[\s\S]*?(#elif defined\( SHADOWMAP_TYPE_VSM \))/, `$1
+			vec2 ts = 1. / shadowMapSize, uv = shadowCoord.xy * shadowMapSize - .5, fr = fract( uv ); uv = ( floor( uv ) + .5 ) * ts;
+			shadow = mix( mix( texture2DCompare( shadowMap, uv, shadowCoord.z ), texture2DCompare( shadowMap, uv + vec2( ts.x, 0. ), shadowCoord.z ), fr.x ), mix( texture2DCompare( shadowMap, uv + vec2( 0., ts.y ), shadowCoord.z ), texture2DCompare( shadowMap, uv + ts, shadowCoord.z ), fr.x ), fr.y );
+		$2`);   // телефону хватает четырёх выборок тени вместо шестнадцати
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(60, 1, .08, 2600); scene.fog = new T.FogExp2('#c9d3da', .00105);
 
 /* затенение углов: посчитано заранее для каждой вершины, действует только на рассеянный свет */
@@ -63,16 +68,29 @@ let dirty = true, BELLO = null;
 /* ----------------------------------------------------------- сборка */
 let M;
 async function build() {
-  M = await materials({ q: touch ? .6 : 1, aniso: Math.min(8, R.capabilities.getMaxAnisotropy()), step: v => progress(v * .7) }); glass = M.glass;
+  M = await materials({ q: touch ? .6 : 1, aniso: Math.min(touch ? 4 : 8, R.capabilities.getMaxAnisotropy()), step: v => progress(v * .7) }); glass = M.glass;
   const flat = /^(frieze_|inscription|portraits|mosaicKey|orn(Band|Frieze|Strip|Pilaster|Spandrel|Boss)|keyGold|panel|capStone)/;
   const B = monument(), G = B.geometries(); solid(G); await progress(.76);
   for (const [k, g] of Object.entries(G)) { setAO(g, k); const m = new T.Mesh(g, withAO(M[k] || M.gold)); m.castShadow = !flat.test(k) && k !== 'paving' && k !== 'paveGal' && k !== 'greenGranite'; m.receiveShadow = true; m.name = k; m.matrixAutoUpdate = false; scene.add(m); }
   { const g = new T.BufferGeometry(), q = new Int16Array(bytes(STATUE.p).buffer), p = new Float32Array(q.length); for (let i = 0; i < q.length; i++) p[i] = q[i] / STATUE.k; g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setIndex(new T.BufferAttribute(new Uint16Array(bytes(STATUE.i).buffer), 1)); g.computeVertexNormals(); g.setAttribute('ao', new T.BufferAttribute(bytes(STATUE.ao), 1, true)); const m = new T.Mesh(g, withAO(M.statue)); m.position.y = 4.78; m.castShadow = m.receiveShadow = true; scene.add(m); }
   await progress(.82); city(); await progress(.95); points(); setSun(+$('sun').value);
 }
-async function tsarBell() {                                          // подробный Царь-колокол догружается, когда памятник уже на экране
-  const { bell } = await import('./bell.js'), b = await bell({ touch, aniso: Math.min(8, R.capabilities.getMaxAnisotropy()) }); b.full(true); scene.add(b.root); await R.compileAsync?.(scene, cam); b.lod(cam.position);
-  for (const m of scene.children.filter(m => /^old/.test(m.name))) { scene.remove(m); m.geometry.dispose(); } solidBell(b.solids, b.center.x, b.center.z); BELLO = b; setSun(+$('sun').value); window.bellReady = 1;
+let bellP = null; const wantBell = () => bellP ||= tsarBell().catch(e => console.warn('Царь-колокол остался простым:', e));
+async function tsarBell() {                                          // подробный Царь-колокол: на компьютере сразу после памятника, на телефоне когда к нему идут
+  const { bell } = await import('./bell.js'), b = await bell({ touch, aniso: Math.min(touch ? 4 : 8, R.capabilities.getMaxAnisotropy()) }); for (const t of b.maps) { R.initTexture(t); await b.rest(); }   // карты уходят в видеопамять по одной, без рывка
+  b.full(true); scene.add(b.root); await R.compileAsync?.(scene, cam); b.lod(cam.position);
+  for (const m of scene.children.filter(m => /^old/.test(m.name))) { scene.remove(m); m.geometry.dispose(); } solidBell(b.solids, b.center.x, b.center.z); BELLO = b; R.shadowMap.needsUpdate = dirty = true; window.bellReady = 1;
+}
+/* Большие сетки делятся на куски: что за спиной, не рисуется, ближнее рисуется раньше дальнего. Вершины общие, у куска свой список треугольников. */
+function pieces(g, most = 1500, wide = 48) {
+  const P = g.attributes.position.array, I = g.index ? g.index.array : Uint32Array.from({ length: P.length / 3 }, (_, i) => i), n = I.length / 3; if (n < most * 1.4) return [g];
+  const C = new Float32Array(n * 2), out = []; for (let i = 0; i < n; i++) for (const q of [0, 1]) C[i * 2 + q] = (P[I[i * 3] * 3 + q * 2] + P[I[i * 3 + 1] * 3 + q * 2] + P[I[i * 3 + 2] * 3 + q * 2]) / 3;
+  const cut = L => {
+    const a = [1e9, 1e9], b = [-1e9, -1e9]; for (const i of L) for (const q of [0, 1]) { const v = C[i * 2 + q]; if (v < a[q]) a[q] = v; if (v > b[q]) b[q] = v; }
+    const q = b[0] - a[0] > b[1] - a[1] ? 0 : 1, m = (a[q] + b[q]) / 2; if (L.length > most && b[q] - a[q] > wide) { cut(L.filter(i => C[i * 2 + q] < m)); cut(L.filter(i => C[i * 2 + q] >= m)); return; }
+    const k = new I.constructor(L.length * 3), h = new T.BufferGeometry(), B = new T.Box3(), v = new T.Vector3(); L.forEach((i, j) => { for (let t = 0; t < 3; t++) { const w = k[j * 3 + t] = I[i * 3 + t]; B.expandByPoint(v.fromArray(P, w * 3)); } });
+    for (const [name, at] of Object.entries(g.attributes)) h.setAttribute(name, at); h.setIndex(new T.BufferAttribute(k, 1)); h.boundingBox = B; h.boundingSphere = B.getBoundingSphere(new T.Sphere()); out.push(h);
+  }; cut(Array.from({ length: n }, (_, i) => i)); return out;
 }
 function city() {
   const S = surroundings(), C = { cWhite: 0, cGold: 0, cSilver: 0, cGreen: '#5d7363', cGrey: '#8d9294', cWall: 0, cDark: '#23211f', cStone: '#a89f92', cQuay: '#b0a791', oldStone: '#a89f92', trunkB: '#4a3a2c', icon: '#7a5a34', cRed: '#93503f', cBlue: '#4a6684', cOchre: '#c29a4e', hR: '#8a5a47', pDark: '#24242a', pTrous: '#3b3a3d', pSkin: '#c99a7c', pHair: '#3b281c', pLight: '#ddd3c0', pBlue: '#41546e', pRose: '#8f5c62', pBrown: '#5c4635', pGreen: '#3d4a3a', pStraw: '#cdb98d' };
@@ -88,13 +106,14 @@ function city() {
     cGold: std({ color: '#d5a040', metalness: .9, roughness: .3 }), cSilver: std({ color: '#b9c0c4', metalness: .75, roughness: .42 }), oldBell: std({ color: '#5a5138', metalness: .6, roughness: .5 }), oldGold: std({ color: '#d5a040', metalness: .9, roughness: .3 }), sandstone: M.sandstone.clone(), iron: M.iron.clone(),
     fence: std({ color: '#2c3336', metalness: .4, roughness: .6, alphaTest: .4, side: T.DoubleSide, map: texture(canvas(256, 128, (x, w, h) => { x.clearRect(0, 0, w, h); x.strokeStyle = x.fillStyle = '#fff'; x.lineWidth = 6; x.fillRect(0, 4, w, 7); x.fillRect(0, h - 11, w, 7); for (let i = 0; i < 8; i++) { const X = (i + .5) * w / 8; if (i === 3 || i === 4) continue; x.fillRect(X - 2.5, 4, 5, h - 8); leaf(x, X, 34, -1.57, 26, 7); } for (const s of [0, 1]) { x.beginPath(); x.arc(s ? w - 16 : 16, h / 2, 10, 0, 7); x.stroke(); } x.beginPath(); x.ellipse(w / 2, h / 2, 34, 44, 0, 0, 7); x.stroke(); x.font = '700 58px "Old Standard TT",serif'; x.textAlign = 'center'; x.fillText('А', w / 2, h / 2 + 14); x.font = '700 24px "Old Standard TT",serif'; x.fillText('II', w / 2, h / 2 + 36); }, 1)) }) };
   D.hYel = std({ color: '#fbe7bd', roughness: .9, map: D.cWhite.map }); D.hYeb = std({ color: '#f7dca2', roughness: .9, map: D.cWhite.map });
-  for (const [k, g] of Object.entries(S.geos)) { const mt = D[k] || std({ color: C[k] || '#ccc', roughness: .85 }), m = new T.Mesh(g, mt); m.name = k; m.receiveShadow = m.castShadow = /^(p[A-Z]|sandstone|iron|fence)/.test(k); m.matrixAutoUpdate = false; scene.add(m); }
+  for (const [k, g] of Object.entries(S.geos)) { const mt = D[k] || std({ color: C[k] || '#ccc', roughness: .85 }), sh = /^(p[A-Z]|sandstone|iron|fence)/.test(k); for (const h of pieces(g)) { const m = new T.Mesh(h, mt); m.name = k; m.receiveShadow = m.castShadow = sh; m.matrixAutoUpdate = false; scene.add(m); } }
   const gt = texture(canvas(512, 512, (x, w, h) => { x.fillStyle = '#dcdcdc'; x.fillRect(0, 0, w, h); for (let i = 0; i < 26000; i++) { const v = 170 + rnd() * 85 | 0; x.fillStyle = `rgba(${v},${v},${v},.5)`; const s = 1 + rnd() * 2.4; x.fillRect(rnd() * w, rnd() * h, s, s); } blot(x, w, h, 'rgba(120,120,120,.10)', 60, 34); }, 1)); gt.repeat.set(1 / 6, 1 / 6);
-  const land = new T.Mesh(S.terrain, std({ map: gt, vertexColors: true, roughness: .95 })); land.receiveShadow = true; scene.add(land);
+  { const mt = std({ map: gt, vertexColors: true, roughness: .95 }); for (const h of pieces(S.terrain, 2500, 120)) { const m = new T.Mesh(h, mt); m.receiveShadow = true; scene.add(m); } }
   const wb = texture(canvas(256, 256, (x, w, h) => { x.fillStyle = '#808080'; x.fillRect(0, 0, w, h); blot(x, w, h, 'rgba(255,255,255,.4)', 120, 16); blot(x, w, h, 'rgba(0,0,0,.4)', 120, 16); }, 1), false); wb.repeat.set(160, 14);
   const water = new T.Mesh(new T.PlaneGeometry(1800, 118), std({ color: '#5b7380', roughness: .14, metalness: .3, bumpMap: wb, bumpScale: 1.1 })); water.rotation.x = -Math.PI / 2; const wg = new T.Group(); wg.add(water); wg.position.set(WATER.at[0], -23.8, WATER.at[1]); wg.rotation.y = WATER.a; scene.add(wg);
   const spots = treeSpots(), tg = treeGeometry(), lt = texture(canvas(128, 128, (x, w, h) => { x.fillStyle = '#6f7f48'; x.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { x.fillStyle = ['#59693a', '#87965a', '#44542c', '#76874c'][i % 4]; x.fillRect(rnd() * w, rnd() * h, 4, 3); } }, 1)), q = new T.Object3D();
-  for (const [k, g] of Object.entries(tg)) { const im = new T.InstancedMesh(g, k === 'leaves' ? std({ map: lt, roughness: .9 }) : std({ color: '#5a4634', roughness: .95 }), spots.length); spots.forEach(([x, z, s, a], i) => { q.position.set(x, ground(x, z), z); q.rotation.y = a; q.scale.set(s, s * 1.12, s); q.updateMatrix(); im.setMatrixAt(i, q.matrix); if (k === 'leaves') im.setColorAt(i, new T.Color().setHSL(.19 + (i % 7) * .008, .12, .62 + (i % 5) * .05)); }); im.frustumCulled = false; im.castShadow = im.receiveShadow = true; scene.add(im); }
+  const groves = [], part = L => { const q = [0, 1].map(k => { const v = L.map(p => p[k]); return [Math.min(...v), Math.max(...v)]; }), k = q[0][1] - q[0][0] > q[1][1] - q[1][0] ? 0 : 1, m = (q[k][0] + q[k][1]) / 2; if (L.length > 9 && q[k][1] - q[k][0] > 45) { part(L.filter(p => p[k] < m)); part(L.filter(p => p[k] >= m)); } else if (L.length) groves.push(L); }; spots.forEach((p, i) => { p.no = i; }); part(spots);
+  for (const [k, g] of Object.entries(tg)) { const mt = k === 'leaves' ? std({ map: lt, roughness: .9 }) : std({ color: '#5a4634', roughness: .95 }); for (const L of groves) { const im = new T.InstancedMesh(g, mt, L.length); L.forEach((p, i) => { const [x, z, s, a] = p, no = p.no; q.position.set(x, ground(x, z), z); q.rotation.y = a; q.scale.set(s, s * 1.12, s); q.updateMatrix(); im.setMatrixAt(i, q.matrix); if (k === 'leaves') im.setColorAt(i, new T.Color().setHSL(.19 + (no % 7) * .008, .12, .62 + (no % 5) * .05)); }); im.computeBoundingSphere(); im.castShadow = im.receiveShadow = true; scene.add(im); } }
 }
 
 /* ------------------------------------------------- точки с пояснениями */
@@ -106,7 +125,7 @@ function points() {
 }
 const vp = new T.Vector3();
 function pick(X, Y, r = 34) { let b = null, bd = r; for (const s of marks) { if (!s.visible) continue; vp.copy(s.position).project(cam); if (vp.z > 1) continue; const d = Math.hypot((vp.x + 1) / 2 * W - X, (1 - vp.y) / 2 * H - Y); if (d < bd) { bd = d; b = s; } } if (!b) return null; const o = cam.position, dir = b.position.clone().sub(o), l = dir.length(), rc = new T.Raycaster(o, dir.normalize(), .1, l - .6); const hit = rc.intersectObjects(scene.children.filter(m => m.isMesh && /^(granite|sandstone|brick|roof|tent)$/.test(m.name)), false); return hit.length ? null : b; }
-function card(p) { $('cardT').textContent = p[1]; $('cardB').textContent = p[5]; $('cardS').innerHTML = ''; for (const k of p[6]) { const a = document.createElement('a'); a.href = SRC[k][1]; a.target = '_blank'; a.rel = 'noopener'; a.textContent = SRC[k][0]; $('cardS').append(a); } $('card').hidden = false; release(); }
+function card(p) { $('cardT').textContent = p[1]; $('cardB').textContent = p[5]; $('cardS').innerHTML = ''; for (const k of p[6]) { const a = document.createElement('a'); a.href = SRC[k][1]; a.target = '_blank'; a.rel = 'noopener'; a.textContent = SRC[k][0]; $('cardS').append(a); } $('card').hidden = false; if (touch) name(-1); release(); }
 $('cardX').onclick = () => { $('card').hidden = true; };
 
 /* --------------------------------------------------------- прогулка */
@@ -114,7 +133,7 @@ const me = { x: -10.5, z: 47, y: L.plaza, eye: L.plaza + 1.65, yaw: 0, pitch: 0,
 const look = (fx, fy, fz, tx, ty, tz) => ({ yaw: Math.atan2(-(tx - fx), -(tz - fz)), pitch: Math.atan2(ty - fy, Math.hypot(tx - fx, tz - fz)) });
 const VIEWS = [['С плаца', [-10.5, L.plaza, 47], [0, 11.6, 0]], ['У статуи', [-2.4, 0, 12.4], [.1, 8.2, 0]], ['Под куполом', [.2, 1.67, 3.3], [0, 14.6, -.4]], ['Галерея', [-12.93, 0, 9.4], [-12.93, 2.9, -4]], ['Лестница', [16.5, L.plaza, 11], [16.3, -7.5, -10]], ['Фасад к реке', [-13, L.garden, -47], [0, -2.6, -10]], ['Вид на реку', [2, 0, -12.8], [-10, -6, -120]], ['Царь-колокол', [72.6, L.plaza, 110.6], [70, 3.3, 122.8]], ['С высоты', null]];
 function go(i) {
-  const v = VIEWS[i]; if (i) $('hint').classList.add('off'); document.querySelectorAll('#views button').forEach((b, k) => b.setAttribute('aria-pressed', k === i)); $('card').hidden = true;
+  const v = VIEWS[i]; if (i) $('hint').classList.add('off'); if (v[0] === 'Царь-колокол' && !BELLO) { $('hint').textContent = 'Подгружаю подробный колокол'; $('hint').classList.remove('off'); wantBell().then(() => $('hint').classList.add('off')); } document.querySelectorAll('#views button').forEach((b, k) => b.setAttribute('aria-pressed', k === i)); $('card').hidden = true;
   if (!v[1]) { setMode('orbit'); return; } setMode('walk'); const [x, y, z] = v[1], q = look(x, y + 1.65, z, ...v[2]); fly = { t: 0, a: { p: cam.position.clone(), yaw: curYaw(), pitch: curPitch() }, b: { p: new T.Vector3(x, y + 1.65, z), ...q } }; let d = fly.b.yaw - fly.a.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); fly.b.yaw = fly.a.yaw + d; Object.assign(me, { x, y, z, eye: y + 1.65, yaw: fly.b.yaw, pitch: q.pitch, vy: 0, air: false }); if (calm) fly = null; dirty = true;
 }
 const eul = new T.Euler(0, 0, 0, 'YXZ'), curYaw = () => eul.setFromQuaternion(cam.quaternion).y, curPitch = () => eul.setFromQuaternion(cam.quaternion).x;
@@ -129,7 +148,7 @@ cv.addEventListener('pointermove', e => {
   if (locked()) { head(e); return; } const p = ptr.get(e.pointerId); if (free && e.pointerType === 'mouse') { if (p) moved += Math.abs(e.movementX) + Math.abs(e.movementY); over = [e.clientX, e.clientY]; head(e); return; } if (!p) { if (!touch) { const s = pick(e.clientX, e.clientY, 22); cv.style.cursor = s ? 'pointer' : 'grab'; } return; }
   const dx = e.clientX - p[0], dy = e.clientY - p[1]; ptr.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy);
   if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (mode === 'orbit') orb.r = Math.max(24, Math.min(170, orb.r * pinch / d)); else zoom = Math.max(.45, Math.min(1.15, zoom * pinch / d)); pinch = d; dirty = true; return; }
-  if (moved > 4) turn(dx * (touch ? .0052 : .0042) * zoom, dy * (touch ? .0046 : .0038) * zoom);
+  if (moved > 4) { const k = e.pointerType === 'mouse' ? 1 : mode === 'walk' ? -1.15 : 1.2; turn(dx * .0045 * k * zoom, dy * .0040 * k * zoom); }   // пальцем как в играх: повёл вправо, посмотрел вправо; сверху памятник крутится за пальцем
 });
 const up = e => { const had = ptr.delete(e.pointerId); if (!had || moved > 7) return; if (e.type === 'pointercancel') return; const lock = document.pointerLockElement === cv, s = lock ? pick(W / 2, H / 2, 60) : pick(e.clientX, e.clientY, touch ? 40 : 30); if (s) { card(s.userData.p); return; } if (e.pointerType === 'mouse' && e.button === 0) grab(); };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -158,21 +177,32 @@ function walk(dt) {
 }
 function who() {                                    // чей портрет над головой
   const a = Math.abs(me.x); let i = -1; if (me.y > -.3 && a > 11.9 && a < 13.95 && me.z > -10.7 && me.z < 10.6) { const b = Math.min(10, Math.max(0, Math.floor((me.z + 10.65) / 21.25 * 11))); i = me.x < 0 ? 10 - b : 22 + b; } else if (me.y > -.3 && me.z < -11.8 && me.z > -13.8 && a < 10.8) i = 11 + Math.min(10, Math.max(0, Math.floor((me.x + 10.8) / 21.6 * 11)));
-  if (i === who.i) return; who.i = i; const w = $('who'); w.hidden = i < 0; if (i < 0) return; const r = RULERS[i]; $('whoN').textContent = r[4]; $('whoY').textContent = `${r[2]}–${r[3]}, портрет ${i + 1} из 33`; const c = $('whoC').getContext('2d'), k = M.portraits.userData.canvas; c.clearRect(0, 0, 112, 112); if (k) { const q = k.width / 6; c.drawImage(k, (i % 6) * q, Math.floor(i / 6) * q, q, q, 0, 0, 112, 112); }
+  if (i === who.i) return; who.i = i; who.pin = false; if (i < 0 || seen.has(i)) { name(-1); return; } seen.add(i); keep.set('seen', [...seen]); name(i, seen.size < 33 ? `найдено ${seen.size} из 33` : 'найдены все 33'); who.t = setTimeout(() => name(-1), 2600);
+}
+const seen = new Set(keep.get('seen', []));         // каждый портрет сам показывается один раз, потом только если под ним постоять
+function name(i, note) {
+  clearTimeout(who.t); if (touch && !$('card').hidden) i = -1; const w = $('who'); w.hidden = i < 0; if (i < 0) return; const r = RULERS[i]; $('whoN').textContent = r[4]; $('whoY').textContent = `${r[2]}–${r[3]}, ${note}`; const c = $('whoC').getContext('2d'), k = M.portraits.userData.canvas; c.clearRect(0, 0, 112, 112); if (k) { const q = k.width / 6; c.drawImage(k, (i % 6) * q, Math.floor(i / 6) * q, q, q, 0, 0, 112, 112); }
 }
 const dot = $('dot'), px = x => 80 + x * 3.55, pz = z => 70 + z * 3.15;
 $('plan').addEventListener('click', e => { const b = $('plan').getBoundingClientRect(), x = ((e.clientX - b.left) / b.width * 160 - 80) / 3.55, z = ((e.clientY - b.top) / b.height * 150 - 70) / 3.15; for (const y of [1.67, 0, L.plaza, L.land1, L.land2, L.garden]) { const q = stand(x, z, y); if (q && Math.hypot(q.x - x, q.z - z) < 1.6) { if (mode === 'orbit') setMode('walk'); Object.assign(me, q, { eye: q.y + 1.65, vy: 0, air: false }); document.querySelectorAll('#views button').forEach(v => v.setAttribute('aria-pressed', false)); fly = null; dirty = true; return; } } });
 
 /* ------------------------------------------------------------- кадр */
-let last = 0, slow = 0, fast = 0; const spr = new T.Vector2();
+let last = 0;
+/* чёткость под устройство: среднее по кадрам, которые шли подряд. В покое счёт не сбрасывается, поэтому подбор занимает секунды, а не минуты. */
+let cap = maxR, sum = 0, cnt = 0, good = 0, prev = 0, still = 0, ran = false;
+function sharp(v) { ratio = Math.max(.7, Math.min(maxR, v)); R.setPixelRatio(ratio); keep.set('ratio', +ratio.toFixed(2)); dirty = true; good = 0; }
+function adapt(raw) {
+  if (raw > 400) return; sum += raw; if (++cnt < 14) return; const avg = sum / cnt; sum = cnt = 0;
+  if (prev && avg > prev[0] * .93 && avg < 37) { const r = prev[1]; prev = 0; cap = maxR; adapt.floor = 45; sharp(r); return; }   // меньше точек не помогло: частоту держит сам экран (режим экономии), возвращаем как было
+  prev = 0; if (avg > (adapt.floor || 27) && ratio > .7) { prev = [avg, ratio]; cap = ratio; sharp(ratio * Math.max(.6, Math.min(.9, Math.sqrt(20 / avg)))); } else if (avg < 18.5 && ratio < Math.min(maxR, cap * .9) - .01) { if (++good > 7) sharp(Math.min(cap * .9, ratio * 1.12)); } else good = 0;
+}
 function size() { W = innerWidth; H = innerHeight; R.setSize(W, H, false); cam.aspect = W / H; dirty = true; }
 addEventListener('resize', size);
 function frame(t) {
   requestAnimationFrame(frame); const dt = Math.min(.05, (t - last) / 1000 || .016), raw = t - last; last = t; let act = false;
-  if (mode === 'walk') { if (walk(dt)) act = true; if (free && over && !fly) { const k = v => v < .1 ? (.1 - v) * 10 : v > .9 ? (.9 - v) * 10 : 0, a = k(over[0] / W), b = k(over[1] / H); if (a || b) { turn(a * dt * 2.1, b * dt * 1.1); act = true; } } const e = me.y + 1.65; if (Math.abs(me.eye - e) > .002) { me.eye += (e - me.eye) * (1 - Math.exp(-dt * 11)); act = true; } if (fly) { fly.t = Math.min(1, fly.t + Math.min(.3, raw / 1000) / 1.2); act = true; } } else { const k = c => keys.has(c); const a = (k('KeyA') || k('ArrowLeft') ? 1 : 0) - (k('KeyD') || k('ArrowRight') ? 1 : 0) + -joy.x, z = (k('KeyS') || k('ArrowDown') ? 1 : 0) - (k('KeyW') || k('ArrowUp') ? 1 : 0) + joy.y; if (a || z) { orb.a -= a * dt; orb.r = Math.max(24, Math.min(170, orb.r * (1 + z * dt))); act = true; } }
-  if (!act && !dirty) { slow = fast = 0; return; }
-  dirty = false; aimOld = true; place(); draw();
-  if (act && raw < 400) { if (raw > 42) slow++; else if (raw < 24) fast++; if (slow > 24 && ratio > .7) { ratio = Math.max(.7, ratio * .82); R.setPixelRatio(ratio); size(); slow = fast = 0; } }
+  if (mode === 'walk') { if (walk(dt)) { act = true; still = 0; if (who.pin) { who.pin = false; clearTimeout(who.t); who.t = setTimeout(() => name(-1), 500); } } else if ((still += raw) > 1100 && who.i >= 0 && !who.pin && !fly) { who.pin = true; name(who.i, `портрет ${who.i + 1} из 33`); } if (free && over && !fly) { const k = v => v < .1 ? (.1 - v) * 10 : v > .9 ? (.9 - v) * 10 : 0, a = k(over[0] / W), b = k(over[1] / H); if (a || b) { turn(a * dt * 2.1, b * dt * 1.1); act = true; } } const e = me.y + 1.65; if (Math.abs(me.eye - e) > .002) { me.eye += (e - me.eye) * (1 - Math.exp(-dt * 11)); act = true; } if (fly) { fly.t = Math.min(1, fly.t + Math.min(.3, raw / 1000) / 1.2); act = true; } } else { const k = c => keys.has(c); const a = (k('KeyA') || k('ArrowLeft') ? 1 : 0) - (k('KeyD') || k('ArrowRight') ? 1 : 0) + -joy.x, z = (k('KeyS') || k('ArrowDown') ? 1 : 0) - (k('KeyW') || k('ArrowUp') ? 1 : 0) + joy.y; if (a || z) { orb.a -= a * dt; orb.r = Math.max(24, Math.min(170, orb.r * (1 + z * dt))); act = true; } }
+  if (!act && !dirty) { ran = false; return; }
+  dirty = false; aimOld = true; place(); draw(); if (ran) adapt(raw); ran = true; if (touch && !bellP && Math.hypot(cam.position.x - 70, cam.position.z - 122.8) < 72 && !fly) wantBell();
 }
 function place() {
   const base = W / H < 1 ? 74 : 60; cam.fov = 2 * Math.atan(Math.tan(base * Math.PI / 360) * zoom) * 57.29578; cam.updateProjectionMatrix();
@@ -190,9 +220,10 @@ $('sun').oninput = e => setSun(+e.target.value); $('sun').addEventListener('poin
 $('marksB').onclick = e => { showMarks = !showMarks; e.currentTarget.setAttribute('aria-pressed', showMarks); dirty = true; };
 function panel(on) { $('info').hidden = !on; $('infoB').setAttribute('aria-expanded', on); if (on) { release(); $('info').scrollTop = 0; $('infoX').focus(); } } $('infoB').onclick = () => panel($('info').hidden); $('infoX').onclick = () => panel(false);
 $('rulers').innerHTML = RULERS.map(r => `<li>${r[4]}</li>`).join(''); $('src').innerHTML = Object.values(SRC).map(([t, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${t}</a></li>`).join('');
-$('hint').textContent = touch ? 'Ходить: круг слева. Осмотреться: ведите пальцем. Приблизить: двумя пальцами.' : 'Щёлкните по сцене, и мышь станет поворачивать голову. Esc вернёт курсор. Ходить: W A S D или стрелки, быстрее с Shift. Прыгать: пробел. Приблизить: колесом.';
+$('hint').textContent = touch ? 'Ходить: круг слева. Осмотреться: проведите пальцем туда, куда хотите посмотреть. Приблизить: двумя пальцами.' : 'Щёлкните по сцене, и мышь станет поворачивать голову. Esc вернёт курсор. Ходить: W A S D или стрелки, быстрее с Shift. Прыгать: пробел. Приблизить: колесом.';
 
 size();
-build().then(() => { const v = VIEWS[0], q = look(v[1][0], v[1][1] + 1.65, v[1][2], ...v[2]); Object.assign(me, q); place(); R.compile(scene, cam); draw(); $('load').classList.add('gone'); setTimeout(() => $('load')?.remove(), 700); setTimeout(() => $('hint').classList.add('off'), 14000); requestAnimationFrame(frame);
-  window.view = (p, t, f) => { mode = 'test'; cam.fov = f || 60; cam.updateProjectionMatrix(); cam.position.set(...p); cam.lookAt(...t); cam.updateMatrixWorld(); sky.position.copy(cam.position); draw(); return R.info.render; }; window.dbg = { me, move, stand, go, setSun, scene, R, cam, marks, setMode, orb, keys }; window.ready = 1; tsarBell().catch(e => console.warn('Царь-колокол остался простым:', e));
+build().then(() => { const v = VIEWS[0], q = look(v[1][0], v[1][1] + 1.65, v[1][2], ...v[2]); Object.assign(me, q); place(); R.compile(scene, cam); const hid = []; scene.traverse(m => { if (m.isMesh && m.frustumCulled) { m.frustumCulled = false; hid.push(m); } }); draw(); for (const m of hid) m.frustumCulled = true; { const gl = R.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); } draw();   // всё уходит в видеопамять, пока висит заставка, чтобы первый поворот головы не дёргался
+  $('load').classList.add('gone'); setTimeout(() => $('load')?.remove(), 700); setTimeout(() => $('hint').classList.add('off'), 14000); requestAnimationFrame(frame);
+  window.view = (p, t, f) => { mode = 'test'; cam.fov = f || 60; cam.updateProjectionMatrix(); cam.position.set(...p); cam.lookAt(...t); cam.updateMatrixWorld(); sky.position.copy(cam.position); draw(); return R.info.render; }; window.dbg = { me, move, stand, go, setSun, scene, R, cam, marks, setMode, orb, keys, joy, seen, get ratio() { return ratio; }, adapt, who, wantBell }; window.ready = 1; if (!touch) wantBell();
 }).catch(e => { console.error(e); $('loadT').textContent = 'Не получилось запустить 3D: ' + (e.message || e); });

@@ -63,12 +63,14 @@ function tower(B, x, z, w, h, o = {}) {                           // башня 
 }
 function basil(B, x, z) { const y = -6, C = ['cRed', 'cGreen', 'cBlue', 'cOchre']; np(B, 'cRed', x, z, [[11, y], [11, y + 9], [4, y + 10], [4, y + 24], [4.4, y + 25]], 8, 0); np(B, 'cRed', x, z, [[3.6, y + 25], [.9, y + 40]], 8, 0); onion(B, 'cGold', x, y + 40, z, 1.5); for (let i = 0; i < 8; i++) { const q = i / 8 * TAU, r = i % 2 ? 9.5 : 11, h = i % 2 ? 17 : 23, X = x + r * Math.cos(q), Z = z + r * Math.sin(q); np(B, 'cRed', X, Z, [[2.8, y], [2.6, y + h]], 8, 0); onion(B, C[i % 4], X, y + h, Z, 2.7); } }
 
+const WN = WALL.slice(0, -1).map((p, i) => { const q = WALL[i + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [-(q[1] - p[1]) / l, (q[0] - p[0]) / l]; });   // нормали участков
+const joint = (i, own) => { const a = WN[Math.max(0, i - 1)], b = WN[Math.min(WN.length - 1, i)], x = a[0] + b[0], z = a[1] + b[1], d = x * x + z * z; return d < 1.6 ? own : [x * 2 / d, z * 2 / d]; };   // на повороте оба участка сходятся в одной точке; острый угол закрыт башней
 function walls(B) {
   const K = 'cWall';
   for (let i = 0; i + 1 < WALL.length; i++) {
     const [ax, az] = WALL[i], [bx, bz] = WALL[i + 1], l = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l, n = Math.max(1, Math.round(l / 16));
     for (let k = 0; k < n; k++) {
-      const p = [ax + dx * l * k / n, az + dz * l * k / n], q = [ax + dx * l * (k + 1) / n, az + dz * l * (k + 1) / n], yb = (a) => ground(a[0] + dz * -3, a[1] + dx * 3), top = a => Math.min(-7.2, yb(a) + 8.6) + (a[0] < -120 ? Math.max(0, (a[1] + 60) * .055) : 0), y0 = top(p), y1 = top(q), O = 1.9, S = (a, s, y) => [a[0] - dz * O * s, y, a[1] + dx * O * s];
+      const p = [ax + dx * l * k / n, az + dz * l * k / n], q = [ax + dx * l * (k + 1) / n, az + dz * l * (k + 1) / n], N0 = k ? WN[i] : joint(i, WN[i]), N1 = k < n - 1 ? WN[i] : joint(i + 1, WN[i]), yb = a => { const N = a === p ? N0 : N1; return ground(a[0] + N[0] * 3, a[1] + N[1] * 3); }, top = a => Math.min(-7.2, yb(a) + 8.6) + (a[0] < -120 ? Math.max(0, (a[1] + 60) * .055) : 0), y0 = top(p), y1 = top(q), O = 1.9, S = (a, s, y) => { const N = a === p ? N0 : N1; return [a[0] + N[0] * O * s, y, a[1] + N[1] * O * s]; };
       for (const s of [-1, 1]) B.quad(K, S(p, s, y0 - 13), S(q, s, y1 - 13), S(q, s, y1), S(p, s, y0), [-dz * s, 0, dx * s], { seg: 20 }); B.quad(K, S(p, -1, y0), S(q, -1, y1), S(q, 1, y1), S(p, 1, y0), [0, 1, 0], { seg: 40 });
       const m = Math.round(l / n / 2.7); for (let j = 0; j < m; j++) { const t = (j + .5) / m, c = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], y = y0 + (y1 - y0) * t, F = (u, v, w) => [c[0] + dx * u + dz * (1.45 + w), y + v, c[1] + dz * u - dx * (1.45 + w)]; B.plate(K, F, [[-.85, 0], [.85, 0], [.85, 2.35], [0, 1.6], [-.85, 2.35]], -.35, .35); }
     }
