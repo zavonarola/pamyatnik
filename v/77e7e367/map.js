@@ -15,8 +15,8 @@ const RING = [[-60, -359], [56, -254], [88, -171], [117, -103], [174, 55], [99, 
 const BANK = [[260, 112], [40, 138], [-61, 148], [-192, 172], [-335, 228], [-470, 300]];
 const YARDP = [[0, 2], [1, 2], [1, 3], [0, 3]].map(([a, b]) => pal(YARD[a], YARD[b]));
 // главные места: номер на карте, имя, что с ним стало, вид из списка, где стоит
-export const MAIN = [['Памятник Александру II', 'Разрушен большевиками в 1918 и 1928 годах', 1, 'С плаца', 0, 0], ['Царь-колокол', 'Сохранился, стоит у Ивана Великого', 0, 'Царь-колокол', 70, 122.8], ['Спас на Бору', 'Разрушен большевиками в 1933 году', 1, 'Спас на Бору', 262, 176.7], ['Царь-пушка', 'Сохранилась, с 1960 года стоит у Ивана Великого', 0, 'Царь-пушка', 47.3, 268.7]];
-const NAMES = [['Большой Кремлёвский', -298, 60, 'дворец'], ['Успенский', -221, -69, 'собор'], ['Архангельский', -170, 9, 'собор'], ['Иван Великий', -158, -101], ['Чудов', -150, -158, 'монастырь'], ['Вознесенский', -8, -230, 'монастырь'], ['Малый Николаевский', -36, -133, 'дворец'], ['Спасская', 17, -268, 'башня'], ['Василий', 162, -253, 'Блаженный'], ['Сенат', -118, -318], ['Арсенал', -306, -262], ['Казармы', -262, -180]];
+export const MAIN = [['Памятник Александру II', 'Разрушен большевиками в 1918 и 1928 годах', 1, 'С плаца', 0, 0], ['Царь-колокол', 'Сохранился, стоит у Ивана Великого', 0, 'Царь-колокол', 70, 122.8], ['Спас на Бору', 'Разрушен большевиками в 1933 году', 1, 'Спас на Бору', 262, 176.7], ['Царь-пушка', 'Сохранилась, с 1960 года стоит у Ивана Великого', 0, 'Царь-пушка', 47.3, 268.7], ['Архангельский собор', 'Сохранился, внутрь можно войти', 0, 'Архангельский собор', 142.5, 94]];
+const NAMES = [['Большой Кремлёвский', -298, 60, 'дворец'], ['Успенский', -221, -69, 'собор'], ['Иван Великий', -158, -101], ['Чудов', -150, -158, 'монастырь'], ['Вознесенский', -8, -230, 'монастырь'], ['Малый Николаевский', -36, -133, 'дворец'], ['Спасская', 17, -268, 'башня'], ['Василий', 162, -253, 'Блаженный'], ['Сенат', -118, -318], ['Арсенал', -306, -262], ['Казармы', -262, -180]];
 
 function paint(x, s, big) {                                              // x: холст, s: точек на метр; земля, вода, стены, дома
   const line = (P, c, w, end) => { x.beginPath(); P.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); if (end) x.closePath(); if (c) { x.strokeStyle = c; x.lineWidth = w; x.stroke(); } }, fill = (P, c, e) => { line(P, 0, 0, 1); x.fillStyle = c; x.fill(); if (e) { x.strokeStyle = e; x.lineWidth = 1.1; x.stroke(); } };
@@ -43,7 +43,7 @@ function spot(x, z) {
   const one = (a, b) => {
     if (inYard(a, b, -.7)) return inside(SPAS, a, b) ? null : near(a, b, G0);
     if (Math.abs(a) < 18.4 && b > -18.4 && b < 10.6) { for (const y of [1.67, 0, L.land1, L.land2]) { const q = near(a, b, y); if (q) return q; } return null; }
-    if (inside(HALL, a, b)) return FOOT.some(P => inside(P, a, b)) ? null : near(a, b, G0);
+    if (inside(HALL, a, b)) { if (FOOT.some(P => inside(P, a, b))) return null; const q = near(a, b, G0); return q && !FOOT.some(P => inside(P, q.x, q.z)) ? q : null; }
     return garden(a, b) && Math.hypot(a, b) < 102 && !inside(ELENA, a, b) ? near(a, b, ground(a, b)) : null;
   };
   for (let r = 0; r <= 24; r += r < 4 ? 1 : 2) for (let i = 0, n = r ? Math.ceil(r * 3) : 1; i < n; i++) { const e = i / n * 2 * Math.PI, q = one(x + r * Math.cos(e), z + r * Math.sin(e)); if (q) return q; }
@@ -71,7 +71,7 @@ export function initMap({ touch, jump, view, opened }) {
       const [u, v] = toMap(x, z), sn = Math.sin(yaw), cs = Math.cos(yaw), a = Math.atan2(C * sn + S * cs, S * sn - C * cs) * 57.29578; if (Math.abs(u - pos[0]) < .02 && Math.abs(v - pos[1]) < .02 && Math.abs(a - pos[2]) < .3) return; pos = [u, v, a]; const [w, h] = box;
       small.style.transform = `translate(${(w / 2 - (u - U0) * k).toFixed(1)}px,${(h / 2 - (v - V0) * k).toFixed(1)}px)`; $('planMe').style.transform = `rotate(${a.toFixed(1)}deg)`;
       const at = dots.map(([e, p, q]) => { const dx = (p - u) * k, dy = (q - v) * k, f = Math.max(Math.abs(dx) / (w / 2 - 12), Math.abs(dy) / (h / 2 - 12), 1); return [w / 2 + dx / f, h / 2 + dy / f, f > 1, Math.hypot(dx, dy)]; });
-      for (let n = 0; n < 6; n++) for (let i = 0; i < at.length; i++) for (let j = i + 1; j < at.length; j++) { const a = at[i], b = at[j], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (a[2] && b[2] && d < 21.5) { const e = Math.abs(a[0] - w / 2) / w > Math.abs(a[1] - h / 2) / h ? 1 : 0, g = (22 - d) / 2 * (a[e] < b[e] || (a[e] === b[e] && i < j) ? -1 : 1), M = (e ? h : w) - 12; a[e] = Math.max(12, Math.min(M, a[e] + g)); b[e] = Math.max(12, Math.min(M, b[e] - g)); } }
+      for (let n = 0; n < 6; n++) for (let i = 0; i < at.length; i++) for (let j = i + 1; j < at.length; j++) { const a = at[i], b = at[j], d = Math.hypot(a[0] - b[0], a[1] - b[1]); const p = a[2] ? 1 : 0, r = b[2] ? 1 : 0; if (d < 21.5 && p + r && (p || a[3] >= 42) && (r || b[3] >= 42)) { const o = p ? a : b, e = Math.abs(o[0] - w / 2) / w > Math.abs(o[1] - h / 2) / h ? 1 : 0, g = (22 - d) / (p + r) * (a[e] < b[e] || (a[e] === b[e] && i < j) ? -1 : 1), M = (e ? h : w) - 12; if (p) a[e] = Math.max(12, Math.min(M, a[e] + g)); if (r) b[e] = Math.max(12, Math.min(M, b[e] - g)); } }
       dots.forEach(([e], i) => { const [X, Y, far, d] = at[i]; e.className = far ? 'far' : ''; e.style.opacity = !far && d < 42 ? 0 : 1; e.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px)`; });
       if (!big.hidden) me();
     } };
