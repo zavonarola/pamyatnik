@@ -66,7 +66,7 @@ export function initMap({ touch, jump, view, opened }) {
   mini.onclick = $('mapB').onclick = open; $('mapX').onclick = close; big.addEventListener('pointerdown', e => { if (e.target === big) close(); });
   sheet.addEventListener('click', e => { const b = sheet.getBoundingClientRect(), [x, z] = toWorld((e.clientX - b.left) / scale + U0, (e.clientY - b.top) / scale + V0), q = spot(x, z), n = $('mapN'); if (!q) { n.textContent = 'Сюда не дойти: выберите место на плацу, во дворе или в саду.'; n.classList.add('no'); return; } close(); jump(q); });
   addEventListener('resize', () => { box = [mini.clientWidth || 160, mini.clientHeight || 150]; if (!big.hidden) fit(); }); box = [mini.clientWidth || 160, mini.clientHeight || 150];
-  return { close, open, toggle: () => { if (!close()) open(); }, isOpen: () => !big.hidden, spot,
+  return { close, open, redraw, toggle: () => { if (!close()) open(); }, isOpen: () => !big.hidden, spot,
     update(x, z, yaw) {
       const [u, v] = toMap(x, z), sn = Math.sin(yaw), cs = Math.cos(yaw), a = Math.atan2(C * sn + S * cs, S * sn - C * cs) * 57.29578; if (Math.abs(u - pos[0]) < .02 && Math.abs(v - pos[1]) < .02 && Math.abs(a - pos[2]) < .3) return; pos = [u, v, a]; const [w, h] = box;
       small.style.transform = `translate(${(w / 2 - (u - U0) * k).toFixed(1)}px,${(h / 2 - (v - V0) * k).toFixed(1)}px)`; $('planMe').style.transform = `rotate(${a.toFixed(1)}deg)`;
