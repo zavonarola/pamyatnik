@@ -16,28 +16,28 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="modulepreload" href="v/3abca673/ao-data.js">
-<link rel="modulepreload" href="v/3abca673/app.js">
-<link rel="modulepreload" href="v/3abca673/bkd.js">
-<link rel="modulepreload" href="v/3abca673/city.js">
-<link rel="modulepreload" href="v/3abca673/data.js">
-<link rel="modulepreload" href="v/3abca673/eagle-data.js">
-<link rel="modulepreload" href="v/3abca673/facts.js">
-<link rel="modulepreload" href="v/3abca673/geometry.js">
-<link rel="modulepreload" href="v/3abca673/kremlin.js">
-<link rel="modulepreload" href="v/3abca673/lamps.js">
-<link rel="modulepreload" href="v/3abca673/light.js">
-<link rel="modulepreload" href="v/3abca673/map.js">
-<link rel="modulepreload" href="v/3abca673/post.js">
-<link rel="modulepreload" href="v/3abca673/senat.js">
-<link rel="modulepreload" href="v/3abca673/sky.js">
-<link rel="modulepreload" href="v/3abca673/sobor.js">
-<link rel="modulepreload" href="v/3abca673/statue-data.js">
-<link rel="modulepreload" href="v/3abca673/textures.js">
-<link rel="modulepreload" href="v/3abca673/three.module.min.js">
-<link rel="modulepreload" href="v/3abca673/towers.js">
-<link rel="modulepreload" href="v/3abca673/walk.js">
-<link rel="stylesheet" href="v/3abca673/fonts.css">
+<link rel="modulepreload" href="v/bde61147/ao-data.js">
+<link rel="modulepreload" href="v/bde61147/app.js">
+<link rel="modulepreload" href="v/bde61147/bkd.js">
+<link rel="modulepreload" href="v/bde61147/city.js">
+<link rel="modulepreload" href="v/bde61147/data.js">
+<link rel="modulepreload" href="v/bde61147/eagle-data.js">
+<link rel="modulepreload" href="v/bde61147/facts.js">
+<link rel="modulepreload" href="v/bde61147/geometry.js">
+<link rel="modulepreload" href="v/bde61147/kremlin.js">
+<link rel="modulepreload" href="v/bde61147/lamps.js">
+<link rel="modulepreload" href="v/bde61147/light.js">
+<link rel="modulepreload" href="v/bde61147/map.js">
+<link rel="modulepreload" href="v/bde61147/post.js">
+<link rel="modulepreload" href="v/bde61147/senat.js">
+<link rel="modulepreload" href="v/bde61147/sky.js">
+<link rel="modulepreload" href="v/bde61147/sobor.js">
+<link rel="modulepreload" href="v/bde61147/statue-data.js">
+<link rel="modulepreload" href="v/bde61147/textures.js">
+<link rel="modulepreload" href="v/bde61147/three.module.min.js">
+<link rel="modulepreload" href="v/bde61147/towers.js">
+<link rel="modulepreload" href="v/bde61147/walk.js">
+<link rel="stylesheet" href="v/bde61147/fonts.css">
 <style>
 /* Цвета взяты с мозаик памятника: бирюзовое поле, золото, тёмно-синее кольцо, красная кайма. Одна палитра для любой темы. */
 :root{color-scheme:dark;--teal:#17484d;--deep:#0f3438;--gold:#ecc979;--ink:#f4f6f3;--dim:#bcd0cf;--red:#c2473a;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
@@ -96,7 +96,9 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold);margin:0}#hour
 #pull{width:100%}#menuB{border-radius:0;padding:10px calc(12px + var(--sar)) calc(14px + var(--sab)) calc(12px + var(--sal))}#views h2{margin:14px 0 7px}#views div{grid-template-columns:repeat(3,1fr)}#views button,#tools button,#hours button{font-size:14px}#views button{padding:3px 5px}#sunbox{grid-template-columns:1fr;gap:2px}#sunT{flex-direction:row;justify-content:space-between;align-items:baseline}#sunbox>small,#hours{grid-column:1}#hours{flex-wrap:wrap}#hours button{padding:0 2px}#hours #runB{flex:1 0 100%}}
 @media (max-aspect-ratio:115/100){#mapP{flex-direction:column;gap:12px;align-items:center}#mapL{width:100%;max-width:520px;gap:7px}#mapL h2{font-size:24px}#mapL li button{padding:8px 12px}}
 @media (max-height:520px){#plan{display:none}#top p{display:none}#mapL{gap:6px;width:296px}#mapL h2{font-size:21px}#mapL li button{padding:5px 10px;min-height:0}#mapL ol{gap:5px;margin:0}#mapL li b{font-size:16px}#mapL p{font-size:12.5px;line-height:1.3}#mapN:not(.no){display:none}#tools button{flex-direction:row;min-height:44px;gap:8px}#views h2{margin:10px 0 6px}#views div{grid-template-columns:repeat(var(--m),1fr)}#menuB{max-height:calc(100vh - 58px);max-height:calc(100dvh - 58px);padding-top:12px}#views button{font-size:14px;padding:3px 4px}#sunbox{margin-top:8px}#sunbox>small{display:none}#top h1{font-size:21px}.lost{--p:8px;margin-top:3px;font-size:12.5px;padding:1px var(--p) 2px}}
-@media (pointer:coarse) and (max-height:520px){#plan{display:block;bottom:calc(16px + var(--sab))}#joy{bottom:calc(24px + var(--sab));width:108px;height:108px}#knob{inset:28px}#who{top:calc(70px + var(--sat))}#card{left:calc(140px + var(--sal));bottom:calc(58px + var(--sab));width:min(420px,calc(100vw - 280px));max-height:calc(100vh - 124px)}#hint{bottom:calc(60px + var(--sab));max-width:calc(100vw - 290px)}}
+@media (pointer:coarse) and (max-height:520px){#plan{display:block;bottom:calc(16px + var(--sab))}#joy{bottom:calc(24px + var(--sab));width:108px;height:108px}#knob{inset:28px}#who{top:calc(70px + var(--sat))}#card{left:calc(140px + var(--sal));bottom:calc(46px + var(--sab));width:min(420px,calc(100vw - 280px - var(--sal) - var(--sar)));max-height:calc(100vh - 100px - var(--sab))}#hint{bottom:calc(48px + var(--sab));max-width:calc(100vw - 296px - 2*max(var(--sal),var(--sar)))}
+/* телефон боком: вместо полоски только стрелка на маленькой прозрачной плашке, под ней место для системной черты */
+#menu{--bar:40px}#pull,#pull:hover{width:84px;padding:0;border-radius:0;background:none;font-size:0}#pull::after{content:"";position:absolute;left:14px;top:5px;width:56px;height:30px;border-radius:15px;background:rgba(15,52,56,.66)}#pull::before{z-index:1;left:36px;top:17px;width:10px;height:10px;margin:0;border-radius:2px 0 0 0;background:none;border:solid var(--gold);border-width:3px 0 0 3px;transform:rotate(45deg);transition:transform .3s,top .3s}.open #pull::before{top:11px;transform:rotate(225deg)}.open #pull::after{background:var(--deep)}#menuB{max-height:calc(100vh - 44px);max-height:calc(100dvh - 44px)}}
 </style>
 <canvas id="c" tabindex="0" aria-label="Трёхмерная сцена: памятник Александру II в Московском Кремле"></canvas>
 <header id="top"><h1 id="topT">Кремль до революции</h1><p id="topS">День открытия памятника, 16 августа 1898 года</p><b id="topL" class="lost" hidden></b></header>
@@ -148,6 +150,6 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold);margin:0}#hour
 <div id="mapL"><h2>Карта Кремля</h2><ol></ol><p id="mapN">Нажмите на памятник или на любое место плаца, двора и сада, чтобы сразу оказаться там.</p><p><span class="sw"></span>снесено после революции</p></div><button class="x" id="mapX" type="button" aria-label="Закрыть">×</button></div></section>
 <div id="load"><h2>Кремль до&nbsp;революции</h2><i><b id="bar"></b></i><p id="loadT">Собираю мозаики, гранит и бронзу</p></div>
 <script>addEventListener('error',e=>{const t=document.getElementById('loadT');if(t)t.textContent='Не получилось запустить 3D. Обновите страницу или откройте её в другом браузере.'},true)</script>
-<script type="module" src="v/3abca673/app.js"></script>
+<script type="module" src="v/bde61147/app.js"></script>
 </body>
 </html>
