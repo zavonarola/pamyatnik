@@ -3,6 +3,7 @@
 import { L, TALL } from './geometry.js';
 import { ground, WALL, FENCE, FOOT, treeSpots } from './city.js';
 import { W2, LAMPS, POSTS, FOLK, TUMBY } from './senat.js';
+import { POSTC } from './post.js';
 
 const R = .28, H = 1.75, STEP = .42, G = 17, JUMP = 6.25, P = L.plaza;    // прыжок около 1,15 м
 const C = .5;                                                              // клетка сетки
@@ -17,7 +18,8 @@ function lay(q, X0, Z0, NX, NZ) {                  // разложить тре�
 }
 const tris = (list, top) => { const q = []; for (const g of list) { const p = g.attributes.position.array, x = g.index.array; for (let i = 0; i < x.length; i += 3) { const a = x[i] * 3, b = x[i + 1] * 3, c = x[i + 2] * 3; if (Math.min(p[a + 1], p[b + 1], p[c + 1]) < top) q.push(p[a], p[a + 1], p[a + 2], p[b], p[b + 1], p[b + 2], p[c], p[c + 1], p[c + 2]); } } return q; };
 export function solid(geos) { FLD[0] = lay(tris(Object.entries(geos).filter(e => SOLID.test(e[0])).map(e => e[1]), 5.6), -25, -26, 100, 92); }
-export function solidAt(k, list, x, z, r) { FLD[k] = lay(tris(list, P + 4.5), x - r, z - r, r * 4, r * 4); }   // k: 1 Царь-колокол, 2 Спас на Бору, 3 площадка у казарм
+export function solidAt(k, list, x, z, r) { FLD[k] = lay(tris(list, P + 4.5), x - r, z - r, r * 4, r * 4); }   // k: 1 Царь-колокол, 2 Спас на Бору, 3 площадка у казарм, 4 Архангельский собор
+export function openFoot(f) { f.free = true; SEG = null; }                 // у этой постройки теперь свои стены из треугольников, контур плана больше не преграда
 export const solidBell = (list, x, z) => solidAt(1, list, x, z, 8);
 function near(x, z, r, f) {                        // треугольники, чьи клетки задевает круг
   for (const F of FLD) {
@@ -66,11 +68,11 @@ function closest(x, z, y0, y1) {
 const C0 = [], box = [[-75.4, -60.4, -40.6, -29.4], [-61, -49.6, -40.5, -29.5], [-50, -44.6, -38.3, -31.7], [-69.6, -64, -30, -26]];
 for (const [x, z] of treeSpots()) C0.push([x, z, .35, -20, 0]);
 for (const [x, z, y, r = .32] of [[-1.2, 11.4, 0], [-.35, 11.6, 0], [7.33, 9.07, 0, .8], [-6.8, -7.2, 0], [-4.6, 21.5, P], [3.6, 24, P], [4.4, 24.3, P], [-14, 21, P], [-2.2, -24.5, L.garden], [-1.3, -24.7, L.garden], [16.4, -3.4, L.land1], [24, 13.6, P], [12.9, 1.4, 0]]) C0.push([x, z, r, y - .3, y + 1.8]);   // семья с ребёнком: одна общая преграда, чтобы не запрыгнуть в середину
-for (const [x, y, z] of TALL) C0.push([x, z, .24, y - .3, y + 5.4]); for (const p of [...LAMPS, ...POSTS]) C0.push([p[0], p[1], p[2] || .16, P - .3, P + 4]); for (const p of FOLK) C0.push([p[0], p[1], .32, P - .3, P + 1.8]); for (const p of TUMBY) C0.push([p[0], p[1], .16, P - .3, P + .78]);
+for (const [x, y, z] of TALL) C0.push([x, z, .24, y - .3, y + 5.4]); for (const p of [...LAMPS, ...POSTS, ...POSTC]) C0.push([p[0], p[1], p[2] || .16, P - .3, P + 4]); for (const p of FOLK) C0.push([p[0], p[1], .32, P - .3, P + 1.8]); for (const p of TUMBY) C0.push([p[0], p[1], .16, P - .3, P + .78]);
 /* плац: решётка по бровке, дома и невидимая граница прогулки; отрезки [ax, az, bx, bz, отступ] */
 export const EDGE = [[-188, 156.5], [-186, 186], [-176, 208], [-110, 212], [-79, 206.5], [-9, 211], [8, 179.5], [48.6, 201.6], ...[[-158.9, -134.3], [-176.4, -212.9], [-126.2, -245], [-117.8, -261.3], [-153.3, -236], [-170.4, -243.4], [-161.9, -352], [-226.9, -352], [-265.8, -249.2], [-356.9, -240.6], [-369, -229], [-369.5, -207], [-356.5, -199], [-341.2, -187.4], [-337, -194.9], [-322, -195.6], [-202.7, -185], [-204, -162], [-196.6, -154.6], [-196, -133], [-205, -121], [-240, -112], [-257.5, -104.5]].map(p => W2(...p)), [152, 229], [198, 196], [200.5, 138.5], [234.6, 91.6], [222, 87], [206, 81]];
 let SEG = null;
-function plaza() { SEG = []; const add = (p, m, loop) => { for (let i = 0; i + 1 < p.length + (loop ? 1 : 0); i++) { const a = p[i], b = p[(i + 1) % p.length]; SEG.push([a[0], a[1], b[0], b[1], m]); } }; for (const f of FENCE) add(f, .22); add(EDGE, .1); for (const f of FOOT) add(f, .34, true); }   // с запасом на цоколи и пилястры, чтобы глаз не попадал внутрь них
+function plaza() { SEG = []; const add = (p, m, loop) => { for (let i = 0; i + 1 < p.length + (loop ? 1 : 0); i++) { const a = p[i], b = p[(i + 1) % p.length]; SEG.push([a[0], a[1], b[0], b[1], m]); } }; for (const f of FENCE) add(f, .22); add(EDGE, .1); for (const f of FOOT) if (!f.free) add(f, .34, true); }   // с запасом на цоколи и пилястры, чтобы глаз не попадал внутрь них
 const seg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return [x - a[0] - dx * t, z - a[1] - dz * t]; };
 
 const out = { x: 0, z: 0 };
