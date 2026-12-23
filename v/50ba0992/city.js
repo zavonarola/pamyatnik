@@ -1,6 +1,7 @@
 // Окружение памятника. Места зданий сняты с генерального плана в книге Султанова (рис. 2), сами здания условные: только объём.
 import * as T from './three.module.min.js';
-import { Builder, L } from './geometry.js';
+import { Builder, L, TALL } from './geometry.js';
+import { tallLamp } from './lamps.js';
 import { np, cathedral, ivan, spasskaya, dome, palace, chudov, convent } from './kremlin.js';
 import { bkd } from './bkd.js';
 import { kremlinTowers, basil, elena } from './towers.js';
@@ -91,10 +92,10 @@ function houses(B) {                                             // Замоск
 /* --------------------------------------------------- деревья и люди */
 export function treeSpots() { const t = []; for (let i = 0; i < 900 && t.length < 120; i++) { const x = -150 + rnd() * 330, z = -150 + rnd() * 190, d = signed(BROW, x, z), w = signed(WALL, x, z); if (d < 46 || w > -6 || Math.abs(d - 62) < 6) continue; if (Math.hypot(x + 66, z + 35) < 26) continue; if (Math.abs(x) < 24 && d < 60) continue; if (t.some(p => Math.hypot(p[0] - x, p[1] - z) < 6)) continue; t.push([x, z, .75 + rnd() * .6, rnd() * 6]); }
   for (const x of [-34, -27, -12, -4, 5, 13, 28, 36]) t.push([x, -36 - Math.abs(x) * .1, .26 + rnd() * .06, x]); return t; }
-export function treeGeometry() {
+export function treeGeometry(n1 = 10, n2 = 7) {
   const B = new Builder(); np(B, 'trunk', 0, 0, [[.24, -.5], [.16, 3.2], [.1, 5]], 6, 0);
   const b = [[0, 6.2, 0, 2.5], [1.5, 5.2, .6, 1.8], [-1.4, 5.4, -.6, 1.9], [.2, 5, 1.5, 1.7], [-.3, 4.9, -1.5, 1.7], [.4, 7.9, .1, 1.6]]; const w = (a, q, r) => 1 + .13 * Math.sin(a * 5 + r) * Math.cos(q * 6 + r * 2);
-  for (const [x, y, z, r] of b) B.patch('leaves', 10, 7, (s, t) => { const a = s * TAU, q = Math.PI * (t - .5), k = r * w(a, q, r * 9), n = [Math.cos(a) * Math.cos(q), Math.sin(q), Math.sin(a) * Math.cos(q)]; return { p: [x + n[0] * k, y + n[1] * k * .85, z + n[2] * k], n, uv: [s * 3, t * 2] }; }); return B.geometries();
+  for (const [x, y, z, r] of b) B.patch('leaves', n1, n2, (s, t) => { const a = s * TAU, q = Math.PI * (t - .5), k = r * w(a, q, r * 9), n = [Math.cos(a) * Math.cos(q), Math.sin(q), Math.sin(a) * Math.cos(q)]; return { p: [x + n[0] * k, y + n[1] * k * .85, z + n[2] * k], n, uv: [s * 3, t * 2] }; }); return B.geometries();
 }
 function man(B, x, y, z, a, o = {}) {                            // фигуры для масштаба, рост 1,72 м
   const c = Math.cos(a), s = Math.sin(a), C = o.c || 'pDark', k = o.k || 1, A = (u, v, w) => [x + (u * c + w * s) * k, y + v * k, z + (-u * s + w * c) * k], tube = (m, p, r, q = 8, h = 1) => { for (let i = 0; i + 1 < p.length; i++) B.patch(m, q, 1, (S, t) => { const f = S * TAU, R = [r[i][0] + (r[i + 1][0] - r[i][0]) * t, r[i][1] + (r[i + 1][1] - r[i][1]) * t], P = p[i].map((h, j) => h + (p[i + 1][j] - h) * t), n = [Math.cos(f), 0, Math.sin(f)], N = A(n[0], 0, n[2]), O = A(0, 0, 0); return { p: A(P[0] + R[0] * n[0], P[1], P[2] + R[1] * n[2]), n: [h * (N[0] - O[0]) / k, h * .12, h * (N[2] - O[2]) / k] }; }); }, lid = (m, v, a, b) => tube(m, [[0, v, 0], [0, v + .001, 0]], [[0, 0], [a, b]], 12, -1), ball = (m, u, v, w, r) => { const p = A(u, v, w); B.ball(m, ...p, r * k, 8, 1.12); };
@@ -122,7 +123,7 @@ export function surroundings() {
   const ax = 200.8, az = 110, aa = .43; block(B, W, rect(ax, az, 21, 25, aa), G0, G0 + 8.4, 'cGreen', 1.6); block(B, W, rect(ax, az, 15, 15, aa), G0 + 8, G0 + 14, 'cGold', 1.4); for (const [u, v, r, h] of [[0, 0, 2.5, 6], [-5, -5, 1.6, 3.8], [5, -5, 1.6, 3.8], [5, 5, 1.6, 3.8], [-5, 5, 1.6, 3.8], [-10, -9.6, 1.5, 4.2], [10, -9.6, 1.5, 4.2], [10, 9.6, 1.5, 4.2], [-10, 9.6, 1.5, 4.2]]) { const c = Math.cos(aa), s = Math.sin(aa), X = ax + u * c - v * s, Z = az + u * s + v * c, y = G0 + (Math.abs(u) > 8 ? 9.4 : Math.abs(u) > 1 ? 14.4 : 15.2); B.lathe(W, X, Z, [[r * .8, y], [r * .8, y + h], [r, y + h + .15]], 14, { seg: 40 }); dome(B, 'cGold', X, y + h, Z, r, aa + Math.PI / 2, 16); }
   block(B, 'cPalace', rect(181, 163, 22, 26, .63), G0, G0 + 13.5, 'cGreen', 4);
   B.lathe('oldStone', 70, 122.8, [[4.6, G0], [4.6, G0 + 1.1], [3.4, G0 + 1.2]], 8, { seg: 40 }); B.lathe('oldBell', 70, 122.8, [[3.3, G0 + 1.2], [3, G0 + 2.4], [2.3, G0 + 4.4], [1.9, G0 + 5.8], [1.2, G0 + 6.7], [.3, G0 + 7]], 20, { smooth: 1, seg: 40 }); B.ball('oldGold', 70, G0 + 7.5, 122.8, .6, 10);   // простой колокол, пока не загрузился подробный
-  tag('nik', () => palace(B, FOOT)); tag('chudov', () => chudov(B, FOOT)); tag('convent', () => convent(B, FOOT)); senateSquare(B, FOOT, tag);
+  tag('nik', () => palace(B, FOOT)); tag('chudov', () => chudov(B, FOOT)); tag('convent', () => convent(B, FOOT)); senateSquare(B, FOOT, tag); for (const p of TALL) tallLamp(B, ...p);
   bkd(B, FOOT);
   elena(B);
   basil(B, -281, 109); walls(B); banks(B); houses(B); fence(B); people(B);

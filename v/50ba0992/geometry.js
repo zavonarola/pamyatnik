@@ -593,17 +593,10 @@ function stairs(B) {
   for (let i = 0; i < 5; i++) { const z = -18.1 - i * .32, y = L.land3 - i * r; B.quad(g, V(-4.05, y - r, z), V(4.05, y - r, z), V(4.05, y, z), V(-4.05, y, z), [0, 0, -1], { seg: 2 }); if (i < 4) B.quad(g, V(-4.05, y - r, z), V(4.05, y - r, z), V(4.05, y - r, z - .32), V(-4.05, y - r, z - .32), [0, 1, 0], { seg: 2 }); }
 }
 
-export function lamp(B, x, y, z) {
-  B.lathe('iron', x, z, [[.3, y - .4], [.3, y + .15], [.22, y + .25], [.2, y + .8], [.13, y + .95], [.09, y + 1.1], [.075, y + 3.6], [.12, y + 3.68], [.06, y + 3.78], [.05, y + 4.4], [.14, y + 4.5]], 10);
-  B.rod('iron', [x - .38, y + 3.75, z], [x + .38, y + 3.75, z], .02, 5);
-  B.ring('glass', x, z, 0, 0, [[.13, y + 4.52], [.23, y + 5.05]]);
-  for (const a of [-1, 1]) for (const b of [-1, 1]) B.rod('iron', [x + a * .13, y + 4.52, z + b * .13], [x + a * .23, y + 5.05, z + b * .23], .014, 4);
-  B.ring('iron', x, z, 0, 0, [[.13, y + 4.5], [.14, y + 4.53]]); B.ring('iron', x, z, 0, 0, [[0, y + 5.05], [.27, y + 5.05], [.25, y + 5.1], [.1, y + 5.32], [0, y + 5.5]]);
-}
+export const TALL = [[-19.36, L.plaza, 11.52], [19.36, L.plaza, 11.35], [-22.5, L.garden, -23], [22.5, L.garden, -23]];      // высокие фонари у памятника, строит их city.js
 
 export function monument() {
   const B = new Builder();
   forum(B); canopy(B); pedestal(B); gallery(B); terrace(B);
-  for (const [x, y, z] of [[-19.36, L.plaza, 11.52], [19.36, L.plaza, 11.35], [-22.5, L.garden, -23], [22.5, L.garden, -23]]) lamp(B, x, y, z);
   return B;
 }

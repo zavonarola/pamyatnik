@@ -2,6 +2,7 @@
 // Троицкая и Никольская башни. Контуры сняты с исторического плана Кремля 1910-х годов, вид по фотографиям 1880–1900-х. Общие формы, без мелочей.
 import { L } from './geometry.js';
 import { wall, np, rectF, bar, cornice, arc, fill, archPts, front, hip, quadBox, chimney, cross8, dome, cathedral, spasskaya, win } from './kremlin.js';
+import { streetLamp } from './lamps.js';
 
 const TAU = Math.PI * 2, PI = Math.PI, G0 = L.plaza, W = 'cWhite', D = 'cDark', K = 'cWall', Q = { seg: 60 }, NS = { top: false, bot: false }, y = G0;
 export const W2 = (e, s) => [-.807 * e + .59 * s, -.59 * e - .807 * s];      // метры плана (к востоку, к югу от памятника) -> сцена
@@ -123,10 +124,7 @@ function round(B, x, z) {                                            // Угло
 export const NIK = W2(-170, -471), UGL = W2(-250, -540), TRO = W2(-377, -219), KOM = W2(-402, -146);
 /* ----------------------------------------------- фонари: столбы и стёкла */
 export const LAMPS = [[-190.6, -146], [-171.5, -146.5], [-179, -176], [-190, -221], [-226, -197.8], [-262, -201.5], [-300, -204.8], [-256, -233]].map(p => W2(...p));
-function lamp(B, x, z, g = 'lampG') {
-  B.lathe('iron', x, z, [[.20, y - .1], [.20, y + .25], [.13, y + .4], [.075, y + .8], [.055, y + 2.7], [.10, y + 2.78], [.05, y + 2.9]], 8, { seg: 9 }); B.rod('iron', [x - .28, y + 2.62, z], [x + .28, y + 2.62, z], .018, 5);
-  np(B, g, x, z, [[.13, y + 2.92], [.23, y + 3.42]], 4, .5); np(B, 'iron', x, z, [[.27, y + 3.42], [.25, y + 3.46], [.10, y + 3.66], [.12, y + 3.70], [.05, y + 3.80], [.02, y + 3.95]], 4, .5); for (let i = 0; i < 4; i++) { const e = .5 + (i + .5) * PI / 2, k = Math.SQRT2; B.rod('iron', [x + .13 * k * Math.cos(e), y + 2.92, z + .13 * k * Math.sin(e)], [x + .23 * k * Math.cos(e), y + 3.43, z + .23 * k * Math.sin(e)], .014, 4); }
-}
+const lamp = (B, x, z, g = 'lampG') => streetLamp(B, x, y, z, g);
 /* ---- место у угла казарм: каменная площадка, полосатая будка часового, фонарь. На площадку app.js ставит модель, которую владелец сайта кладёт в папку models */
 export const GUNP = [47.34, 268.71], RISE = .4;                          // середина площадки и её высота
 const gp = (a, b) => [48.07 - a, 268.71 - b];                            // a вперёд от угла казарм, b вправо
