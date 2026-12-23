@@ -1,16 +1,18 @@
 // Окружение памятника. Места зданий сняты с генерального плана в книге Султанова (рис. 2), сами здания условные: только объём.
 import * as T from './three.module.min.js';
 import { Builder, L } from './geometry.js';
-import { np, cathedral, ivan, spasskaya, dome, palace, chudov, convent, senate } from './kremlin.js';
+import { np, cathedral, ivan, spasskaya, dome, palace, chudov, convent } from './kremlin.js';
 import { bkd } from './bkd.js';
 import { kremlinTowers, basil, elena } from './towers.js';
+import { senateSquare, NIK, UGL, TRO, KOM, LAMPS } from './senat.js';
 
 const TAU = Math.PI * 2, G0 = L.plaza;
 let sd = 5; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
 
 /* ------------------------------------------------------------- рельеф */
 export const BROW = [[330, 130], [132, 50], [60, 24], [19.6, 10.4], [-19.6, 10.4], [-57, 10], [-118, 41], [-147, 78], [-158, 115], [-174, 146], [-196, 160], [-204, 182], [-222, 280]];   // бровка холма, справа налево
-export const WALL = [[330, 78], [205, 20], [173, 3], [127, -16], [48, -57], [-2.7, -77], [-45, -107], [-108, -147.5], [-155, 14], [-172, 86], [-195, 172], [-163, 325]];
+export const WALL = [[330, 78], [205, 20], [173, 3], [127, -16], [48, -57], [-2.7, -77], [-45, -107], [-108, -147.5], [-155, 14], [-172, 86], [-195, 172], [-163, 325], NIK, UGL, [23.6, 492.8], TRO, KOM];
+const AROUND = [...WALL, [453.8, 209.2], [496.2, 173.3], [494, 57.8], WALL[0]];                                   // стена замкнута: по ней видно, где внутри, а где снаружи
 const RB = [204.5, -47.7], RN = [.502, -.865];                   // берег Москвы-реки: точка и нормаль от Кремля
 export const river = (x, z) => (x - RB[0]) * RN[0] + (z - RB[1]) * RN[1];
 function signed(P, x, z) {                                       // расстояние до ломаной, плюс снаружи холма
@@ -21,7 +23,7 @@ function signed(P, x, z) {                                       // рассто
 const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export function ground(x, z) {
   const d = signed(BROW, x, z); let y = d <= 0 ? G0 : d < 29.8 ? G0 - d * .475 : L.garden - (d - 29.8) * .03;
-  const w = signed(WALL, x, z);
+  const w = signed(AROUND, x, z);
   if (w > 0) { const out = z < -60 ? -19.6 : -19.6 + Math.min(17, (z + 60) / 230 * 17) * (x < 0 ? 1 : 0); y += (out - y) * sm(0, 3, w); const r = river(x, z); if (r > -26) y = out - 11 * sm(-26, -4, r); if (r > 108) y = -30.5 + 10.8 * sm(108, 132, r) + Math.max(0, r - 140) * .018; }
   return y;
 }
@@ -29,13 +31,13 @@ export const garden = (x, z) => signed(BROW, x, z) > .6 && signed(WALL, x, z) < 
 function terrain() {
   const ax = (a, b, fine, lim) => { const v = []; for (let q = 0; q <= lim; q += fine) v.push(q); let s = fine; while (v[v.length - 1] < b) { s *= 1.12; v.push(v[v.length - 1] + s); } let w = [0], n = fine; const u = []; for (let q = 0; q <= lim; q += fine) u.push(-q); s = fine; while (u[u.length - 1] > a) { s *= 1.12; u.push(u[u.length - 1] - s); } return [...u.slice(1).reverse(), ...v]; };
   const uniq = a => [...new Set(a.map(q => +q.toFixed(2)))].sort((p, q) => p - q);
-  const xs = uniq([...ax(-520, 480, 1.6, 40), -18.8, -18.35, 18.35, 18.8, -10.9, 10.9, -14.9, 14.9, -15.3, 15.3]), zs = uniq([...ax(-620, 380, 1.6, 40), -18.5, -17.9, 10.05, 10.35, 14.55, 14.2]);
+  const xs = uniq([...ax(-520, 480, 1.6, 40), -18.8, -18.35, 18.35, 18.8, -10.9, 10.9, -14.9, 14.9, -15.3, 15.3]), zs = uniq([...ax(-620, 660, 1.6, 40), -18.5, -17.9, 10.05, 10.35, 14.55, 14.2]);
   const P = [], N = [], C = [], U = [], I = [], W = xs.length, col = new T.Color(), c2 = new T.Color();
   const hid = (x, z) => (Math.abs(x) < 18.5 && z > -18.1 && z < 10.2) || (Math.abs(x) < 14.95 && z >= 10.2 && z < 14.4);
   for (const z of zs) for (const x of xs) {
     const y = ground(x, z) - (hid(x, z) ? 2.6 : 0); P.push(x, y, z); U.push(x, z);
     const e = .6, nx = ground(x - e, z) - ground(x + e, z), nz = ground(x, z - e) - ground(x, z + e), l = Math.hypot(nx, 2 * e, nz); N.push(nx / l, 2 * e / l, nz / l);
-    const d = signed(BROW, x, z), w = signed(WALL, x, z), r = river(x, z), n = Math.sin(x * .21 + z * .13) * .5 + Math.sin(x * .07 - z * .11) * .5;
+    const d = signed(BROW, x, z), w = signed(AROUND, x, z), r = river(x, z), n = Math.sin(x * .21 + z * .13) * .5 + Math.sin(x * .07 - z * .11) * .5;
     if (w > 0) col.set(r > 104 ? '#94906c' : '#a89f8c'); else if (d <= .3) { col.set('#c9bea6'); col.lerp(c2.set('#b8ab90'), .3 + .3 * n); } else if (d < 29.6) { col.set('#7a8748'); col.lerp(c2.set('#98955a'), .25 + .25 * n); } else if (d < 43 + n * 1.5) col.set('#cbbd9c'); else { col.set('#7d8b48'); col.lerp(c2.set('#69793f'), .4 + .3 * n); const p = Math.abs(d - 62 - Math.sin(x * .03) * 5); if (p < 2.4) col.set('#c4b694'); }
     C.push(col.r, col.g, col.b);
   }
@@ -67,8 +69,8 @@ function walls(B) {
   for (let i = 0; i + 1 < WALL.length; i++) {
     const [ax, az] = WALL[i], [bx, bz] = WALL[i + 1], l = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l, n = Math.max(1, Math.round(l / 16));
     for (let k = 0; k < n; k++) {
-      const p = [ax + dx * l * k / n, az + dz * l * k / n], q = [ax + dx * l * (k + 1) / n, az + dz * l * (k + 1) / n], N0 = k ? WN[i] : joint(i, WN[i]), N1 = k < n - 1 ? WN[i] : joint(i + 1, WN[i]), yb = a => { const N = a === p ? N0 : N1; return ground(a[0] + N[0] * 3, a[1] + N[1] * 3); }, top = a => Math.min(-7.2, yb(a) + 8.6) + (a[0] < -120 ? Math.max(0, (Math.min(172, a[1]) + 60) * .055) : 0), y0 = top(p), y1 = top(q), O = 1.9, S = (a, s, y) => { const N = a === p ? N0 : N1; return [a[0] + N[0] * O * s, y, a[1] + N[1] * O * s]; };
-      for (const s of [-1, 1]) B.quad(K, S(p, s, y0 - 13), S(q, s, y1 - 13), S(q, s, y1), S(p, s, y0), [-dz * s, 0, dx * s], { seg: 20 }); B.quad(K, S(p, -1, y0), S(q, -1, y1), S(q, 1, y1), S(p, 1, y0), [0, 1, 0], { seg: 40 });
+      const p = [ax + dx * l * k / n, az + dz * l * k / n], q = [ax + dx * l * (k + 1) / n, az + dz * l * (k + 1) / n], N0 = k ? WN[i] : joint(i, WN[i]), N1 = k < n - 1 ? WN[i] : joint(i + 1, WN[i]), yb = a => { const N = a === p ? N0 : N1; return ground(a[0] + N[0] * 3, a[1] + N[1] * 3); }, far = az > 300, dn = far ? 27 : 13, top = a => far ? 5.6 : Math.min(-7.2, yb(a) + 8.6) + (a[0] < -120 ? Math.max(0, (Math.min(172, a[1]) + 60) * .055) : 0), y0 = top(p), y1 = top(q), O = 1.9, S = (a, s, y) => { const N = a === p ? N0 : N1; return [a[0] + N[0] * O * s, y, a[1] + N[1] * O * s]; };
+      for (const s of [-1, 1]) B.quad(K, S(p, s, y0 - dn), S(q, s, y1 - dn), S(q, s, y1), S(p, s, y0), [-dz * s, 0, dx * s], { seg: 20 }); B.quad(K, S(p, -1, y0), S(q, -1, y1), S(q, 1, y1), S(p, 1, y0), [0, 1, 0], { seg: 40 });
       const m = Math.round(l / n / 2.7); for (let j = 0; j < m; j++) { const t = (j + .5) / m, c = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], y = y0 + (y1 - y0) * t; if (Math.hypot(c[0] + 189.1, c[1] - 150) < 3.6) continue; const F = (u, v, w) => [c[0] + dx * u + dz * (1.45 + w), y + v, c[1] + dz * u - dx * (1.45 + w)]; B.plate(K, F, [[-.85, 0], [.85, 0], [.85, 2.35], [0, 1.6], [-.85, 2.35]], -.35, .35); }
     }
   }
@@ -97,7 +99,7 @@ export function treeGeometry() {
 function man(B, x, y, z, a, o = {}) {                            // фигуры для масштаба, рост 1,72 м
   const c = Math.cos(a), s = Math.sin(a), C = o.c || 'pDark', k = o.k || 1, A = (u, v, w) => [x + (u * c + w * s) * k, y + v * k, z + (-u * s + w * c) * k], tube = (m, p, r, q = 8, h = 1) => { for (let i = 0; i + 1 < p.length; i++) B.patch(m, q, 1, (S, t) => { const f = S * TAU, R = [r[i][0] + (r[i + 1][0] - r[i][0]) * t, r[i][1] + (r[i + 1][1] - r[i][1]) * t], P = p[i].map((h, j) => h + (p[i + 1][j] - h) * t), n = [Math.cos(f), 0, Math.sin(f)], N = A(n[0], 0, n[2]), O = A(0, 0, 0); return { p: A(P[0] + R[0] * n[0], P[1], P[2] + R[1] * n[2]), n: [h * (N[0] - O[0]) / k, h * .12, h * (N[2] - O[2]) / k] }; }); }, lid = (m, v, a, b) => tube(m, [[0, v, 0], [0, v + .001, 0]], [[0, 0], [a, b]], 12, -1), ball = (m, u, v, w, r) => { const p = A(u, v, w); B.ball(m, ...p, r * k, 8, 1.12); };
   const shoe = (u, w0, l) => B.patch('pShoe', 10, 4, (S, t) => { const f = S * TAU, q = t * Math.PI / 2, a = Math.cos(f) * Math.cos(q), b = Math.sin(q), e = Math.sin(f) * Math.cos(q), O = A(0, 0, 0), N = A(a, b, e * .45); return { p: A(u + .052 * a, -.02 + .105 * b, w0 + l * e), n: [(N[0] - O[0]) / k, (N[1] - O[1]) / k, (N[2] - O[2]) / k] }; });      // ботинок стоит подошвой на земле
-  if (o.w) { for (const e of [-1, 1]) shoe(e * .085, .33, .115); tube(C, [[0, -.05, 0], [0, .5, 0], [0, .98, 0], [0, 1.04, 0]], [[.37, .41], [.25, .28], [.13, .12], [.125, .11]], 12); tube(o.c2 || C, [[0, 1.03, 0], [0, 1.25, 0], [0, 1.4, 0], [0, 1.46, 0]], [[.13, .11], [.18, .13], [.16, .1], [.05, .05]], 10); for (const e of [-1, 1]) { tube(o.c2 || C, [[e * .24, .95, .06], [e * .25, 1.18, .02], [e * .19, 1.38, 0]], [[.035, .035], [.07, .07], [.075, .075]], 6); ball(o.c2 || C, e * .19, 1.385, 0, .076); ball('pSkin', e * .24, .93, .06, .042); } ball('pSkin', 0, 1.56, .01, .095); ball('pHair', 0, 1.6, -.03, .1); tube('pStraw', [[0, 1.64, 0], [0, 1.655, 0], [0, 1.66, 0], [0, 1.74, 0], [0, 1.745, 0]], [[.21, .22], [.21, .22], [.1, .1], [.085, .085], [0, 0]], 12); lid('pStraw', 1.64, .21, .22); if (o.u) { tube('pStraw', [[.3, 1.915, .1], [.3, 2.045, .1], [.3, 2.155, .1]], [[.46, .46], [.32, .32], [.01, .01]], 10, -1); tube('pStraw', [[.3, 1.92, .1], [.3, 2.05, .1], [.3, 2.16, .1]], [[.46, .46], [.32, .32], [.01, .01]], 10); B.rod('pDark', A(.3, 1.02, .1), A(.3, 2.2, .1), .012 * k, 4); } }
+  if (o.w) { tube(C, [[0, -.05, 0], [0, .5, 0], [0, .98, 0], [0, 1.04, 0]], [[.37, .41], [.25, .28], [.13, .12], [.125, .11]], 12); tube(o.c2 || C, [[0, 1.03, 0], [0, 1.25, 0], [0, 1.4, 0], [0, 1.46, 0]], [[.13, .11], [.18, .13], [.16, .1], [.05, .05]], 10); for (const e of [-1, 1]) { tube(o.c2 || C, [[e * .24, .95, .06], [e * .25, 1.18, .02], [e * .19, 1.38, 0]], [[.035, .035], [.07, .07], [.075, .075]], 6); ball(o.c2 || C, e * .19, 1.385, 0, .076); ball('pSkin', e * .24, .93, .06, .042); } ball('pSkin', 0, 1.56, .01, .095); ball('pHair', 0, 1.6, -.03, .1); tube('pStraw', [[0, 1.64, 0], [0, 1.655, 0], [0, 1.66, 0], [0, 1.74, 0], [0, 1.745, 0]], [[.21, .22], [.21, .22], [.1, .1], [.085, .085], [0, 0]], 12); lid('pStraw', 1.64, .21, .22); if (o.u) { tube('pStraw', [[.3, 1.915, .1], [.3, 2.045, .1], [.3, 2.155, .1]], [[.46, .46], [.32, .32], [.01, .01]], 10, -1); tube('pStraw', [[.3, 1.92, .1], [.3, 2.05, .1], [.3, 2.16, .1]], [[.46, .46], [.32, .32], [.01, .01]], 10); B.rod('pDark', A(.3, 1.02, .1), A(.3, 2.2, .1), .012 * k, 4); } }
   else { for (const e of [-1, 1]) { shoe(e * .1, .055, .14); tube('pTrous', [[e * .1, .03, .015], [e * .1, .75, 0]], [[.066, .082], [.09, .1]], 8); } tube(C, [[0, .58, 0], [0, 1.0, 0], [0, 1.3, 0], [0, 1.45, 0], [0, 1.5, 0]], [[.21, .17], [.185, .14], [.215, .14], [.16, .1], [.05, .05]], 10); lid(C, .585, .21, .17); for (const e of [-1, 1]) tube(C, [[e * .25, .82, .05], [e * .27, 1.12, .0], [e * .2, 1.42, 0]], [[.05, .05], [.06, .06], [.06, .06]], 6); for (const e of [-1, 1]) { ball(C, e * .2, 1.42, 0, .062); ball('pSkin', e * .25, .79, .05, .046); } ball('pSkin', 0, 1.6, .01, .1); if (!o.bare) { if (o.cap) tube(C, [[0, 1.66, 0], [0, 1.72, 0], [0, 1.74, 0]], [[.11, .13], [.12, .13], [0, 0]], 10); else tube('pDark', [[0, 1.67, 0], [0, 1.68, 0], [0, 1.685, 0], [0, 1.79, 0], [0, 1.81, 0]], [[.17, .18], [.17, .18], [.105, .115], [.1, .11], [0, 0]], 12); lid(o.cap ? C : 'pDark', o.cap ? 1.66 : 1.67, o.cap ? .11 : .17, o.cap ? .13 : .18); } else ball('pHair', 0, 1.64, -.03, .1); }
 }
 function people(B) {
@@ -120,7 +122,7 @@ export function surroundings() {
   const ax = 200.8, az = 110, aa = .43; block(B, W, rect(ax, az, 21, 25, aa), G0, G0 + 8.4, 'cGreen', 1.6); block(B, W, rect(ax, az, 15, 15, aa), G0 + 8, G0 + 14, 'cGold', 1.4); for (const [u, v, r, h] of [[0, 0, 2.5, 6], [-5, -5, 1.6, 3.8], [5, -5, 1.6, 3.8], [5, 5, 1.6, 3.8], [-5, 5, 1.6, 3.8], [-10, -9.6, 1.5, 4.2], [10, -9.6, 1.5, 4.2], [10, 9.6, 1.5, 4.2], [-10, 9.6, 1.5, 4.2]]) { const c = Math.cos(aa), s = Math.sin(aa), X = ax + u * c - v * s, Z = az + u * s + v * c, y = G0 + (Math.abs(u) > 8 ? 9.4 : Math.abs(u) > 1 ? 14.4 : 15.2); B.lathe(W, X, Z, [[r * .8, y], [r * .8, y + h], [r, y + h + .15]], 14, { seg: 40 }); dome(B, 'cGold', X, y + h, Z, r, aa + Math.PI / 2, 16); }
   block(B, 'cPalace', rect(181, 163, 22, 26, .63), G0, G0 + 13.5, 'cGreen', 4);
   B.lathe('oldStone', 70, 122.8, [[4.6, G0], [4.6, G0 + 1.1], [3.4, G0 + 1.2]], 8, { seg: 40 }); B.lathe('oldBell', 70, 122.8, [[3.3, G0 + 1.2], [3, G0 + 2.4], [2.3, G0 + 4.4], [1.9, G0 + 5.8], [1.2, G0 + 6.7], [.3, G0 + 7]], 20, { smooth: 1, seg: 40 }); B.ball('oldGold', 70, G0 + 7.5, 122.8, .6, 10);   // простой колокол, пока не загрузился подробный
-  tag('nik', () => palace(B, FOOT)); tag('chudov', () => chudov(B, FOOT)); tag('convent', () => convent(B, FOOT)); tag('senate', () => senate(B, FOOT));
+  tag('nik', () => palace(B, FOOT)); tag('chudov', () => chudov(B, FOOT)); tag('convent', () => convent(B, FOOT)); senateSquare(B, FOOT, tag);
   bkd(B, FOOT);
   elena(B);
   basil(B, -281, 109); walls(B); banks(B); houses(B); fence(B); people(B);

@@ -10,13 +10,13 @@ const inside = (P, x, z) => { let r = false; for (let i = 0, j = P.length - 1; i
 const spasAt = (x, z) => [262.12 - .9605 * x + .2781 * z, 176.72 - .2781 * x - .9605 * z], SPAS = [[-14.4, -9], [-9, -9], [-9, -12.8], [6, -12.8], [8.4, -6], [8.4, 6], [6, 12.8], [-14.4, 12.8]].map(p => spasAt(...p));
 const BASIL = [[-17.6, -8.4], [-17.6, 8.4], [-9.4, 16.8], [8.4, 16.8], [16.6, 8.4], [16.6, -8.4], [8.4, -16.8], [-9.4, -16.8]].map(([e, n]) => [-281 - e * C - n * S, 109 - e * S + n * C]);
 const ELENA = [[-75, -38], [-71.2, -40.2], [-50, -40.2], [-50, -38], [-45, -38], [-45, -32], [-50, -32], [-50, -29.8], [-64.4, -29.8], [-64.4, -26.4], [-69.2, -26.4], [-69.2, -29.8], [-71.2, -29.8], [-75, -32]];
-const GAL = [[-15.3, 15.4], [-15.3, -15.1], [15.3, -15.1], [15.3, 15.4], [10.8, 15.4], [10.8, -10.8], [-10.8, -10.8], [-10.8, 15.4]], LOST = /^(nik|chudov|convent)$/;
+const GAL = [[-15.3, 15.4], [-15.3, -15.1], [15.3, -15.1], [15.3, 15.4], [10.8, 15.4], [10.8, -10.8], [-10.8, -10.8], [-10.8, 15.4]], LOST = /^(nik|chudov|convent|kaz)$/;
 const RING = [[-60, -359], [56, -254], [88, -171], [117, -103], [174, 55], [99, 60], [-5, 74], [-93, 88], [-177, 105], [-335, 177], [-433, 245], [-503, 153], [-490, 99], [-435, -37], [-376, -223], [-310, -384], [-250, -540], [-170, -471]];   // стена от Сенатской башни по часовой стрелке, снято с карты OpenStreetMap
 const BANK = [[260, 112], [40, 138], [-61, 148], [-192, 172], [-335, 228], [-470, 300]];
 const YARDP = [[0, 2], [1, 2], [1, 3], [0, 3]].map(([a, b]) => pal(YARD[a], YARD[b]));
 // три главных места: номер на карте, имя, что с ним стало, вид из списка, где стоит
 export const MAIN = [['Памятник Александру II', 'Разрушен большевиками в 1918 и 1928 годах', 1, 'С плаца', 0, 0], ['Царь-колокол', 'Сохранился, стоит у Ивана Великого', 0, 'Царь-колокол', 70, 122.8], ['Спас на Бору', 'Разрушен большевиками в 1933 году', 1, 'Спас на Бору', 262, 176.7]];
-const NAMES = [['Большой Кремлёвский', -298, 60, 'дворец'], ['Успенский', -221, -69, 'собор'], ['Архангельский', -170, 9, 'собор'], ['Иван Великий', -158, -101], ['Чудов', -150, -158, 'монастырь'], ['Вознесенский', -8, -230, 'монастырь'], ['Малый Николаевский', -36, -133, 'дворец'], ['Спасская', 17, -268, 'башня'], ['Василий', 162, -253, 'Блаженный'], ['Сенат', -106, -238]];
+const NAMES = [['Большой Кремлёвский', -298, 60, 'дворец'], ['Успенский', -221, -69, 'собор'], ['Архангельский', -170, 9, 'собор'], ['Иван Великий', -158, -101], ['Чудов', -150, -158, 'монастырь'], ['Вознесенский', -8, -230, 'монастырь'], ['Малый Николаевский', -36, -133, 'дворец'], ['Спасская', 17, -268, 'башня'], ['Василий', 162, -253, 'Блаженный'], ['Сенат', -118, -318], ['Арсенал', -306, -262], ['Казармы', -262, -180]];
 
 function paint(x, s, big) {                                              // x: холст, s: точек на метр; земля, вода, стены, дома
   const line = (P, c, w, end) => { x.beginPath(); P.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); if (end) x.closePath(); if (c) { x.strokeStyle = c; x.lineWidth = w; x.stroke(); } }, fill = (P, c, e) => { line(P, 0, 0, 1); x.fillStyle = c; x.fill(); if (e) { x.strokeStyle = e; x.lineWidth = 1.1; x.stroke(); } };
@@ -24,7 +24,7 @@ function paint(x, s, big) {                                              // x: �
   fill([...BANK, ...[...BANK].reverse().map(([u, v]) => [u + 22, v + 100])], '#4b8ea3'); fill(RING, '#2f666a'); fill([...RING.slice(1, 10), ...[[330, 130], ...BROW.slice(1, -1)].map(p => toMap(...p))], '#3a6d4c'); line([...RING, RING[0]], '#7b3b28', 6.4); line([...RING, RING[0]], '#dd9a78', 4);
   for (const [u, v] of RING) { x.fillStyle = '#eab493'; x.strokeStyle = '#7b3b28'; x.lineWidth = 1.2; x.beginPath(); x.arc(u, v, 6.6, 0, 7); x.fill(); x.stroke(); }
   x.setTransform(1, 0, 0, 1, 0, 0); x.transform(-C * s, S * s, -S * s, -C * s, -U0 * s, -V0 * s);
-  fill(YARDP, '#2f666a'); for (const P of FOOT) if (P.tag !== 'spasskaya') fill(P, LOST.test(P.tag) ? '#cf6353' : '#e6e9e0', 'rgba(15,52,56,.55)'); fill(YARDP, '#28585c'); fill(SPAS, '#cf6353', 'rgba(15,52,56,.6)'); fill(ELENA, '#cf6353', 'rgba(15,52,56,.6)'); fill(BASIL, '#e6e9e0', 'rgba(15,52,56,.6)');
+  fill(YARDP, '#2f666a'); for (const P of FOOT) if (P.tag !== 'spasskaya' && P.tag !== 'tower') fill(P, LOST.test(P.tag) ? '#cf6353' : '#e6e9e0', 'rgba(15,52,56,.55)'); fill(YARDP, '#28585c'); fill(SPAS, '#cf6353', 'rgba(15,52,56,.6)'); fill(ELENA, '#cf6353', 'rgba(15,52,56,.6)'); fill(BASIL, '#e6e9e0', 'rgba(15,52,56,.6)');
   for (const P of FENCE) { x.beginPath(); P.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.strokeStyle = 'rgba(230,233,224,.55)'; x.lineWidth = .9; x.stroke(); }
   // памятник: галерея с трёх сторон, сень посередине, выступ с лестницами
   x.strokeStyle = 'rgba(207,99,83,.9)'; x.lineWidth = 1.1; x.strokeRect(-18.4, -18, 36.8, 28.4); fill(GAL, '#cf6353', 'rgba(15,52,56,.6)'); x.fillStyle = '#cf6353'; x.fillRect(-6.35, -6.35, 12.7, 12.7); x.fillStyle = '#f0cf85'; for (const [a, b] of [[-3.4, -3.4], [3.4, -3.4], [3.4, 3.4], [-3.4, 3.4], [0, 0]]) { x.beginPath(); x.arc(a, b, 1.05, 0, 7); x.fill(); }
@@ -72,7 +72,7 @@ export function initMap({ touch, jump, view, opened }) {
       small.style.transform = `translate(${(w / 2 - (u - U0) * k).toFixed(1)}px,${(h / 2 - (v - V0) * k).toFixed(1)}px)`; $('planMe').style.transform = `rotate(${a.toFixed(1)}deg)`;
       const at = dots.map(([e, p, q]) => { const dx = (p - u) * k, dy = (q - v) * k, f = Math.max(Math.abs(dx) / (w / 2 - 12), Math.abs(dy) / (h / 2 - 12), 1); return [w / 2 + dx / f, h / 2 + dy / f, f > 1, Math.hypot(dx, dy)]; });
       for (let n = 0; n < 6; n++) for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) { const a = at[i], b = at[j], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (a[2] && b[2] && d < 21.5) { const e = Math.abs(a[0] - w / 2) / w > Math.abs(a[1] - h / 2) / h ? 1 : 0, g = (22 - d) / 2 * (a[e] < b[e] || (a[e] === b[e] && i < j) ? -1 : 1), M = (e ? h : w) - 12; a[e] = Math.max(12, Math.min(M, a[e] + g)); b[e] = Math.max(12, Math.min(M, b[e] - g)); } }
-      dots.forEach(([e], i) => { const [X, Y, far, d] = at[i]; e.className = far ? 'far' : ''; e.style.opacity = !far && d < 13 ? 0 : 1; e.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px)`; });
+      dots.forEach(([e], i) => { const [X, Y, far, d] = at[i]; e.className = far ? 'far' : ''; e.style.opacity = !far && d < 42 ? 0 : 1; e.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px)`; });
       if (!big.hidden) me();
     } };
 }
