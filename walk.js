@@ -1,24 +1,27 @@
 // Ходьба и прыжок. Твёрдое ровно то, что видно: столкновения считаются по треугольникам самой модели.
 // Ходок: цилиндр радиусом 28 см и ростом 1,75 м. Всё в метрах, те же оси, что в geometry.js.
 import { L } from './geometry.js';
-import { ground, WALL, treeSpots } from './city.js';
+import { ground, WALL, FENCE, FOOT, treeSpots } from './city.js';
 
 const R = .28, H = 1.75, STEP = .42, G = 17, JUMP = 6.25, P = L.plaza;    // прыжок около 1,15 м
-const C = .5, X0 = -25, Z0 = -26, NX = 100, NZ = 92;                       // сетка вокруг памятника
+const C = .5;                                                              // клетка сетки
 const SOLID = /^(granite|greyGranite|greenGranite|sandstone|brick|paving|paveGal|oak|iron)$/;
-let V = null, S = null, I = null, mark = null, stamp = 0;                    // вершины, начала клеток, номера, отметки
+const FLD = []; let V = null;                                               // поля треугольников: памятник и Царь-колокол; V вершины текущего поля
 
-export function solid(geos) {                      // разложить треугольники модели по клеткам
-  const q = [];
-  for (const [k, g] of Object.entries(geos)) if (SOLID.test(k)) { const p = g.attributes.position.array, x = g.index.array; for (let i = 0; i < x.length; i += 3) { const a = x[i] * 3, b = x[i + 1] * 3, c = x[i + 2] * 3; if (Math.min(p[a + 1], p[b + 1], p[c + 1]) < 5.6) q.push(p[a], p[a + 1], p[a + 2], p[b], p[b + 1], p[b + 2], p[c], p[c + 1], p[c + 2]); } }
-  V = Float32Array.from(q); const n = V.length / 9, cnt = new Uint32Array(NX * NZ + 1);
+function lay(q, X0, Z0, NX, NZ) {                  // разложить треугольники по клеткам
+  const V = Float32Array.from(q), n = V.length / 9, S = new Uint32Array(NX * NZ + 1);
   const each = (i, f) => { const o = i * 9, lim = (v, m) => Math.max(0, Math.min(m - 1, v)), a = lim(Math.floor((Math.min(V[o], V[o + 3], V[o + 6]) - X0) / C), NX), b = lim(Math.floor((Math.max(V[o], V[o + 3], V[o + 6]) - X0) / C), NX), c = lim(Math.floor((Math.min(V[o + 2], V[o + 5], V[o + 8]) - Z0) / C), NZ), d = lim(Math.floor((Math.max(V[o + 2], V[o + 5], V[o + 8]) - Z0) / C), NZ); for (let z = c; z <= d; z++) for (let x = a; x <= b; x++) f(z * NX + x); };
-  for (let i = 0; i < n; i++) each(i, k => cnt[k + 1]++); for (let k = 0; k < NX * NZ; k++) cnt[k + 1] += cnt[k];
-  S = cnt; I = new Uint32Array(cnt[NX * NZ]); const at = cnt.slice(); for (let i = 0; i < n; i++) each(i, k => { I[at[k]++] = i; }); mark = new Uint32Array(n); stamp = 0;
+  for (let i = 0; i < n; i++) each(i, k => S[k + 1]++); for (let k = 0; k < NX * NZ; k++) S[k + 1] += S[k];
+  const I = new Uint32Array(S[NX * NZ]), at = S.slice(); for (let i = 0; i < n; i++) each(i, k => { I[at[k]++] = i; }); return { V, S, I, X0, Z0, NX, NZ, mark: new Uint32Array(n), stamp: 0 };
 }
+const tris = (list, top) => { const q = []; for (const g of list) { const p = g.attributes.position.array, x = g.index.array; for (let i = 0; i < x.length; i += 3) { const a = x[i] * 3, b = x[i + 1] * 3, c = x[i + 2] * 3; if (Math.min(p[a + 1], p[b + 1], p[c + 1]) < top) q.push(p[a], p[a + 1], p[a + 2], p[b], p[b + 1], p[b + 2], p[c], p[c + 1], p[c + 2]); } } return q; };
+export function solid(geos) { FLD[0] = lay(tris(Object.entries(geos).filter(e => SOLID.test(e[0])).map(e => e[1]), 5.6), -25, -26, 100, 92); }
+export function solidBell(list, x, z) { FLD[1] = lay(tris(list, P + 4), x - 8, z - 8, 32, 32); }
 function near(x, z, r, f) {                        // треугольники, чьи клетки задевает круг
-  const a = Math.floor((x - r - X0) / C), b = Math.floor((x + r - X0) / C), c = Math.floor((z - r - Z0) / C), d = Math.floor((z + r - Z0) / C); if (b < 0 || d < 0 || a >= NX || c >= NZ) return; stamp++;
-  for (let j = Math.max(0, c); j <= Math.min(NZ - 1, d); j++) for (let i = Math.max(0, a); i <= Math.min(NX - 1, b); i++) { const k = j * NX + i; for (let m = S[k]; m < S[k + 1]; m++) { const t = I[m]; if (mark[t] !== stamp) { mark[t] = stamp; f(t * 9); } } }
+  for (const F of FLD) {
+    const a = Math.floor((x - r - F.X0) / C), b = Math.floor((x + r - F.X0) / C), c = Math.floor((z - r - F.Z0) / C), d = Math.floor((z + r - F.Z0) / C); if (b < 0 || d < 0 || a >= F.NX || c >= F.NZ) continue; V = F.V; const m0 = ++F.stamp;
+    for (let j = Math.max(0, c); j <= Math.min(F.NZ - 1, d); j++) for (let i = Math.max(0, a); i <= Math.min(F.NX - 1, b); i++) { const k = j * F.NX + i; for (let m = F.S[k]; m < F.S[k + 1]; m++) { const t = F.I[m]; if (F.mark[t] !== m0) { F.mark[t] = m0; f(t * 9); } } }
+  }
 }
 
 /* --- пол */
@@ -60,7 +63,10 @@ function closest(x, z, y0, y1) {
 const C0 = [], box = [[-75, -57.5, -42, -28], [-60, -45, -39.5, -30.5]];
 for (const [x, z] of treeSpots()) C0.push([x, z, .35, -20, 0]);
 for (const [x, z, y, r = .32] of [[-1.2, 11.4, 0], [-.35, 11.6, 0], [7.33, 9.07, 0, .8], [-6.8, -7.2, 0], [-4.6, 21.5, P], [3.6, 24, P], [4.4, 24.3, P], [-14, 21, P], [-2.2, -24.5, L.garden], [-1.3, -24.7, L.garden], [16.4, -3.4, L.land1], [24, 13.6, P], [12.9, 1.4, 0]]) C0.push([x, z, r, y - .3, y + 1.8]);   // семья с ребёнком: одна общая преграда, чтобы не запрыгнуть в середину
-const FEN = [[[18.96, 10.68], [60, 24.6], [100, 38.6]], [[-18.96, 11.01], [-57, 10.6], [-90, 27]]];
+/* плац: решётка по бровке, дома и невидимая граница прогулки; отрезки [ax, az, bx, bz, отступ] */
+const EDGE = [[-188, 156.5], [-186, 186], [-176, 208], [-110, 212], [-79, 206.5], [-9, 211], [8, 179.5], [48.6, 201.6], [62, 216], [96, 229], [152, 229], [198, 196], [200.5, 138.5], [234.6, 91.6], [222, 87], [206, 81]];
+let SEG = null;
+function plaza() { SEG = []; const add = (p, m, loop) => { for (let i = 0; i + 1 < p.length + (loop ? 1 : 0); i++) { const a = p[i], b = p[(i + 1) % p.length]; SEG.push([a[0], a[1], b[0], b[1], m]); } }; for (const f of FENCE) add(f, .22); add(EDGE, .1); for (const f of FOOT) add(f, .06, true); }
 const seg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return [x - a[0] - dx * t, z - a[1] - dz * t]; };
 
 const out = { x: 0, z: 0 };
@@ -69,12 +75,12 @@ function resolve(x, z, y0, y1, yf) {               // вытолкнуть из 
     let moved = false; const push = (dx, dz, d, m) => { if (d < m - 1e-4 && d > 1e-6) { x += dx / d * (m - d); z += dz / d * (m - d); if (m - d > .002) moved = true; } };
     if (closest(x, z, y0, y1)) { if (hit.d < 1e-6) return false; if (hit.d < R - .001) push(x - hit.x, z - hit.z, hit.d, R); }
     for (const c of C0) { if (yf + 1.6 < c[3] || yf + .35 > c[4]) continue; const dx = x - c[0], dz = z - c[1]; push(dx, dz, Math.hypot(dx, dz), c[2] + R); }
-    if (Math.abs(yf - P) < 2.2) for (const F of FEN) for (let i = 0; i + 1 < F.length; i++) { const e = seg(x, z, F[i], F[i + 1]); push(e[0], e[1], Math.hypot(...e), .22 + R); }
+    if (Math.abs(yf - P) < 2.2) { if (!SEG) plaza(); for (const s of SEG) { if (x < Math.min(s[0], s[2]) - 1 || x > Math.max(s[0], s[2]) + 1 || z < Math.min(s[1], s[3]) - 1 || z > Math.max(s[1], s[3]) + 1) continue; const dx = s[2] - s[0], dz = s[3] - s[1], t = Math.max(0, Math.min(1, ((x - s[0]) * dx + (z - s[1]) * dz) / (dx * dx + dz * dz))), ex = x - s[0] - dx * t, ez = z - s[1] - dz * t; push(ex, ez, Math.hypot(ex, ez), s[4] + R); } }
     if (yf < -3) { for (const b of box) { const u = [x - b[0] + R, b[1] + R - x, z - b[2] + R, b[3] + R - z], i = u.indexOf(Math.min(...u)); if (u[i] > 0) { if (i < 2) x += i ? u[i] : -u[i]; else z += i > 2 ? u[i] : -u[i]; } } for (let i = 0; i + 1 < WALL.length; i++) { const e = seg(x, z, WALL[i], WALL[i + 1]); push(e[0], e[1], Math.hypot(...e), 5); } }
     if (!moved) break;
   }
   if (closest(x, z, y0, y1) && hit.d < R - .02) return false;
-  const d = Math.hypot(x, z); if (d > 104) { x *= 104 / d; z *= 104 / d; } out.x = x; out.z = z; return true;
+  const d = Math.hypot(x, z); if (d > 104 && yf < P - 2.2) { x *= 104 / d; z *= 104 / d; } out.x = x; out.z = z; return true;
 }
 
 /* --- если всё же зажало: из щели можно выйти туда, где не теснее, а в крайнем случае вернуться на последнее свободное место */

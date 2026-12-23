@@ -1,12 +1,13 @@
 // Окружение памятника. Места зданий сняты с генерального плана в книге Султанова (рис. 2), сами здания условные: только объём.
 import * as T from './three.module.min.js';
 import { Builder, L } from './geometry.js';
+import { np, cathedral, ivan, spasskaya, dome } from './kremlin.js';
 
 const TAU = Math.PI * 2, G0 = L.plaza;
 let sd = 5; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
 
 /* ------------------------------------------------------------- рельеф */
-const BROW = [[330, 130], [132, 50], [60, 24], [19.6, 10.4], [-19.6, 10.4], [-57, 10], [-118, 41], [-147, 78], [-158, 115], [-176, 175], [-190, 260]];   // бровка холма, справа налево
+const BROW = [[330, 130], [132, 50], [60, 24], [19.6, 10.4], [-19.6, 10.4], [-57, 10], [-118, 41], [-147, 78], [-158, 115], [-174, 146], [-196, 160], [-204, 182], [-222, 280]];   // бровка холма, справа налево
 export const WALL = [[330, 78], [205, 20], [173, 3], [127, -16], [48, -57], [-2.7, -77], [-45, -107], [-108, -147.5], [-155, 14], [-172, 86], [-195, 172], [-222, 280]];
 const RB = [204.5, -47.7], RN = [.502, -.865];                   // берег Москвы-реки: точка и нормаль от Кремля
 export const river = (x, z) => (x - RB[0]) * RN[0] + (z - RB[1]) * RN[1];
@@ -40,16 +41,13 @@ function terrain() {
 }
 
 /* ------------------------------------------------------------- здания */
-function np(B, m, cx, cz, prof, n, rot = 0) {                     // гранёная башня: профиль [апофема, высота]
-  const k = 1 / Math.cos(Math.PI / n);
-  for (let i = 0; i + 1 < prof.length; i++) for (let j = 0; j < n; j++) { const [r0, y0] = prof[i], [r1, y1] = prof[i + 1], a = rot + (j - .5) * TAU / n, b = rot + (j + .5) * TAU / n, c = rot + j * TAU / n, dy = Math.abs(y1 - y0) + 1e-6, p = (r, y, q) => [cx + r * k * Math.cos(q), y, cz + r * k * Math.sin(q)]; B.quad(m, p(r0, y0, a), p(r0, y0, b), p(r1, y1, b), p(r1, y1, a), [Math.cos(c) * dy, y1 >= y0 ? r0 - r1 : r1 - r0, Math.sin(c) * dy], { seg: 60 }); }
-}
 function onion(B, m, x, y, z, r, seg = 16) {                      // луковица с крестом
   B.lathe(m, x, z, [[r * .8, y], [r * .98, y + r * .22], [r * 1.12, y + r * .6], [r * 1.08, y + r * .95], [r * .8, y + r * 1.35], [r * .42, y + r * 1.7], [r * .16, y + r * 2.0], [.06, y + r * 2.3]], seg, { smooth: 1, seg: 40 });
   const h = r * .95 + .8, Y = y + r * 2.3, t = Math.max(.09, r * .035); B.box('cGold', x - t, x + t, Y - .2, Y + h, z - t, z + t, { seg: 9 }); B.box('cGold', x - h * .3, x + h * .3, Y + h * .55, Y + h * .55 + t * 2, z - t, z + t, { seg: 9 }); B.box('cGold', x - h * .16, x + h * .16, Y + h * .78, Y + h * .78 + t * 1.6, z - t, z + t, { seg: 9 });
 }
+export const FOOT = [];                                           // контуры домов на плацу: сквозь них не пройти
 function block(B, m, pts, y0, y1, roof, rh = 3) {                 // дом по контуру с окнами и вальмовой кровлей
-  B.prism(m, pts, y0, y1, { seg: 200, top: roof }); const c = pts.reduce((s, p) => [s[0] + p[0] / pts.length, s[1] + p[1] / pts.length], [0, 0]);
+  if (y0 === G0) FOOT.push(pts);   B.prism(m, pts, y0, y1, { seg: 200, top: roof }); const c = pts.reduce((s, p) => [s[0] + p[0] / pts.length, s[1] + p[1] / pts.length], [0, 0]);
   pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length], s = (a, k) => [a[0] + (c[0] - a[0]) * k, a[1] + (c[1] - a[1]) * k], e = 1.02, o = a => [c[0] + (a[0] - c[0]) * e, c[1] + (a[1] - c[1]) * e], P = o(p), R = o(q), p1 = s(p, .28), q1 = s(q, .28), n = [q[1] - p[1], 0, p[0] - q[0]], sg = Math.sign(n[0] * (p[0] - c[0]) + n[2] * (p[1] - c[1])) || 1; if (rh) B.quad(roof, [P[0], y1, P[1]], [R[0], y1, R[1]], [q1[0], y1 + rh, q1[1]], [p1[0], y1 + rh, p1[1]], [n[0] * sg, Math.hypot(n[0], n[2]) * .6, n[2] * sg], { seg: 200 }); });
   if (rh) { const t = pts.map(p => [p[0] + (c[0] - p[0]) * .28, p[1] + (c[1] - p[1]) * .28]); B.prism(roof, t, y1 + rh - .05, y1 + rh, { seg: 200 }); }
 }
@@ -62,17 +60,6 @@ function tower(B, x, z, w, h, o = {}) {                           // башня 
   const y = o.y ?? -17, a = o.a ?? 0, n = o.n || 4, r = w / 2, K = 'cWall';
   np(B, K, x, z, [[r * 1.12, y - 3], [r, y + h * .1], [r, y + h * .52], [r * 1.12, y + h * .55], [r * 1.12, y + h * .6]], n, a); np(B, K, x, z, [[r * 1.12, y + h * .6], [0, y + h * .6]], n, a);
   np(B, K, x, z, [[r * .7, y + h * .6], [r * .7, y + h * .72]], n, a); np(B, 'cGreen', x, z, [[r * .8, y + h * .72], [r * .3, y + h * .92]], n, a); np(B, K, x, z, [[r * .26, y + h * .92], [r * .26, y + h * .96]], n, a); np(B, 'cGreen', x, z, [[r * .32, y + h * .96], [.05, y + h * 1.06]], n, a);
-}
-function spasskaya(B, x, z) {
-  const a = -.35, y = -4, K = 'cWall', W = 'cWhite'; np(B, K, x, z, [[7.5, y - 3], [7.2, y + 24], [8, y + 25], [8, y + 27], [0, y + 27]], 4, a); np(B, W, x, z, [[7.6, y + 27], [7.2, y + 28.4], [5.6, y + 28.4]], 4, a);
-  np(B, K, x, z, [[5.4, y + 27], [5.4, y + 40], [5.9, y + 41], [0, y + 41]], 4, a); for (let i = 0; i < 4; i++) { const q = a + i * TAU / 4, F = (u, v, t) => [x + Math.cos(q) * (5.42 + t) - Math.sin(q) * u, y + 35 + v, z + Math.sin(q) * (5.42 + t) + Math.cos(q) * u]; const d = [], e = []; for (let k = 0; k < 24; k++) { d.push([3 * Math.cos(k / 24 * TAU), 3 * Math.sin(k / 24 * TAU)]); e.push([2.6 * Math.cos(k / 24 * TAU), 2.6 * Math.sin(k / 24 * TAU)]); } B.plate('cGold', F, d, 0, .1, { flat: 1 }); B.plate('cDark', F, e, 0, .16, { flat: 1 }); B.plate('cGold', F, [[-.1, 0], [.1, 0], [.06, 2.2], [-.06, 2.2]], 0, .24, { flat: 1 }); B.plate('cGold', F, [[0, -.1], [0, .1], [1.5, .4], [1.5, .25]], 0, .24, { flat: 1 }); }
-  np(B, W, x, z, [[4.4, y + 41], [4.4, y + 50], [4.8, y + 50.6], [0, y + 50.6]], 8, a); np(B, 'cGreen', x, z, [[4.2, y + 50.6], [.5, y + 67]], 8, a); B.lathe('cGold', x, z, [[.5, y + 67], [.25, y + 69.5]], 8, { seg: 9 }); B.plate('cGold', (u, v, t) => [x + u, y + 69.4 + v, z + t], [[0, 0], [1.1, 1.7], [.4, 1.2], [0, 2.2], [-.4, 1.2], [-1.1, 1.7]], -.06, .06);
-}
-function ivan(B, x, z) {                                          // колокольня Ивана Великого и Успенская звонница
-  const y = G0, W = 'cWhite', a = 1.32; np(B, W, x, z, [[7.6, y], [7.4, y + 19], [7.9, y + 19.6], [7.9, y + 25], [8.2, y + 25.8], [6.3, y + 26]], 8, a); np(B, W, x, z, [[6.1, y + 26], [5.9, y + 38], [6.4, y + 38.6], [6.4, y + 43.4], [6.7, y + 44], [4.9, y + 44.2]], 8, a); np(B, W, x, z, [[4.7, y + 44.2], [4.6, y + 50.6], [5, y + 51], [5, y + 55], [5.3, y + 55.6], [4, y + 56]], 8, a);
-  B.lathe(W, x, z, [[4.6, y + 56], [4.2, y + 58.5], [3.9, y + 59], [3.9, y + 65.4], [4.3, y + 66]], 20, { seg: 40 }); for (const [r, h, k] of [[7.92, 20.2, 4.6], [6.42, 39.2, 4], [5.02, 51.4, 3.4]]) for (let i = 0; i < 8; i++) { const q = a + i * TAU / 8, F = (u, v, t) => [x + Math.cos(q) * (r + t) - Math.sin(q) * u, y + h + v, z + Math.sin(q) * (r + t) + Math.cos(q) * u], w = r * .2, P = [[-w, 0], [w, 0]]; for (let j = 0; j <= 8; j++) P.push([w * Math.cos(j / 8 * Math.PI), k - w + w * Math.sin(j / 8 * Math.PI)]); B.plate('cDark', F, P, 0, .05, { flat: 1 }); }
-  onion(B, 'cGold', x, y + 66, z, 4.7, 22);
-  const u = [-.25, .968], c = [x + u[0] * 21, z + u[1] * 21], an = Math.atan2(u[1], u[0]); block(B, W, rect(c[0], c[1], 27, 15, an), y, y + 24, 'cGreen', 1); B.lathe(W, c[0], c[1], [[5.6, y + 24], [5.6, y + 36], [6, y + 36.6]], 18, { seg: 40 }); onion(B, 'cGold', c[0], y + 36.6, c[1], 5.6, 20); const f = [x + u[0] * 41, z + u[1] * 41]; block(B, W, rect(f[0], f[1], 13, 14, an), y, y + 21, 'cGreen', 0); np(B, 'cGreen', f[0], f[1], [[5.2, y + 21], [.2, y + 34]], 4, an); for (const p of rect(f[0], f[1], 11, 12, an)) np(B, 'cGreen', p[0], p[1], [[1, y + 21], [.1, y + 26]], 4, an);
 }
 function basil(B, x, z) { const y = -6, C = ['cRed', 'cGreen', 'cBlue', 'cOchre']; np(B, 'cRed', x, z, [[11, y], [11, y + 9], [4, y + 10], [4, y + 24], [4.4, y + 25]], 8, 0); np(B, 'cRed', x, z, [[3.6, y + 25], [.9, y + 40]], 8, 0); onion(B, 'cGold', x, y + 40, z, 1.5); for (let i = 0; i < 8; i++) { const q = i / 8 * TAU, r = i % 2 ? 9.5 : 11, h = i % 2 ? 17 : 23, X = x + r * Math.cos(q), Z = z + r * Math.sin(q); np(B, 'cRed', X, Z, [[2.8, y], [2.6, y + h]], 8, 0); onion(B, C[i % 4], X, y + h, Z, 2.7); } }
 
@@ -87,7 +74,7 @@ function walls(B) {
     }
   }
   const T0 = [[205, 20, 13, 38, .45], [127, -16, 11, 34, .4], [48, -57, 11, 31, .45], [-45, -107, 10, 28, .6], [-155, 14, 12, 37, -.28], [-172, 86, 11, 36, -.3]]; for (const [x, z, w, h, a] of T0) tower(B, x, z, w, h, { a, y: ground(x + 6 * (x < -100 ? 1 : -.2), z + 7) });
-  tower(B, -108, -147.5, 14, 46, { n: 16, y: -19 }); spasskaya(B, -195, 172);
+  tower(B, -108, -147.5, 14, 46, { n: 16, y: -19 }); spasskaya(B, FOOT, -195, 172);
 }
 
 const across = (a, d) => [RB[0] + RN[0] * d + RN[1] * a, RB[1] + RN[1] * d - RN[0] * a];   // a вдоль берега к востоку, d поперёк реки
@@ -119,16 +106,21 @@ function people(B) {
   man(B, -6.8, 0, -7.2, .7, { c: 'pBrown' }); man(B, -4.6, G0, 21.5, 2.9, { c: 'pBrown', cap: 1 }); man(B, 3.6, G0, 24, 3.3, {}); man(B, 4.4, G0, 24.3, 3.2, { w: 1, c: 'pBrown', c2: 'pBlue', u: 1 }); man(B, -14, G0, 21, 2.6, { c: 'pGreen', cap: 1 });
   man(B, 12.9, .0, 1.4, 1.5, { c: 'pBrown', bare: 1 }); man(B, -2.2, L.garden, -24.5, .2, {}); man(B, -1.3, L.garden, -24.7, .1, { w: 1, c: 'pBlue', c2: 'pLight' }); man(B, 16.4, L.land1, -3.4, 1.9, { c: 'pBrown', cap: 1 }); man(B, 24, G0, 13.6, 2.6, {});
 }
+export const FENCE = [[[18.96, 10.68], [60, 24.6], [100, 38.6], [132, 51], [206, 81]], [[-18.96, 11.01], [-57, 10.6], [-90, 27], [-117.5, 41.7], [-146, 78.3], [-157, 115.2], [-173, 146.6], [-188, 156.5]]];
 function fence(B) {                                              // решётка вдоль бровки: каменный цоколь и железо
-  const F = [[[18.96, 10.68], [60, 24.6], [100, 38.6]], [[-18.96, 11.01], [-57, 10.6], [-90, 27]]];
-  for (const P of F) for (let i = 0; i + 1 < P.length; i++) { const [a, b] = [P[i], P[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(l / 2.4), d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], o = [-d[1], d[0]]; const pt = (t, k) => [a[0] + d[0] * t + o[0] * k, a[1] + d[1] * t + o[1] * k];
+  for (const P of FENCE) for (let i = 0; i + 1 < P.length; i++) { const [a, b] = [P[i], P[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(l / 2.4), d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], o = [-d[1], d[0]]; const pt = (t, k) => [a[0] + d[0] * t + o[0] * k, a[1] + d[1] * t + o[1] * k];
     B.prism('sandstone', [pt(0, -.2), pt(l, -.2), pt(l, .2), pt(0, .2)], G0 - 1.4, G0 + .32, { seg: 3 }); B.quad('fence', [a[0], G0 + .32, a[1]], [b[0], G0 + .32, b[1]], [b[0], G0 + 1.42, b[1]], [a[0], G0 + 1.42, a[1]], [o[0], 0, o[1]], { uv: [[0, 0], [n, 0], [n, 1], [0, 1]], seg: 60 }); for (let k = 0; k <= n; k++) { const p = pt(l * k / n, 0); B.rod('iron', [p[0], G0 + .3, p[1]], [p[0], G0 + 1.55, p[1]], .035, 5); } }
 }
 
 export function surroundings() {
   const B = new Builder(), W = 'cWhite';
-  ivan(B, 88, 125); church(B, 140.6, G0, 92.7, 26, 20, 5, 'cGold', .63); church(B, 136, G0, 185, 27, 23, 5, 'cGold', .63);
-  B.lathe('cStone', 70, 122.8, [[4.6, G0], [4.6, G0 + 1.1], [3.4, G0 + 1.2]], 8, { seg: 40 }); B.lathe('cBell', 70, 122.8, [[3.3, G0 + 1.2], [3, G0 + 2.4], [2.3, G0 + 4.4], [1.9, G0 + 5.8], [1.2, G0 + 6.7], [.3, G0 + 7]], 20, { smooth: 1, seg: 40 }); B.ball('cGold', 70, G0 + 7.5, 122.8, .6, 10);
+  ivan(B, FOOT, 88, 125);
+  cathedral(B, FOOT, 142.5, 94, .63, { u: 29, v: 22.5, h: 17.2, tiers: 2, bays: [5.4, 5.6, 7.0, 5.4, 5.0], ends: [7.0, 8.0, 7.0], rise: 2.4, roof: 'cGreen', small: 'cSilver', apses: [[-7.3, 3.5, 11.6], [0, 4.2, 12.4], [7.3, 3.5, 11.6]], domes: [[-1.5, 0, 4.9, 8.6, 1], [-8.4, -6.4, 2.9, 6.6], [-8.4, 6.4, 2.9, 6.6], [6.6, -6.4, 2.9, 6.6], [6.6, 6.4, 2.9, 6.6]] });                                          // Архангельский
+  cathedral(B, FOOT, 137.5, 186, .63, { u: 34, v: 25, h: 19.5, tiers: 1, helmet: 1, bays: [8.5, 8.5, 8.5, 8.5], ends: [8.3, 8.4, 8.3], rise: 2.2, roof: 'cGrey', small: 'cGold', apses: [[-9.6, 2.4, 14.5], [-4.9, 2.4, 14.5], [0, 2.8, 15.5], [4.9, 2.4, 14.5], [9.6, 2.4, 14.5]], domes: [[-2, 0, 4.6, 9.4, 1], [-9.5, -7.4, 3.6, 7.6], [-9.5, 7.4, 3.6, 7.6], [6.0, -7.4, 3.6, 7.6], [6.0, 7.4, 3.6, 7.6]] });   // Успенский
+  // Благовещенский собор и Грановитая палата только объёмом
+  block(B, W, rect(188, 126, 25, 24, .63), G0, G0 + 8.4, 'cGreen', 1.6); block(B, W, rect(188.5, 126, 15, 15, .63), G0 + 8, G0 + 14, 'cGold', 1.4); for (const [u, v, r, h] of [[0, 0, 2.5, 6], [-5, -5, 1.6, 3.8], [5, -5, 1.6, 3.8], [5, 5, 1.6, 3.8], [-5, 5, 1.6, 3.8], [-10, -9.6, 1.5, 4.2], [10, -9.6, 1.5, 4.2], [10, 9.6, 1.5, 4.2], [-10, 9.6, 1.5, 4.2]]) { const c = Math.cos(.63), s = Math.sin(.63), X = 188.5 + u * c - v * s, Z = 126 + u * s + v * c, y = G0 + (Math.abs(u) > 8 ? 9.4 : Math.abs(u) > 1 ? 14.4 : 15.2); B.lathe(W, X, Z, [[r * .8, y], [r * .8, y + h], [r, y + h + .15]], 14, { seg: 40 }); dome(B, 'cGold', X, y + h, Z, r, .63 + Math.PI / 2, 16); }
+  block(B, 'cPalace', rect(181, 163, 22, 26, .63), G0, G0 + 13.5, 'cGreen', 4);
+  B.lathe('oldStone', 70, 122.8, [[4.6, G0], [4.6, G0 + 1.1], [3.4, G0 + 1.2]], 8, { seg: 40 }); B.lathe('oldBell', 70, 122.8, [[3.3, G0 + 1.2], [3, G0 + 2.4], [2.3, G0 + 4.4], [1.9, G0 + 5.8], [1.2, G0 + 6.7], [.3, G0 + 7]], 20, { smooth: 1, seg: 40 }); B.ball('oldGold', 70, G0 + 7.5, 122.8, .6, 10);   // простой колокол, пока не загрузился подробный
   block(B, 'cPalace', [[-25.8, 125.5], [-74.5, 142.1], [-71.2, 156.6], [-38.1, 155.3], [-30, 158.2], [-21.4, 183.1], [-20.9, 205], [-1.7, 190.9], [-.9, 182.5], [-14.7, 136.7]], G0, G0 + 14.5, 'cGrey', 0);
   block(B, 'cPalace', rect(20, 206, 46, 34, .5), G0, G0 + 11, 'cGreen', 3); church(B, 24, G0, 214, 15, 15, 3, 'cGold', .5); church(B, -146, G0, 172, 20, 17, 3.6, 'cSilver', 1.1); block(B, 'cPalace', rect(-108, 178, 44, 20, 1.0), G0, G0 + 12, 'cGreen', 3); block(B, 'cPalace', rect(-40, 262, 120, 60, .5), G0, G0 + 19, 'cGreen', 4); B.lathe(W, -44, 258, [[13, G0 + 19], [13, G0 + 27]], 24, { seg: 60 }); B.lathe('cGreen', -44, 258, [[13.4, G0 + 27], [12, G0 + 33], [8, G0 + 38], [2, G0 + 41], [.2, G0 + 45]], 24, { smooth: 1, seg: 60 });
   block(B, 'cPalace', rect(266, 150, 118, 58, .63), G0, G0 + 27, 'cGreen', 9);
