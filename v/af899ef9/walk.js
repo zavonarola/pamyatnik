@@ -66,19 +66,20 @@ for (const [x, z, y, r = .32] of [[-1.2, 11.4, 0], [-.35, 11.6, 0], [7.33, 9.07,
 /* плац: решётка по бровке, дома и невидимая граница прогулки; отрезки [ax, az, bx, bz, отступ] */
 const EDGE = [[-188, 156.5], [-186, 186], [-176, 208], [-110, 212], [-79, 206.5], [-9, 211], [8, 179.5], [48.6, 201.6], [62, 216], [96, 229], [152, 229], [198, 196], [200.5, 138.5], [234.6, 91.6], [222, 87], [206, 81]];
 let SEG = null;
-function plaza() { SEG = []; const add = (p, m, loop) => { for (let i = 0; i + 1 < p.length + (loop ? 1 : 0); i++) { const a = p[i], b = p[(i + 1) % p.length]; SEG.push([a[0], a[1], b[0], b[1], m]); } }; for (const f of FENCE) add(f, .22); add(EDGE, .1); for (const f of FOOT) add(f, .06, true); }
+function plaza() { SEG = []; const add = (p, m, loop) => { for (let i = 0; i + 1 < p.length + (loop ? 1 : 0); i++) { const a = p[i], b = p[(i + 1) % p.length]; SEG.push([a[0], a[1], b[0], b[1], m]); } }; for (const f of FENCE) add(f, .22); add(EDGE, .1); for (const f of FOOT) add(f, .34, true); }   // с запасом на цоколи и пилястры, чтобы глаз не попадал внутрь них
 const seg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return [x - a[0] - dx * t, z - a[1] - dz * t]; };
 
 const out = { x: 0, z: 0 };
 function resolve(x, z, y0, y1, yf) {               // вытолкнуть из стен; false, если зажало
-  for (let k = 0; k < 10; k++) {
+  let calm = false; for (let k = 0; k < 12 && !calm; k++) {
     let moved = false; const push = (dx, dz, d, m) => { if (d < m - 1e-4 && d > 1e-6) { x += dx / d * (m - d); z += dz / d * (m - d); if (m - d > .002) moved = true; } };
     if (closest(x, z, y0, y1)) { if (hit.d < 1e-6) return false; if (hit.d < R - .001) push(x - hit.x, z - hit.z, hit.d, R); }
     for (const c of C0) { if (yf + 1.6 < c[3] || yf + .35 > c[4]) continue; const dx = x - c[0], dz = z - c[1]; push(dx, dz, Math.hypot(dx, dz), c[2] + R); }
     if (Math.abs(yf - P) < 2.2) { if (!SEG) plaza(); for (const s of SEG) { if (x < Math.min(s[0], s[2]) - 1 || x > Math.max(s[0], s[2]) + 1 || z < Math.min(s[1], s[3]) - 1 || z > Math.max(s[1], s[3]) + 1) continue; const dx = s[2] - s[0], dz = s[3] - s[1], t = Math.max(0, Math.min(1, ((x - s[0]) * dx + (z - s[1]) * dz) / (dx * dx + dz * dz))), ex = x - s[0] - dx * t, ez = z - s[1] - dz * t; push(ex, ez, Math.hypot(ex, ez), s[4] + R); } }
     if (yf < -3) { for (const b of box) { const u = [x - b[0] + R, b[1] + R - x, z - b[2] + R, b[3] + R - z], i = u.indexOf(Math.min(...u)); if (u[i] > 0) { if (i < 2) x += i ? u[i] : -u[i]; else z += i > 2 ? u[i] : -u[i]; } } for (let i = 0; i + 1 < WALL.length; i++) { const e = seg(x, z, WALL[i], WALL[i + 1]); push(e[0], e[1], Math.hypot(...e), 5); } }
-    if (!moved) break;
+    if (!moved) calm = true;
   }
+  if (!calm) return false;                          // стены толкают навстречу друг другу: сюда не протиснуться
   if (closest(x, z, y0, y1) && hit.d < R - .02) return false;
   const d = Math.hypot(x, z); if (d > 104 && yf < P - 2.2) { x *= 104 / d; z *= 104 / d; } out.x = x; out.z = z; return true;
 }

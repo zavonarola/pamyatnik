@@ -212,6 +212,10 @@ function canopy(B) {
       B.plate('ornSpandrel', F, e > 0 ? sp : sp.map(p => p), W, W + .02, { uv: 1, flat: 1 });
     }
     B.archBand('ornBand', F, 0, yS, r, 3.31, W, .085, { n: 28, rep: 8, edge: G });
+    for (const g of [-1, 1]) {                 // кромка между аркой (2,71) и парусом (2,65): без неё в щель видно небо
+      const nn = F(0, 0, g), P = (q, k) => { const R = wi - .03 + (r - wi + .03) * k, a = Math.PI * q; return F(R * Math.cos(a), yS + R * Math.sin(a), wi + g * .004); };
+      B.patch(G, 28, 1, (s, k) => ({ p: P(s, k), n: nn })); for (const e of [-1, 1]) B.quad(G, F(e * (wi - .03), 11.18, wi + g * .004), F(e * r, 11.18, wi + g * .004), F(e * r, yS, wi + g * .004), F(e * (wi - .03), yS, wi + g * .004), nn);
+    }
     B.wallQuad('ornFrieze', F, -4.05, 4.05, 15.38, 15.83, 4.052, 1, { uv: [[0, 0], [3.5, 0], [3.5, 1], [0, 1]], seg: 2 });
     for (let i = 0; i < 15; i++) { const u = -4.1 + i * 8.2 / 14; const q = (dx, y, t) => F(u + dx, y, t); B.quad(G, q(-.08, 15.97, 4.42), q(.08, 15.97, 4.42), q(.08, 16.2, 4.42), q(-.08, 16.2, 4.42), F(0, 0, 1), { seg: 9 }); B.quad(G, q(-.08, 15.97, 4.18), q(.08, 15.97, 4.18), q(.08, 15.97, 4.42), q(-.08, 15.97, 4.42), [0, -1, 0], { seg: 9 }); for (const s of [-.08, .08]) B.quad(G, q(s, 15.97, 4.18), q(s, 16.2, 4.18), q(s, 16.2, 4.42), q(s, 15.97, 4.42), F(s, 0, 0), { seg: 9 }); }
     B.wallQuad('keyGold', F, -3.67, 3.67, 17.46, 17.89, 3.675, 1, { uv: [[0, 0], [9, 0], [9, 1], [0, 1]], seg: 3 });
@@ -264,8 +268,8 @@ export function domeRows(a = 2.65, h = 2.3) {
 
 function interior(B, yS, a) {                // паруса с орлами и купол с летописью
   const R = a * Math.SQRT2;
-  for (let q = 0; q < 4; q++) B.patch('pendentive', 14, 10, (s, t) => {
-    const f = (s - .5) * Math.PI / 2, m = a / Math.cos(Math.PI / 4 - Math.abs(f)), g = q * Math.PI / 2 + Math.PI / 4 + f, r = m + (a - m) * t;
+  for (let q = 0; q < 4; q++) B.patch('pendentive', 32, 10, (s, t) => {
+    const k = s * 2 - 1, f = Math.sign(k) * (Math.PI / 4 - Math.atan(Math.cos(Math.abs(k) * Math.PI / 2))), m = a / Math.cos(Math.PI / 4 - Math.abs(f)), g = q * Math.PI / 2 + Math.PI / 4 + f, r = m + (a - m) * t;
     const x = r * Math.cos(g), z = r * Math.sin(g), y = Math.sqrt(Math.max(0, R * R - r * r));
     return { p: [x, yS + y, z], n: norm([-x, -y, -z]), uv: [.5 + (r * Math.sin(f)) / (a * 1.42), y / a] };
   });
