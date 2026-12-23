@@ -1,7 +1,7 @@
 // Окружение памятника. Места зданий сняты с генерального плана в книге Султанова (рис. 2), сами здания условные: только объём.
 import * as T from './three.module.min.js';
 import { Builder, L } from './geometry.js';
-import { np, cathedral, ivan, spasskaya, dome } from './kremlin.js';
+import { np, cathedral, ivan, spasskaya, dome, palace, chudov, convent, senate } from './kremlin.js';
 
 const TAU = Math.PI * 2, G0 = L.plaza;
 let sd = 5; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
@@ -121,8 +121,7 @@ export function surroundings() {
   block(B, W, rect(188, 126, 25, 24, .63), G0, G0 + 8.4, 'cGreen', 1.6); block(B, W, rect(188.5, 126, 15, 15, .63), G0 + 8, G0 + 14, 'cGold', 1.4); for (const [u, v, r, h] of [[0, 0, 2.5, 6], [-5, -5, 1.6, 3.8], [5, -5, 1.6, 3.8], [5, 5, 1.6, 3.8], [-5, 5, 1.6, 3.8], [-10, -9.6, 1.5, 4.2], [10, -9.6, 1.5, 4.2], [10, 9.6, 1.5, 4.2], [-10, 9.6, 1.5, 4.2]]) { const c = Math.cos(.63), s = Math.sin(.63), X = 188.5 + u * c - v * s, Z = 126 + u * s + v * c, y = G0 + (Math.abs(u) > 8 ? 9.4 : Math.abs(u) > 1 ? 14.4 : 15.2); B.lathe(W, X, Z, [[r * .8, y], [r * .8, y + h], [r, y + h + .15]], 14, { seg: 40 }); dome(B, 'cGold', X, y + h, Z, r, .63 + Math.PI / 2, 16); }
   block(B, 'cPalace', rect(181, 163, 22, 26, .63), G0, G0 + 13.5, 'cGreen', 4);
   B.lathe('oldStone', 70, 122.8, [[4.6, G0], [4.6, G0 + 1.1], [3.4, G0 + 1.2]], 8, { seg: 40 }); B.lathe('oldBell', 70, 122.8, [[3.3, G0 + 1.2], [3, G0 + 2.4], [2.3, G0 + 4.4], [1.9, G0 + 5.8], [1.2, G0 + 6.7], [.3, G0 + 7]], 20, { smooth: 1, seg: 40 }); B.ball('oldGold', 70, G0 + 7.5, 122.8, .6, 10);   // простой колокол, пока не загрузился подробный
-  block(B, 'cPalace', [[-25.8, 125.5], [-74.5, 142.1], [-71.2, 156.6], [-38.1, 155.3], [-30, 158.2], [-21.4, 183.1], [-20.9, 205], [-1.7, 190.9], [-.9, 182.5], [-14.7, 136.7]], G0, G0 + 14.5, 'cGrey', 0);
-  block(B, 'cPalace', rect(20, 206, 46, 34, .5), G0, G0 + 11, 'cGreen', 3); church(B, 24, G0, 214, 15, 15, 3, 'cGold', .5); church(B, -146, G0, 172, 20, 17, 3.6, 'cSilver', 1.1); block(B, 'cPalace', rect(-108, 178, 44, 20, 1.0), G0, G0 + 12, 'cGreen', 3); block(B, 'cPalace', rect(-40, 262, 120, 60, .5), G0, G0 + 19, 'cGreen', 4); B.lathe(W, -44, 258, [[13, G0 + 19], [13, G0 + 27]], 24, { seg: 60 }); B.lathe('cGreen', -44, 258, [[13.4, G0 + 27], [12, G0 + 33], [8, G0 + 38], [2, G0 + 41], [.2, G0 + 45]], 24, { smooth: 1, seg: 60 });
+  palace(B, FOOT); chudov(B, FOOT); convent(B, FOOT); senate(B, FOOT);
   block(B, 'cPalace', rect(266, 150, 118, 58, .63), G0, G0 + 27, 'cGreen', 9);
   { const y = -15.4, x = -66, z = -35; block(B, W, rect(x, z, 15, 11, 0), y, y + 8.6, 'cGreen', 2); B.lathe(W, x, z, [[2.2, y + 10], [2.2, y + 14.4]], 12, { seg: 40 }); onion(B, 'cGold', x, y + 14.4, z, 2.5); np(B, W, x - 9.5, z, [[4, y], [3.7, y + 5.6], [0, y + 6.6]], 8, 0); block(B, W, rect(x + 11, z, 9, 8, 0), y, y + 5.4, 'cGreen', 1.2); np(B, W, x + 18, z, [[2.8, y], [2.8, y + 11], [2.3, y + 11.4], [2.3, y + 17], [2.6, y + 17.4]], 4, 0); np(B, 'cGreen', x + 18, z, [[2.6, y + 17.4], [.2, y + 25]], 8, 0); onion(B, 'cGold', x + 18, y + 24.8, z, .7); }
   basil(B, -281, 109); walls(B); banks(B); houses(B); fence(B); people(B);
