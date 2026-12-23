@@ -6,6 +6,7 @@ import { np, cathedral, ivan, spasskaya, dome, palace, chudov, convent } from '.
 import { bkd } from './bkd.js';
 import { kremlinTowers, basil, elena } from './towers.js';
 import { senateSquare, NIK, UGL, TRO, KOM, FOLK } from './senat.js';
+import { post, pylons } from './post.js';
 
 const TAU = Math.PI * 2, G0 = L.plaza;
 let sd = 5; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
@@ -126,7 +127,7 @@ export function surroundings() {
   const ax = 200.8, az = 110, aa = .43; block(B, W, rect(ax, az, 21, 25, aa), G0, G0 + 8.4, 'cGreen', 1.6); block(B, W, rect(ax, az, 15, 15, aa), G0 + 8, G0 + 14, 'cGold', 1.4); for (const [u, v, r, h] of [[0, 0, 2.5, 6], [-5, -5, 1.6, 3.8], [5, -5, 1.6, 3.8], [5, 5, 1.6, 3.8], [-5, 5, 1.6, 3.8], [-10, -9.6, 1.5, 4.2], [10, -9.6, 1.5, 4.2], [10, 9.6, 1.5, 4.2], [-10, 9.6, 1.5, 4.2]]) { const c = Math.cos(aa), s = Math.sin(aa), X = ax + u * c - v * s, Z = az + u * s + v * c, y = G0 + (Math.abs(u) > 8 ? 9.4 : Math.abs(u) > 1 ? 14.4 : 15.2); B.lathe(W, X, Z, [[r * .8, y], [r * .8, y + h], [r, y + h + .15]], 14, { seg: 40 }); dome(B, 'cGold', X, y + h, Z, r, aa + Math.PI / 2, 16); }
   block(B, 'cPalace', rect(181, 163, 22, 26, .63), G0, G0 + 13.5, 'cGreen', 4);
   B.lathe('oldStone', 70, 122.8, [[4.6, G0], [4.6, G0 + 1.1], [3.4, G0 + 1.2]], 8, { seg: 40 }); B.lathe('oldBell', 70, 122.8, [[3.3, G0 + 1.2], [3, G0 + 2.4], [2.3, G0 + 4.4], [1.9, G0 + 5.8], [1.2, G0 + 6.7], [.3, G0 + 7]], 20, { smooth: 1, seg: 40 }); B.ball('oldGold', 70, G0 + 7.5, 122.8, .6, 10);   // простой колокол, пока не загрузился подробный
-  tag('nik', () => palace(B, FOOT)); tag('chudov', () => chudov(B, FOOT)); tag('convent', () => convent(B, FOOT)); senateSquare(B, FOOT, tag); for (const p of TALL) tallLamp(B, ...p);
+  tag('nik', () => palace(B, FOOT)); tag('chudov', () => chudov(B, FOOT)); tag('convent', () => convent(B, FOOT)); senateSquare(B, FOOT, tag); post(B); pylons(B); for (const p of TALL) tallLamp(B, ...p);
   bkd(B, FOOT);
   elena(B);
   basil(B, -281, 109); walls(B); banks(B); houses(B); fence(B); people(B);

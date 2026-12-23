@@ -69,6 +69,9 @@ export async function inside({ aniso = 8, lite = false } = {}) {
   root.updateMatrixWorld(true); return { root, META, parts, maps: [t0, t1], M };
 }
 
+/* отдельная фигура в той же упаковке: часовой у памятника */
+export async function figure(load, name) { const { META, DATA } = await load(); await rest(); const B = await inflate(DATA), m = mesh(part(B, META.parts[0]), skin('out'), META.c, META.h, 'x'); m.name = name; return m; }
+
 /* ------------------------------------------------------- преграды для ходьбы: те же треугольники, что у остальных построек */
 export function solids(META, open) {                                       // open: внутрь уже можно
   const V = [], I = [], pt = (x, y, z) => { V.push(...toW(x, y, z)); return V.length / 3 - 1; }, quad = (a, b, c, d) => I.push(a, b, c, a, c, d), wall = (x0, z0, x1, z1, y0, y1) => quad(pt(x0, y0, z0), pt(x1, y0, z1), pt(x1, y1, z1), pt(x0, y1, z0));

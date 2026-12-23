@@ -95,6 +95,7 @@ export function rig(R, scene, cam, { full, touch, lamps }) {
     p.matrixWorld.copy(m.matrixWorld); p.matrixAutoUpdate = p.matrixWorldAutoUpdate = false; if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); p.layers.set(small ? 1 : m.isInstancedMesh || m.geometry.boundingSphere.radius < 5 ? 3 : 0); sh.add(p); own.set(m, p);      // мелкое и листва в дальнюю карту не попадают
   }
   function drop(m) { const p = own.get(m); if (p) { sh.remove(p); own.delete(m); } }
+  const moved = m => { const p = own.get(m); if (p) p.matrixWorld.copy(m.matrixWorld); };      // предмет передвинули: двойник за ним
   const tile = (t, x, y, w, h) => { t.viewport.set(x, y, w, h); t.scissor.set(x, y, w, h); t.scissorTest = true; R.setRenderTarget(t); R.clear(false, true, false); };
   function cascade(i, at) {
     const q = cs[i], r = q.r, px = 2 * r / SZ, D = i < 2 ? 420 : 900; bx.set(0, 1, 0).cross(L); if (bx.lengthSq() < 1e-4) bx.set(1, 0, 0); bx.normalize(); by.crossVectors(L, bx);
@@ -186,5 +187,5 @@ export function rig(R, scene, cam, { full, touch, lamps }) {
     const c = F.mC.uniforms; c.t.value = b.texture; c.b.value = F.up[0].texture; c.r.value = F.ray[1].texture; c.p.value.set(1 / F.W, 1 / F.H); c.k.value.set(F.w / F.W < .95 ? .38 : .24, o.bloom ?? .06, fr % 64, 0); c.rc.value.copy(o.sunC).multiplyScalar(ray); R.setRenderTarget(null); fsQ.material = F.mC; R.render(fsS, fsC); if (o.ui) R.render(o.ui, cam); R.autoClear = auto;
   }
   const into = f => { const t = R.getRenderTarget(); R.setRenderTarget(full ? F.hdr : null); try { return f(); } finally { R.setRenderTarget(t); } };      // материалы собираются под тот холст, куда их потом рисуют
-  return { cast, drop, own: own2, relight, render, size, into, fresh, stale, depth: () => F?.hdr.depthTexture, get frames() { return F ? F.n : 99; }, sun(d) { if (L.distanceToSquared(d) > 1e-9) { L.copy(d); U.uSun.value.copy(d); return true; } return false; }, due() { for (const q of cs) q.due = true; }, F };
+  return { cast, drop, moved, own: own2, relight, render, size, into, fresh, stale, depth: () => F?.hdr.depthTexture, get frames() { return F ? F.n : 99; }, sun(d) { if (L.distanceToSquared(d) > 1e-9) { L.copy(d); U.uSun.value.copy(d); return true; } return false; }, due() { for (const q of cs) q.due = true; }, F };
 }
