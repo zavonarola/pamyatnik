@@ -92,7 +92,7 @@ export function rig(R, scene, cam, { full, touch, lamps }) {
   function cast(m, small) {                                                   // кто отбрасывает тень: двойник предмета с самым простым материалом
     if (own.has(m)) return; const a = [].concat(m.material)[0]; let q = dm; if (a?.alphaTest > .2 && a.map) { q = dA.get(a) || dm.clone(); if (!dA.has(a)) { q.map = a.map; q.alphaTest = a.alphaTest; dA.set(a, q); } }
     m.updateWorldMatrix(true, false); let p; if (m.isInstancedMesh) { p = new T.InstancedMesh(m.userData.shade || m.geometry, q, 0); p.instanceMatrix = m.instanceMatrix; p.count = m.count; p.boundingSphere = m.boundingSphere; } else p = new T.Mesh(m.geometry, q);
-    p.matrixWorld.copy(m.matrixWorld); p.matrixAutoUpdate = p.matrixWorldAutoUpdate = false; if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); p.layers.set(small ? 1 : m.isInstancedMesh || m.geometry.boundingSphere.radius < 5 ? 3 : 0); sh.add(p);      // мелкое и листва в дальнюю карту не попадают own.set(m, p);
+    p.matrixWorld.copy(m.matrixWorld); p.matrixAutoUpdate = p.matrixWorldAutoUpdate = false; if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); p.layers.set(small ? 1 : m.isInstancedMesh || m.geometry.boundingSphere.radius < 5 ? 3 : 0); sh.add(p); own.set(m, p);      // мелкое и листва в дальнюю карту не попадают
   }
   function drop(m) { const p = own.get(m); if (p) { sh.remove(p); own.delete(m); } }
   const tile = (t, x, y, w, h) => { t.viewport.set(x, y, w, h); t.scissor.set(x, y, w, h); t.scissorTest = true; R.setRenderTarget(t); R.clear(false, true, false); };
