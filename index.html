@@ -16,22 +16,25 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="modulepreload" href="v/7963cf6c/ao-data.js">
-<link rel="modulepreload" href="v/7963cf6c/app.js">
-<link rel="modulepreload" href="v/7963cf6c/bkd.js">
-<link rel="modulepreload" href="v/7963cf6c/city.js">
-<link rel="modulepreload" href="v/7963cf6c/data.js">
-<link rel="modulepreload" href="v/7963cf6c/facts.js">
-<link rel="modulepreload" href="v/7963cf6c/geometry.js">
-<link rel="modulepreload" href="v/7963cf6c/kremlin.js">
-<link rel="modulepreload" href="v/7963cf6c/map.js">
-<link rel="modulepreload" href="v/7963cf6c/senat.js">
-<link rel="modulepreload" href="v/7963cf6c/statue-data.js">
-<link rel="modulepreload" href="v/7963cf6c/textures.js">
-<link rel="modulepreload" href="v/7963cf6c/three.module.min.js">
-<link rel="modulepreload" href="v/7963cf6c/towers.js">
-<link rel="modulepreload" href="v/7963cf6c/walk.js">
-<link rel="stylesheet" href="v/7963cf6c/fonts.css">
+<link rel="modulepreload" href="v/5d43a4a4/ao-data.js">
+<link rel="modulepreload" href="v/5d43a4a4/app.js">
+<link rel="modulepreload" href="v/5d43a4a4/bkd.js">
+<link rel="modulepreload" href="v/5d43a4a4/city.js">
+<link rel="modulepreload" href="v/5d43a4a4/data.js">
+<link rel="modulepreload" href="v/5d43a4a4/facts.js">
+<link rel="modulepreload" href="v/5d43a4a4/geometry.js">
+<link rel="modulepreload" href="v/5d43a4a4/kremlin.js">
+<link rel="modulepreload" href="v/5d43a4a4/lamps.js">
+<link rel="modulepreload" href="v/5d43a4a4/light.js">
+<link rel="modulepreload" href="v/5d43a4a4/map.js">
+<link rel="modulepreload" href="v/5d43a4a4/senat.js">
+<link rel="modulepreload" href="v/5d43a4a4/sky.js">
+<link rel="modulepreload" href="v/5d43a4a4/statue-data.js">
+<link rel="modulepreload" href="v/5d43a4a4/textures.js">
+<link rel="modulepreload" href="v/5d43a4a4/three.module.min.js">
+<link rel="modulepreload" href="v/5d43a4a4/towers.js">
+<link rel="modulepreload" href="v/5d43a4a4/walk.js">
+<link rel="stylesheet" href="v/5d43a4a4/fonts.css">
 <style>
 /* Цвета взяты с мозаик памятника: бирюзовое поле, золото, тёмно-синее кольцо, красная кайма. Одна палитра для любой темы. */
 :root{color-scheme:dark;--teal:#17484d;--deep:#0f3438;--gold:#ecc979;--ink:#f4f6f3;--dim:#bcd0cf;--red:#c2473a;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
@@ -55,9 +58,9 @@ a{color:var(--gold)}
 .lost{--p:11px;display:inline-block;margin-top:8px;margin-left:calc(-1*var(--p));padding:3px var(--p) 4px;border-radius:7px;background:rgba(126,32,24,.88);color:#fff;font:600 14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-shadow:none}
 #tools{position:fixed;right:calc(14px + var(--sar));top:calc(14px + var(--sat));display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:46vw}
 #tools [aria-pressed=false]{opacity:.72;text-decoration:line-through}
-#sunbox{position:fixed;right:calc(14px + var(--sar));top:calc(68px + var(--sat));width:min(300px,calc(100vw - 28px));background:var(--teal);border-radius:10px;padding:14px 16px}
+#sunbox{position:fixed;right:calc(14px + var(--sar));top:calc(68px + var(--sat));width:min(300px,calc(100vw - 28px));background:var(--teal);border-radius:10px;padding:14px 16px;z-index:8;max-height:calc(100vh - 84px - var(--sat));overflow:auto}@media (max-height:430px){#sunbox>small{display:none}#sunbox{padding:8px 14px}#runB{margin-bottom:4px}}
 #sunbox div{display:flex;justify-content:space-between;align-items:baseline;gap:12px}#hour{font:700 26px "Old Standard TT",serif}#sunbox small{color:var(--dim);font-size:14px}
-input[type=range]{width:100%;height:44px;accent-color:var(--gold);margin:0}#sun0{width:100%;margin-top:12px;background:var(--deep)}#sun0:hover{background:#1d5a60}
+input[type=range]{width:100%;height:44px;accent-color:var(--gold);margin:0}#hours{display:flex;gap:6px!important;margin:2px 0 10px}#hours button{flex:1;padding:0 4px;min-height:38px;background:var(--deep);font-size:14px}#runB{width:100%;margin-bottom:10px;background:var(--deep)}#hours button:hover,#runB:hover{background:#1d5a60}#runB[aria-pressed=true]{background:var(--gold);color:#17322f}
 #views{position:fixed;left:0;right:0;bottom:0;display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding:8px calc(14px + var(--sar)) calc(14px + var(--sab)) calc(14px + var(--sal))}
 #views::-webkit-scrollbar{display:none}#views button{flex:none;white-space:nowrap}#views button:first-child{margin-left:auto}#views button:last-child{margin-right:auto}
 #views [aria-pressed=true]{background:var(--gold);color:#23200f;font-weight:600}
@@ -89,7 +92,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold);margin:0}#sun0
 <canvas id="c" tabindex="0" aria-label="Трёхмерная сцена: памятник Александру II в Московском Кремле"></canvas>
 <header id="top"><h1 id="topT">Кремль до революции</h1><p id="topS">День открытия памятника, 16 августа 1898 года</p><b id="topL" class="lost" hidden></b></header>
 <div id="tools"><button id="mapB" type="button">Карта</button><button id="infoB" type="button" aria-expanded="false" aria-controls="info">Сведения</button><button id="sunB" type="button">Солнце</button><button id="marksB" type="button" aria-pressed="true">Метки</button></div>
-<div id="sunbox" hidden><div><span id="hour"></span><small id="alt"></small></div><input id="sun" type="range" min="5" max="21" step="0.25" value="17" aria-label="Время дня"><small>28 августа по новому стилю, солнечное время Москвы</small><button id="sun0" type="button">Вернуть 17:00</button></div>
+<div id="sunbox" hidden><div><span id="hour"></span><small id="alt"></small></div><input id="sun" type="range" min="4" max="28" step="0.05" value="17" aria-label="Время дня"><div id="hours"><button type="button" data-h="7.5">Утро</button><button type="button" data-h="13">День</button><button type="button" data-h="17">17:00</button><button type="button" data-h="18.8">Закат</button><button type="button" data-h="21.5">Ночь</button></div><button id="runB" type="button" aria-pressed="false">Пустить время</button><small>28 августа по новому стилю, солнечное время Москвы. Луна стоит там же, где стояла в тот вечер</small></div>
 <button id="plan" type="button" aria-label="Карта: где вы стоите. Нажмите, чтобы открыть большую"><canvas id="planC" aria-hidden="true"></canvas><span id="planMe"></span></button>
 <div id="who" hidden><canvas id="whoC" width="112" height="112"></canvas><div><b id="whoN"></b><span id="whoY"></span></div></div>
 <section id="card" hidden aria-live="polite"><button class="x" id="cardX" type="button" aria-label="Закрыть">×</button><h2 id="cardT"></h2><b id="cardL" class="lost" hidden></b><p id="cardB"></p><div id="cardS"></div></section>
@@ -125,7 +128,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold);margin:0}#sun0
 <h3>Где источники расходятся</h3>
 <ul><li><b>Колонны.</b> Султанов пишет о 144, и на его плане их ровно 144. Во многих пересказах 152.</li><li><b>Высота статуи.</b> У Султанова 5,07 м. В описаниях монет и открыток встречается 6,4 м.</li><li><b>Надпись.</b> У автора «добровольным иждивением», в пересказах «доброхотным».</li><li><b>Деньги.</b> «Российская газета» называет сбором 1 762 000 рублей. «Наука и жизнь» пишет, что собрали около миллиона, а вся стройка обошлась дороже 1,7 миллиона.</li><li><b>1928 год.</b> Одни пишут «разобран», другие «взорван».</li></ul>
 <h3>Чему в модели верить</h3>
-<ul><li><b>По чертежам 1898 года:</b> план, высоты, число арок и колонн, профили сени, входов и лестниц. Высота сени на чертеже и в тексте сошлась до 3 см.</li><li><b>По снимкам 1898 года:</b> фасад к реке, щиты, бойницы, двери, трубы, поза и одежда статуи.</li><li><b>По описанию и цветным таблицам:</b> камень, бронза, мозаики, надписи.</li><li><b>Моё допущение:</b> мелкий рисунок листвы и портретов, раскладка плит форума, узор черепицы, складки и лицо статуи. По одному портрету на арку свода поставлено потому, что в плане ровно 33 таких отсека. Старая орфография надписей восстановлена по современной перепечатке.</li><li><b>По современным фотографиям:</b> Царь-колокол с осколком. Надписи на нём взяты из книги Пыляева 1890 года. Соборы, Иван Великий и Спасская башня повторены только в главных чертах.</li><li><b>По снимкам 1880–1900-х годов:</b> Малый Николаевский дворец, Чудов монастырь и Екатерининская церковь у Спасской башни, их снесли в 1929 году. Цвета взяты с раскрашенного снимка 1880-х, размеры подобраны на глаз. Вознесенский собор и Сенат показаны в общих чертах.</li><li><b>По фотографиям, без мелочей:</b> башни Кремля, храм Василия Блаженного и церковь Константина и Елены. Стоят на своих местах, размеры подобраны на глаз.</li><li><b>Условно:</b> остальное вокруг. Благовещенский собор и Грановитая палата показаны только объёмом. Деревья, дома за рекой и люди для масштаба придуманы.</li><li><b>Спас на Бору и двор дворца:</b> место храма с плана 1916 года, вид двора со снимка 1882 года. Высота и украшения храма условные, на снимках он ниже и проще.</li></ul>
+<ul><li><b>По чертежам 1898 года:</b> план, высоты, число арок и колонн, профили сени, входов и лестниц. Высота сени на чертеже и в тексте сошлась до 3 см.</li><li><b>По снимкам 1898 года:</b> фасад к реке, щиты, бойницы, двери, трубы, поза и одежда статуи.</li><li><b>По описанию и цветным таблицам:</b> камень, бронза, мозаики, надписи.</li><li><b>Моё допущение:</b> мелкий рисунок листвы и портретов, раскладка плит форума, узор черепицы, складки и лицо статуи. По одному портрету на арку свода поставлено потому, что в плане ровно 33 таких отсека. Старая орфография надписей восстановлена по современной перепечатке.</li><li><b>По современным фотографиям:</b> Царь-колокол с осколком. Надписи на нём взяты из книги Пыляева 1890 года. Соборы, Иван Великий и Спасская башня повторены только в главных чертах.</li><li><b>По снимкам 1880–1900-х годов:</b> Малый Николаевский дворец, Чудов монастырь и Екатерининская церковь у Спасской башни, их снесли в 1929 году. Цвета взяты с раскрашенного снимка 1880-х, размеры подобраны на глаз. Вознесенский собор и Сенат показаны в общих чертах.</li><li><b>По фотографиям, без мелочей:</b> башни Кремля, храм Василия Блаженного и церковь Константина и Елены. Стоят на своих местах, размеры подобраны на глаз.</li><li><b>Условно:</b> остальное вокруг. Благовещенский собор и Грановитая палата показаны только объёмом. Деревья, дома за рекой и люди для масштаба придуманы.</li><li><b>Спас на Бору и двор дворца:</b> место храма с плана 1916 года, вид двора со снимка 1882 года. Высота и украшения храма условные, на снимках он ниже и проще.</li><li><b>Свет.</b> Солнце и луна стоят там, где были 28 августа 1898 года, это посчитано по эфемеридам. Какие фонари и окна горели в тот вечер, неизвестно, они зажжены условно.</li></ul>
 <h3>Источники</h3>
 <ul id="src"></ul>
 </aside>
@@ -134,6 +137,6 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold);margin:0}#sun0
 <div id="mapL"><h2>Карта Кремля</h2><ol></ol><p id="mapN">Нажмите на памятник или на любое место плаца, двора и сада, чтобы сразу оказаться там.</p><p><span class="sw"></span>снесено после революции</p></div><button class="x" id="mapX" type="button" aria-label="Закрыть">×</button></div></section>
 <div id="load"><h2>Кремль до&nbsp;революции</h2><i><b id="bar"></b></i><p id="loadT">Собираю мозаики, гранит и бронзу</p></div>
 <script>addEventListener('error',e=>{const t=document.getElementById('loadT');if(t)t.textContent='Не получилось запустить 3D. Обновите страницу или откройте её в другом браузере.'},true)</script>
-<script type="module" src="v/7963cf6c/app.js"></script>
+<script type="module" src="v/5d43a4a4/app.js"></script>
 </body>
 </html>

@@ -25,8 +25,8 @@ float sunShade( vec3 wp, vec3 n, float nl ) {                     // карты 
     vec4 b = csB[ i ]; vec3 s = ( csM[ i ] * vec4( wp + n * b.x * ( 2.2 - 1.4 * nl ), 1. ) ).xyz; vec2 e = abs( s.xy - .5 );
     if ( max( e.x, e.y ) < .496 - .05 * no - b.z ) {
       if ( s.z > 1. ) return 1.; vec2 o = vec2( float( i & 1 ), float( i >> 1 ) ); float q = 0.;
-${full ? `      float a = no * 6.2831853; for ( int k = 0; k < ${taps}; k ++ ) { float r = sqrt( ( float( k ) + .5 ) / ${taps}. ), t = a + float( k ) * 2.3999632; q += texture( csT, vec3( ( s.xy + vec2( cos( t ), sin( t ) ) * r * b.z + o ) * .5, s.z - b.w ) ); }
-      return q / ${taps}.;` : `      vec2 h = vec2( b.z * .5, 0. ); q = texture( csT, vec3( ( s.xy + h.xx + o ) * .5, s.z - b.w ) ) + texture( csT, vec3( ( s.xy - h.xx + o ) * .5, s.z - b.w ) ) + texture( csT, vec3( ( s.xy + vec2( h.x, - h.x ) + o ) * .5, s.z - b.w ) ) + texture( csT, vec3( ( s.xy + vec2( - h.x, h.x ) + o ) * .5, s.z - b.w ) );
+${full ? `      float a = no * 6.2831853; for ( int k = 0; k < ${taps}; k ++ ) { float r = sqrt( ( float( k ) + .5 ) / ${taps}. ), t = a + float( k ) * 2.3999632; q += textureLod( csT, vec3( ( s.xy + vec2( cos( t ), sin( t ) ) * r * b.z + o ) * .5, s.z - b.w ), 0. ); }
+      return q / ${taps}.;` : `      vec2 h = vec2( b.z * .5, 0. ); q = textureLod( csT, vec3( ( s.xy + h.xx + o ) * .5, s.z - b.w ), 0. ) + textureLod( csT, vec3( ( s.xy - h.xx + o ) * .5, s.z - b.w ), 0. ) + textureLod( csT, vec3( ( s.xy + vec2( h.x, - h.x ) + o ) * .5, s.z - b.w ), 0. ) + textureLod( csT, vec3( ( s.xy + vec2( - h.x, h.x ) + o ) * .5, s.z - b.w ), 0. );
       return q * .25;`}
     }
   }
@@ -34,7 +34,7 @@ ${full ? `      float a = no * 6.2831853; for ( int k = 0; k < ${taps}; k ++ ) {
 }
 float cloudShade( vec3 wp ) {
   if ( uMisc.z <= 0. ) return 1.; vec2 u = ( wp.xz + uSun.xz / max( uSun.y, .15 ) * ( clO.w - wp.y ) ) * clO.z + clO.xy;
-  return 1. - uMisc.z * smoothstep( .57, .72, texture2D( clT, u ).r );
+  return 1. - uMisc.z * smoothstep( .57, .72, textureLod( clT, u, 1. ).r );
 }
 ${full ? `float lampShade( int k, vec3 d, float nl ) {                       // у каждого фонаря своя карта теней на шесть сторон
   vec3 a = abs( d ); float m; vec2 u; float f;
@@ -44,7 +44,7 @@ ${full ? `float lampShade( int k, vec3 d, float nl ) {                       // 
   vec2 no = ( vec2( ign( gl_FragCoord.xy + uMisc.x * 5.588238 ), ign( gl_FragCoord.yx + 17. + uMisc.x * 3.77 ) ) - .5 ) * .011;
   vec2 q = clamp( u / m * .4921875 + .5 + no, .006, .994 ); float n = .43, r = lpP[ k ].w + 2., z = ( ( r + n ) - 2. * r * n / ( m * ( 1. - .012 / max( nl, .2 ) ) - .015 ) ) / ( r - n ) * .5 + .5;
   vec2 c = vec2( mod( float( k ), 5. ) * 3. + mod( f, 3. ), floor( float( k ) / 5. ) * 2. + floor( f / 3. ) );
-  return texture( lpT, vec3( ( c + q ) * vec2( .0625, .125 ), z ) );
+  return textureLod( lpT, vec3( ( c + q ) * vec2( .0625, .125 ), z ), 0. );
 }` : ''}
 `;
   const f = C.lights_fragment_begin, a = f.indexOf('getDirectionalLightInfo( directionalLight, directLight );'), b = f.indexOf('#pragma unroll_loop_end', a), e = f.indexOf('#endif', b) + 6;
@@ -114,11 +114,11 @@ export function rig(R, scene, cam, { full, touch, lamps }) {
   let lampDue = [], lampT = null; const pc = new T.PerspectiveCamera(), FACE = [[[1, 0, 0], [0, 1, 0]], [[-1, 0, 0], [0, 1, 0]], [[0, 1, 0], [0, 0, 1]], [[0, -1, 0], [0, 0, -1]], [[0, 0, 1], [0, 1, 0]], [[0, 0, -1], [0, 1, 0]]], v3 = new T.Vector3();
   lampGrid(lamps); lamps.forEach((l, k) => U.lpP.value.set([l.x, l.y, l.z, l.R], k * 4));
   const blank = t => { R.setRenderTarget(t); R.clear(true, true, false); R.setRenderTarget(null); }; blank(atlas); if (full) { lampT = deep(4096, 2048, T.UnsignedIntType); U.lpT.value = lampT.depthTexture; blank(lampT); }      // пустая карта: пока теней нет, всё освещено
-  function lampShadow(k) {
-    const l = lamps[k]; pc.fov = 2 * Math.atan(1 / (2 * .4921875)) * 57.29578; pc.aspect = 1; pc.near = .43; pc.far = l.R + 2; pc.updateProjectionMatrix(); pc.layers.enable(1); pc.position.set(l.x, l.y, l.z);
-    FACE.forEach(([f, u], i) => { pc.up.set(...u); pc.lookAt(v3.set(l.x + f[0], l.y + f[1], l.z + f[2])); pc.updateMatrixWorld(true); tile(lampT, ((k % 5) * 3 + i % 3) * 256, (Math.floor(k / 5) * 2 + Math.floor(i / 3)) * 256, 256, 256); R.render(sh, pc); });
+  function lampShadow(n) {                                                   // одна сторона одного фонаря за раз, чтобы кадр не дёргался
+    const k = Math.floor(n / 6), i = n % 6, [f, u] = FACE[i], l = lamps[k]; pc.fov = 2 * Math.atan(1 / (2 * .4921875)) * 57.29578; pc.aspect = 1; pc.near = .43; pc.far = l.R + 2; pc.updateProjectionMatrix(); pc.layers.enable(1); pc.position.set(l.x, l.y, l.z);
+    pc.up.set(...u); pc.lookAt(v3.set(l.x + f[0], l.y + f[1], l.z + f[2])); pc.updateMatrixWorld(true); tile(lampT, ((k % 5) * 3 + i % 3) * 256, (Math.floor(k / 5) * 2 + Math.floor(i / 3)) * 256, 256, 256); R.render(sh, pc);
   }
-  const relight = () => { for (const q of cs) q.due = true; if (full) lampDue = lamps.map((_, k) => k); fresh(); };
+  const relight = () => { for (const q of cs) q.due = true; if (full) lampDue = lamps.flatMap((_, k) => [0, 1, 2, 3, 4, 5].map(i => k * 6 + i)); fresh(); };
   /* ------------------------------------------------------------- проходы */
   const tri = new T.BufferGeometry(); tri.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); const fsS = new T.Scene(), fsQ = new T.Mesh(tri), fsC = new T.OrthographicCamera(); fsQ.frustumCulled = false; fsS.add(fsQ); fsS.matrixWorldAutoUpdate = false;
   const VS = 'varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}', mat = (fs, u, o = {}) => new T.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: Object.fromEntries(Object.entries(u).map(([k, w]) => [k, { value: w }])), depthTest: false, depthWrite: false, ...o });
@@ -169,7 +169,7 @@ export function rig(R, scene, cam, { full, touch, lamps }) {
   const sp = new T.Vector3(), last = { p: new T.Vector3(), q: new T.Quaternion(), f: 0 };
   /* один кадр. o: at середина ближних теней, all дорисовать все карты сразу, live время идёт, night 0…1, sunC цвет лучей, rays их сила, ui сцена меток */
   function render(o) {
-    const auto = R.autoClear; R.autoClear = false; U.uMisc.value.y = o.night; shadows(o.at, o.all, o.live); if (full && o.night > .001 && lampDue.length) { const w = lampDue.sort((a, b) => Math.hypot(lamps[a].x - o.at.x, lamps[a].z - o.at.z) - Math.hypot(lamps[b].x - o.at.x, lamps[b].z - o.at.z)); for (let i = 0; i < (o.all ? 99 : 1) && w.length; i++) lampShadow(w.shift()); }
+    const auto = R.autoClear; R.autoClear = false; U.uMisc.value.y = o.night; shadows(o.at, o.all, o.live); if (full && lampDue.length && (o.night > .001 || !o.all)) { const far = n => { const l = lamps[Math.floor(n / 6)]; return Math.hypot(l.x - o.at.x, l.z - o.at.z) + (n % 6) * .01; }; lampDue.sort((a, b) => far(a) - far(b)); for (let i = 0; i < (o.all ? 999 : 1) && lampDue.length; i++) lampShadow(lampDue.shift()); }
     if (!full) { R.setRenderTarget(null); R.autoClear = true; R.render(scene, cam); R.autoClear = false; if (o.ui) R.render(o.ui, cam); R.autoClear = auto; return; }
     fr = (fr + 1) % 4096; const { hdr, pre } = F, P = cam.projectionMatrix.elements, p8 = P[8], p9 = P[9], N = Math.round(8 * (F.W / F.w) ** 2) + 8, jx = halton(fr % N + 1, 2) - .5, jy = halton(fr % N + 1, 3) - .5; U.uMisc.value.x = fr % 64;
     F.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); const moved = last.p.distanceToSquared(cam.position) > 1e-9 || Math.abs(last.q.dot(cam.quaternion)) < 1 - 1e-10 || last.f !== cam.fov; last.p.copy(cam.position); last.q.copy(cam.quaternion); last.f = cam.fov; if (F.n === 0) F.prev.copy(F.vp);
