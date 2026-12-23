@@ -212,6 +212,10 @@ function canopy(B) {
       B.plate('ornSpandrel', F, e > 0 ? sp : sp.map(p => p), W, W + .02, { uv: 1, flat: 1 });
     }
     B.archBand('ornBand', F, 0, yS, r, 3.31, W, .085, { n: 28, rep: 8, edge: G });
+    for (const g of [-1, 1]) {                 // кромка между аркой (2,71) и парусом (2,65): без неё в щель видно небо
+      const nn = F(0, 0, g), P = (q, k) => { const R = wi - .03 + (r - wi + .03) * k, a = Math.PI * q; return F(R * Math.cos(a), yS + R * Math.sin(a), wi + g * .004); };
+      B.patch(G, 28, 1, (s, k) => ({ p: P(s, k), n: nn })); for (const e of [-1, 1]) B.quad(G, F(e * (wi - .03), 11.18, wi + g * .004), F(e * r, 11.18, wi + g * .004), F(e * r, yS, wi + g * .004), F(e * (wi - .03), yS, wi + g * .004), nn);
+    }
     B.wallQuad('ornFrieze', F, -4.05, 4.05, 15.38, 15.83, 4.052, 1, { uv: [[0, 0], [3.5, 0], [3.5, 1], [0, 1]], seg: 2 });
     for (let i = 0; i < 15; i++) { const u = -4.1 + i * 8.2 / 14; const q = (dx, y, t) => F(u + dx, y, t); B.quad(G, q(-.08, 15.97, 4.42), q(.08, 15.97, 4.42), q(.08, 16.2, 4.42), q(-.08, 16.2, 4.42), F(0, 0, 1), { seg: 9 }); B.quad(G, q(-.08, 15.97, 4.18), q(.08, 15.97, 4.18), q(.08, 15.97, 4.42), q(-.08, 15.97, 4.42), [0, -1, 0], { seg: 9 }); for (const s of [-.08, .08]) B.quad(G, q(s, 15.97, 4.18), q(s, 16.2, 4.18), q(s, 16.2, 4.42), q(s, 15.97, 4.42), F(s, 0, 0), { seg: 9 }); }
     B.wallQuad('keyGold', F, -3.67, 3.67, 17.46, 17.89, 3.675, 1, { uv: [[0, 0], [9, 0], [9, 1], [0, 1]], seg: 3 });

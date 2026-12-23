@@ -77,7 +77,7 @@ async function build() {
 }
 let bellP = null; const wantBell = () => bellP ||= tsarBell().catch(e => console.warn('Царь-колокол остался простым:', e));
 async function tsarBell() {                                          // подробный Царь-колокол: на компьютере сразу после памятника, на телефоне когда к нему идут
-  const { bell } = await import('./bell.js'), b = await bell({ touch, aniso: Math.min(touch ? 4 : 8, R.capabilities.getMaxAnisotropy()) }); for (const t of b.maps) { R.initTexture(t); await b.rest(); }   // карты уходят в видеопамять по одной, без рывка
+  const { bell } = await import('./bell.js'), b = await bell({ touch, aniso: Math.min(touch ? 4 : 8, R.capabilities.getMaxAnisotropy()) }); for (const t of b.maps || []) { R.initTexture(t); await b.rest(); }   // карты уходят в видеопамять по одной, без рывка
   b.full(true); scene.add(b.root); await R.compileAsync?.(scene, cam); b.lod(cam.position);
   for (const m of scene.children.filter(m => /^old/.test(m.name))) { scene.remove(m); m.geometry.dispose(); } solidBell(b.solids, b.center.x, b.center.z); BELLO = b; R.shadowMap.needsUpdate = dirty = true; window.bellReady = 1;
 }

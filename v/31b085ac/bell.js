@@ -120,7 +120,7 @@ vec3 cc = mix(c0 * (1. + gb * .55), c1 * (1. + g * .45), pat * .78); cc = mix(cc
       .replace('#include <aomap_fragment>', 'float occ = mix(.30, 1., smoothstep(.0, .5, cav)); reflectedLight.indirectDiffuse *= occ; reflectedLight.indirectSpecular *= occ;');
   }; m.customProgramCacheKey = () => 'bell'; return m;
 }
-const load = (u, srgb) => new Promise((ok, no) => new T.TextureLoader().load(u, t => { t.wrapS = t.wrapT = T.RepeatWrapping; if (srgb) t.colorSpace = T.SRGBColorSpace; ok(t); }, undefined, no));
+const load = (u, srgb) => new Promise((ok, no) => new T.TextureLoader().load(new URL(u, import.meta.url).href, t => { t.wrapS = t.wrapT = T.RepeatWrapping; if (srgb) t.colorSpace = T.SRGBColorSpace; ok(t); }, undefined, no));
 const pic = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
 
 async function stones(rest) {                                            // четыре варианта кладки на одной карте: цвет и рельеф
