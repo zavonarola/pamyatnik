@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Кремль до революции</title>
+<meta name="claude:search" content="Прогулка по трёхмерной реконструкции Московского Кремля до революции, летом 1898 года: памятник Александру II, Царь-колокол, собор Спаса на Бору во дворе Большого Кремлёвского дворца и Сенатская площадь. Можно ходить, прыгать, читать пояснения, облететь всё сверху и менять время дня.">
+<link rel="stylesheet" href="v/10adb1bc/fonts.css">
+<style>
+/* Цвета взяты с мозаик памятника: бирюзовое поле, золото, тёмно-синее кольцо, красная кайма. Одна палитра для любой темы. */
+:root{color-scheme:dark;--teal:#17484d;--deep:#0f3438;--gold:#ecc979;--ink:#f4f6f3;--dim:#bcd0cf;--red:#c2473a;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:#b9cad4;color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer;border:0;min-height:44px;border-radius:8px;background:rgba(15,52,56,.86);padding:0 15px}
+button:hover{background:#1d5a60}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+h1,h2,h3{font-family:"Old Standard TT",Georgia,serif;font-weight:700;line-height:1.08;margin:0;text-wrap:balance}
+a{color:var(--gold)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:0}
+#top{position:fixed;left:calc(20px + var(--sal));top:calc(16px + var(--sat));max-width:min(420px,58vw);pointer-events:none;text-shadow:0 1px 10px rgba(16,40,52,.55),0 0 2px rgba(16,40,52,.5)}
+#top h1{font-size:clamp(23px,3vw,36px)}#top p{margin:5px 0 0;font-size:15px}
+.lost{--p:11px;display:inline-block;margin-top:8px;margin-left:calc(-1*var(--p));padding:3px var(--p) 4px;border-radius:7px;background:rgba(126,32,24,.88);color:#fff;font:600 14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-shadow:none}
+#tools{position:fixed;right:calc(14px + var(--sar));top:calc(14px + var(--sat));display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:46vw}
+#tools [aria-pressed=false]{opacity:.72;text-decoration:line-through}
+#sunbox{position:fixed;right:calc(14px + var(--sar));top:calc(68px + var(--sat));width:min(300px,calc(100vw - 28px));background:var(--teal);border-radius:10px;padding:14px 16px;z-index:8;max-height:calc(100vh - 84px - var(--sat));overflow:auto}@media (max-height:430px){#sunbox>small{display:none}#sunbox{padding:8px 14px}#runB{margin-bottom:4px}}
+#sunbox div{display:flex;justify-content:space-between;align-items:baseline;gap:12px}#hour{font:700 26px "Old Standard TT",serif}#sunbox small{color:var(--dim);font-size:14px}
+input[type=range]{width:100%;height:44px;accent-color:var(--gold);margin:0}#hours{display:flex;gap:6px!important;margin:2px 0 10px}#hours button{flex:1;padding:0 4px;min-height:38px;background:var(--deep);font-size:14px}#runB{width:100%;margin-bottom:10px;background:var(--deep)}#hours button:hover,#runB:hover{background:#1d5a60}#runB[aria-pressed=true]{background:var(--gold);color:#17322f}
+#views{position:fixed;left:0;right:0;bottom:0;display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding:8px calc(14px + var(--sar)) calc(14px + var(--sab)) calc(14px + var(--sal))}
+#views::-webkit-scrollbar{display:none}#views button{flex:none;white-space:nowrap}#views button:first-child{margin-left:auto}#views button:last-child{margin-right:auto}
+#views [aria-pressed=true]{background:var(--gold);color:#23200f;font-weight:600}
+#plan{position:fixed;right:calc(14px + var(--sar));bottom:calc(78px + var(--sab));width:160px;height:150px;padding:0;overflow:hidden;background:#1d4c50;border-radius:10px;box-shadow:0 0 0 2px rgba(236,201,121,.75)}#plan:hover{box-shadow:0 0 0 3px var(--gold)}#planC{position:absolute;left:0;top:0;will-change:transform}
+#planMe{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px}#planMe svg,#mapMe svg{display:block;width:100%;height:100%}#plan i{position:absolute;left:-10px;top:-10px;width:20px;height:20px}#plan i,.pin::before,#mapL i{border-radius:50%;background:var(--gold);color:#23200f;font:700 13px/20px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px #10363a}#plan i.far{opacity:.92;transform-origin:center}
+#map{position:fixed;inset:0;display:grid;place-items:center;background:rgba(9,32,36,.74)}#mapP{position:relative;display:flex;gap:20px;background:var(--deep);border-radius:14px;padding:14px;max-width:calc(100vw - 16px);max-height:calc(100dvh - 12px);overflow:auto}#mapW{position:relative;flex:none;border-radius:8px;overflow:hidden}#mapC{display:block;width:100%;height:100%;cursor:pointer}
+#mapMe{position:absolute;left:-22px;top:-22px;width:44px;height:44px;pointer-events:none}.pin{position:absolute;width:46px;height:46px;margin:-23px;padding:0;background:none;border-radius:50%;color:#23200f;font:700 18px/1 system-ui,sans-serif;isolation:isolate}.pin:hover{background:rgba(236,201,121,.35)}.pin::before{content:"";position:absolute;inset:6px;z-index:-1;box-shadow:0 0 0 3px #10363a,0 3px 10px rgba(0,0,0,.4)}
+#mapX{background:var(--teal);border-radius:50%;z-index:1}#mapL{width:302px;display:flex;flex-direction:column;gap:10px;padding:4px 2px 0 0}#mapL h2{font-size:28px}#mapL p{margin:0;color:var(--dim);font-size:14.5px;line-height:1.4}#mapL ol{list-style:none;margin:4px 0;padding:0;display:grid;gap:8px}#mapL li button{display:grid;grid-template-columns:30px 1fr;column-gap:12px;align-items:center;width:100%;padding:10px 12px;text-align:left;background:var(--teal)}#mapL li button:hover{background:#215f66}#mapL li i{grid-row:1/3;width:30px;height:30px;font-size:16px;line-height:30px}#mapL li b{font:700 18px/1.2 "Old Standard TT",Georgia,serif}#mapL li span{font-size:13px;line-height:1.3;color:var(--dim)}#mapL li .lost{--p:8px;justify-self:start;margin-top:4px;color:#fff;font-size:12px;padding:2px var(--p) 3px}#mapN.no{color:#ffc9b8}.sw{display:inline-block;width:12px;height:12px;border-radius:3px;background:#cf6353;vertical-align:-1px;margin-right:6px}
+#who{position:fixed;left:50%;bottom:calc(80px + var(--sab));transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:rgba(15,52,56,.92);border-radius:60px 10px 10px 60px;padding:5px 18px 5px 5px;max-width:calc(100vw - 28px)}
+#who{pointer-events:none}#who canvas{width:64px;height:64px;border-radius:50%;flex:none}#who b{display:block;font:700 18px/1.2 "Old Standard TT",serif}#who span{font-size:14px;color:var(--dim)}
+#card{position:fixed;left:calc(20px + var(--sal));bottom:calc(80px + var(--sab));width:min(390px,calc(100vw - 40px));max-height:58vh;overflow:auto;background:var(--teal);border-radius:12px;padding:16px 18px 14px;border-top:5px solid var(--gold)}
+#card h2{font-size:23px;padding-right:46px}#card p{margin:8px 0 10px}#cardS{display:grid;gap:3px;font-size:13px;line-height:1.35}#cardS a{color:var(--dim)}
+.x{position:absolute;right:8px;top:8px;width:44px;padding:0;font-size:24px;line-height:1;background:transparent}#info .x{background:var(--teal)}
+#hint{position:fixed;left:50%;bottom:calc(84px + var(--sab));transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100vw - 40px));background:rgba(15,52,56,.9);border-radius:10px;padding:10px 16px;text-align:center;pointer-events:none;transition:opacity .5s}
+#hint.off{opacity:0}
+#joy{display:none;position:fixed;left:calc(18px + var(--sal));bottom:calc(84px + var(--sab));width:118px;height:118px;border-radius:50%;background:rgba(15,52,56,.42);border:2px solid rgba(255,255,255,.55);touch-action:none}
+#knob{position:absolute;inset:31px;border-radius:50%;background:rgba(236,201,121,.92)}
+#hop{display:none;position:fixed;right:calc(18px + var(--sar));bottom:calc(196px + var(--sab));width:88px;height:88px;padding:0;border-radius:50%;background:rgba(15,52,56,.62);border:2px solid rgba(255,255,255,.55);touch-action:none;user-select:none;-webkit-user-select:none}#hop:active{background:rgba(236,201,121,.92);color:#23200f}[data-mode=orbit] #hop,[data-mode=orbit] #joy{display:none!important}
+#aim{display:none;position:fixed;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.4);pointer-events:none}.locked #aim{display:block}#aim.on{width:36px;height:36px;margin:-18px;border:3px solid var(--gold)}#aim span{position:absolute;left:50%;top:calc(100% + 9px);transform:translateX(-50%);white-space:nowrap;background:rgba(15,52,56,.92);border-radius:8px;padding:4px 12px;font-size:15px}#aim span:empty{display:none}
+#esc{display:none;position:fixed;left:calc(20px + var(--sal));bottom:calc(82px + var(--sab));background:rgba(15,52,56,.8);border-radius:8px;padding:6px 12px;font-size:14px;pointer-events:none}.locked #esc,.free #esc{display:block}.free #c{cursor:crosshair}
+#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;background:var(--teal);text-align:center;padding:24px;transition:opacity .6s}#load.gone{opacity:0;pointer-events:none}
+#load h2{font-size:clamp(28px,5vw,44px);max-width:14ch}#load p{margin:0;color:var(--dim)}#load i{display:block;width:min(320px,70vw);height:12px;border-radius:6px;background:var(--deep);overflow:hidden}#bar{display:block;height:100%;width:2%;background:var(--gold)}
+@media (pointer:coarse){#joy,#hop{display:block}#hint{bottom:calc(220px + var(--sab))}#card{bottom:calc(296px + var(--sab));max-height:min(46vh,calc(100vh - 490px))}#plan{width:112px;height:105px}#who{left:calc(14px + var(--sal));transform:none;bottom:auto;top:calc(76px + var(--sat));padding:3px 14px 3px 3px;gap:9px;background:rgba(15,52,56,.78);max-width:min(270px,calc(100vw - 28px))}#who canvas{width:40px;height:40px}#who b{font-size:15px}#who span{display:block;font-size:12px;line-height:1.25}}
+@media (max-width:640px){#top{max-width:none;right:16px;left:16px}#top h1{font-size:22px}#top p{font-size:14px}#tools{top:calc(104px + var(--sat));left:14px;right:14px;max-width:none;justify-content:flex-start;gap:6px}#tools button{padding:0 11px}#sunbox{top:calc(156px + var(--sat))}#who{top:calc(157px + var(--sat));width:max-content}.lost{--p:9px;font-size:13px;margin-top:5px;padding:2px var(--p) 3px}#mapB{display:none}}
+@media (max-aspect-ratio:115/100){#mapP{flex-direction:column;gap:12px;align-items:center}#mapL{width:100%;max-width:520px;gap:7px}#mapL h2{font-size:24px}#mapL li button{padding:8px 12px}}
+@media (max-height:520px){#plan{display:none}#top p{display:none}#mapL{gap:6px;width:296px}#mapL h2{font-size:21px}#mapL li button{padding:5px 10px;min-height:0}#mapL ol{gap:5px;margin:0}#mapL li b{font-size:16px}#mapL p{font-size:12.5px;line-height:1.3}#mapN:not(.no){display:none}#tools{max-width:60vw}#top h1{font-size:21px}.lost{--p:8px;margin-top:3px;font-size:12.5px;padding:1px var(--p) 2px}}
+@media (pointer:coarse) and (max-height:520px){#hop{bottom:calc(76px + var(--sab));width:80px;height:80px}#joy{bottom:calc(72px + var(--sab));width:108px;height:108px}#knob{inset:28px}#who{top:calc(70px + var(--sat))}#card{left:calc(140px + var(--sal));bottom:calc(68px + var(--sab));width:min(420px,calc(100vw - 260px));max-height:calc(100vh - 134px)}#hint{bottom:calc(74px + var(--sab));max-width:calc(100vw - 280px)}}
+</style>
+<canvas id="c" tabindex="0" aria-label="Трёхмерная сцена: памятник Александру II в Московском Кремле"></canvas>
+<header id="top"><h1 id="topT">Кремль до революции</h1><p id="topS">День открытия памятника, 16 августа 1898 года</p><b id="topL" class="lost" hidden></b></header>
+<div id="tools"><button id="mapB" type="button">Карта</button><button id="infoB" type="button" aria-expanded="false" aria-controls="info">Сведения</button><button id="sunB" type="button">Солнце</button><button id="marksB" type="button" aria-pressed="true">Метки</button></div>
+<div id="sunbox" hidden><div><span id="hour"></span><small id="alt"></small></div><input id="sun" type="range" min="4" max="28" step="0.05" value="17" aria-label="Время дня"><div id="hours"><button type="button" data-h="7.5">Утро</button><button type="button" data-h="13">День</button><button type="button" data-h="17">17:00</button><button type="button" data-h="18.8">Закат</button><button type="button" data-h="21.5">Ночь</button></div><button id="runB" type="button" aria-pressed="false">Пустить время</button><small>28 августа по новому стилю, солнечное время Москвы. Луна стоит там же, где стояла в тот вечер</small></div>
+<button id="plan" type="button" aria-label="Карта: где вы стоите. Нажмите, чтобы открыть большую"><canvas id="planC" aria-hidden="true"></canvas><span id="planMe"></span></button>
+<div id="who" hidden><canvas id="whoC" width="112" height="112"></canvas><div><b id="whoN"></b><span id="whoY"></span></div></div>
+<section id="card" hidden aria-live="polite"><button class="x" id="cardX" type="button" aria-label="Закрыть">×</button><h2 id="cardT"></h2><b id="cardL" class="lost" hidden></b><p id="cardB"></p><div id="cardS"></div></section>
+<div id="hint"></div><div id="joy" aria-hidden="true"><div id="knob"></div></div><button id="hop" type="button">Прыжок</button><div id="aim"><span id="aimT"></span></div><div id="esc">Esc вернёт курсор</div>
+<nav id="views" aria-label="Точки обзора"></nav>
+
+<style>
+#info{position:fixed;inset:0 0 0 auto;width:min(560px,100vw);background:var(--deep);overflow-y:auto;overscroll-behavior:contain;padding:calc(20px + var(--sat)) calc(26px + var(--sar)) calc(40px + var(--sab)) 26px;box-shadow:-20px 0 60px rgba(6,24,28,.4)}
+#info h2{font-size:32px;padding-right:52px}#info .next{margin-top:38px;padding-right:0}#info h2+.time{margin-top:18px}#info h3{font-size:22px;margin:30px 0 8px;color:var(--gold)}#info p{margin:10px 0;max-width:62ch}#info .x{top:calc(12px + var(--sat));right:calc(12px + var(--sar));position:fixed}
+.time{display:grid;grid-template-columns:112px 1fr;gap:9px 16px;margin:0}.time dt{font:700 17px/1.45 "Old Standard TT",serif}.time dd{margin:0}
+#info table{border-collapse:collapse;width:100%;font-size:15.500px}#info td,#info th{padding:7px 12px 7px 0;border-bottom:1px solid #2a5a5f;text-align:left;vertical-align:top}#info th{font-weight:400;color:var(--dim);font-size:14px}#info td+td{white-space:nowrap;font-variant-numeric:tabular-nums}
+#info ul,#info ol{margin:8px 0;padding-left:22px}#info li{margin:5px 0}#rulers{columns:2;column-gap:26px;font-size:15px}#rulers li{break-inside:avoid;margin:2px 0}
+@media (max-width:460px){#rulers{columns:1}.time{grid-template-columns:86px 1fr}#info{padding-left:18px;padding-right:18px}#info h2{font-size:28px}#info td+td{white-space:normal}}
+</style>
+<aside id="info" hidden aria-label="Сведения о памятнике">
+<button class="x" id="infoX" type="button" aria-label="Закрыть">×</button>
+<h2>Что стоит на этой прогулке</h2>
+<dl class="time"><dt>1898–1928</dt><dd><b>Памятник Александру II.</b> Статую сбросили большевики в 1918 году, остальное снесли в 1928-м.</dd><dt>с 1735</dt><dd><b>Царь-колокол.</b> На постаменте с 1836 года, стоит там и сегодня.</dd><dt>с 1586</dt><dd><b>Царь-пушка.</b> До 1960 года стояла у угла казарм, теперь у Ивана Великого.</dd><dt>1330–1933</dt><dd><b>Спас на Бору.</b> Большевики снесли храм в 1933 году и заняли его место служебным корпусом.</dd><dt>до 1929</dt><dd>Чудов и Вознесенский монастыри, Малый Николаевский дворец. Снесены большевиками.</dd><dt>1692–1928</dt><dd>Церковь Константина и Елены в нижнем саду. Снесена большевиками.</dd></dl>
+<h2 class="next">Памятник Александру II</h2>
+<p>Памятник стоял на склоне Кремлёвского холма над садом у Москвы-реки, между Архангельским собором и Спасской башней. Он простоял двадцать лет целиком и ещё десять без статуи.</p>
+<p>Памятник Александру III был другим и стоял не здесь, а у храма Христа Спасителя: его открыли в 1912 году и тоже снесли в 1918-м.</p>
+<h3>Хронология</h3>
+<dl class="time"><dt>1881</dt><dd>Московская дума предлагает поставить памятник, начинается сбор денег. На первый конкурс присылают проекты со всей России, строить не решаются ни один.</dd><dt>1883, 1887</dt><dd>Ещё два конкурса, на последний зовут академиков, среди них Антокольского и Опекушина.</dd><dt>1889</dt><dd>Александр III выбирает эскиз художника Павла Жуковского, сына поэта. Проект разрабатывает и строит архитектор Николай Султанов, статую лепит Александр Опекушин.</dd><dt>14 мая 1893</dt><dd>Закладка. При земляных работах находят фундаменты старых Приказов.</dd><dt>16 августа 1898</dt><dd>Открытие при Николае II.</dd><dt>12 апреля 1918</dt><dd>Декрет о снятии памятников царям. В том же году статую убирают.</dd><dt>1928</dt><dd>Сень и галерею разбирают.</dd><dt>1932</dt><dd>На фотографии ещё видно основание. Позже его закрыли деревья сквера.</dd></dl>
+<h3>Размеры</h3>
+<table><thead><tr><th>Что</th><th>В книге 1898 года</th><th>Метры</th></tr></thead><tbody>
+<tr><td>Весь памятник с лестницами</td><td>17½ × 16 саж.</td><td>37,3 × 34,1</td></tr><tr><td>Высота выступа над садом</td><td>7 саж.</td><td>14,9</td></tr><tr><td>Сень до вершины орла</td><td>16 саж.</td><td>34,1</td></tr><tr><td>Ширина сени</td><td>4 саж.</td><td>8,5</td></tr><tr><td>Пролёт её арок</td><td>7½ арш.</td><td>5,3</td></tr><tr><td>Галерея, длина</td><td>43 саж.</td><td>91,7</td></tr><tr><td>Галерея, высота до крыши</td><td>2 саж.</td><td>4,3</td></tr><tr><td>Галерея, ширина</td><td>5½ арш.</td><td>3,9</td></tr><tr><td>Статуя</td><td>7 арш. 2 верш.</td><td>5,07</td></tr></tbody></table>
+<h3>Из чего сделан</h3>
+<ul><li>Сень, её уступы и пьедестал: тёмно-розовый финляндский гранит с бронзой.</li><li>Шатёр: золочёная бронза с тёмно-зелёной эмалью, наверху двуглавый орёл.</li><li>Галерея и входы: белый песчаник. Крыши из бронзовой черепицы, золочёной и зелёной.</li><li>Форум: плиты тёмно-розового, светло-серого и тёмно-зелёного гранита. Лестницы из светло-серого.</li><li>Выступ: твёрдый метлахский кирпич с белокаменными тягами.</li><li>Мозаики: около 200 м², сделаны в Венеции по эскизам Жуковского.</li></ul>
+<h3>Гербы</h3>
+<p>Над арками сени стояли гербы царств и княжеств: с севера Польша и Финляндия, с востока Казань и Астрахань, с юга Грузия и Таврида, с запада Сибирь, Киев, Владимир и Новгород. Снаружи галереи были гербы земель, присоединённых при Александре II: Амурской области, Туркестана и Северного Кавказа.</p>
+<h3>33 портрета на сводах</h3>
+<ol id="rulers"></ol>
+<h3>Где источники расходятся</h3>
+<ul><li><b>Колонны.</b> Султанов пишет о 144, и на его плане их ровно 144. Во многих пересказах 152.</li><li><b>Высота статуи.</b> У Султанова 5,07 м. В описаниях монет и открыток встречается 6,4 м.</li><li><b>Надпись.</b> У автора «добровольным иждивением», в пересказах «доброхотным».</li><li><b>Деньги.</b> «Российская газета» называет сбором 1 762 000 рублей. «Наука и жизнь» пишет, что собрали около миллиона, а вся стройка обошлась дороже 1,7 миллиона.</li><li><b>1928 год.</b> Одни пишут «разобран», другие «взорван».</li></ul>
+<h3>Чему в модели верить</h3>
+<ul><li><b>По чертежам 1898 года:</b> план, высоты, число арок и колонн, профили сени, входов и лестниц. Высота сени на чертеже и в тексте сошлась до 3 см.</li><li><b>По снимкам 1898 года:</b> фасад к реке, щиты, бойницы, двери, трубы, поза и одежда статуи.</li><li><b>По описанию и цветным таблицам:</b> камень, бронза, мозаики, надписи.</li><li><b>Моё допущение:</b> мелкий рисунок листвы и портретов, раскладка плит форума, узор черепицы, складки и лицо статуи. По одному портрету на арку свода поставлено потому, что в плане ровно 33 таких отсека. Старая орфография надписей восстановлена по современной перепечатке.</li><li><b>По современным фотографиям:</b> Царь-колокол с осколком. Надписи на нём взяты из книги Пыляева 1890 года. Соборы, Иван Великий и Спасская башня повторены только в главных чертах.</li><li><b>По снимкам 1880–1900-х годов:</b> Малый Николаевский дворец, Чудов монастырь и Екатерининская церковь у Спасской башни, их снесли в 1929 году. Цвета взяты с раскрашенного снимка 1880-х, размеры подобраны на глаз. Вознесенский собор и Сенат показаны в общих чертах.</li><li><b>По фотографиям, без мелочей:</b> башни Кремля, храм Василия Блаженного и церковь Константина и Елены. Стоят на своих местах, размеры подобраны на глаз.</li><li><b>Условно:</b> остальное вокруг. Благовещенский собор и Грановитая палата показаны только объёмом. Деревья, дома за рекой и люди для масштаба придуманы.</li><li><b>Спас на Бору и двор дворца:</b> место храма с плана 1916 года, вид двора со снимка 1882 года. Высота и украшения храма условные, на снимках он ниже и проще.</li></ul>
+<h3>Источники</h3>
+<ul id="src"></ul>
+</aside>
+<section id="map" hidden role="dialog" aria-modal="true" aria-label="Карта Кремля">
+<div id="mapP"><div id="mapW"><canvas id="mapC"></canvas><span id="mapMe"></span></div>
+<div id="mapL"><h2>Карта Кремля</h2><ol></ol><p id="mapN">Нажмите на памятник или на любое место плаца, двора и сада, чтобы сразу оказаться там.</p><p><span class="sw"></span>снесено после революции</p></div><button class="x" id="mapX" type="button" aria-label="Закрыть">×</button></div></section>
+<div id="load"><h2>Кремль до&nbsp;революции</h2><i><b id="bar"></b></i><p id="loadT">Собираю мозаики, гранит и бронзу</p></div>
+<script>addEventListener('error',e=>{const t=document.getElementById('loadT');if(t)t.textContent='Не получилось запустить 3D. Обновите страницу или откройте её в другом браузере.'},true)</script>
+<script type="module" src="v/10adb1bc/app.js"></script>
+</body>
+</html>
