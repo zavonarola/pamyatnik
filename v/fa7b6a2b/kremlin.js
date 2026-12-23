@@ -19,7 +19,7 @@ function arc(B, m, w, uc, ys, r0, r1, t0, t1, n = 12, a0 = 0, a1 = PI) {   // д
   for (const [q, g] of [[r1, 1], [r0, -1]]) B.patch(m, n, 1, (s, k) => { const a = a0 + (a1 - a0) * s, c = Math.cos(a) * g, e = Math.sin(a) * g; return { p: P(a, q, t0 + (t1 - t0) * k), n: [r[0] * c, e, r[2] * c] }; });
 }
 const archPts = (w, h, n = 8) => { const r = w / 2, P = [[-r, 0], [r, 0]]; for (let i = 0; i <= n; i++) P.push([r * Math.cos(i / n * PI), h - r + r * Math.sin(i / n * PI)]); return P; };
-function fill(B, m, w, uc, y0, P, t) { B.plate(m, (u, v, q) => w.F(uc + u, y0 + v, q), P, 0, t, { flat: 1 }); }
+function fill(B, m, w, uc, y0, P, t) { B.plate(m, (u, v, q) => w.F(uc + u, y0 + v, q), P, 0, t, { flat: 1, uv: m === 'icon' ? 1 : 0 }); }
 function slit(B, w, uc, y0, ww, h, o = {}) {                          // узкое окно в обрамлении
   if (o.f !== false) { const f = o.f || .22; fill(B, o.m || W, w, uc, y0 - f, archPts(ww + f * 2, h + f * 2), .10); } fill(B, 'cDark', w, uc, y0, archPts(ww, h), o.f === false ? .03 : .14);
 }
@@ -208,4 +208,4 @@ export function senate(B, FOOT) {
   B.patch('cGreen', 48, 14, (a, t) => { const e = a * TAU, q = t * PI / 2 * .97; return { p: [x + 12.6 * Math.cos(q) * Math.cos(e), y + H + 9.3 + 9.6 * Math.sin(q), z + 12.6 * Math.cos(q) * Math.sin(e)], n: [Math.cos(q) * Math.cos(e), Math.sin(q) + .02, Math.cos(q) * Math.sin(e)] }; }); for (let i = 0; i < 24; i++) { const e = (i + .5) * TAU / 24; for (let k = 0; k < 6; k++) { const g = j => { const q = j / 6 * PI / 2 * .95; return [x + 12.66 * Math.cos(q) * Math.cos(e), y + H + 9.34 + 9.64 * Math.sin(q), z + 12.66 * Math.cos(q) * Math.sin(e)]; }; B.rod('cGreen', g(k), g(k + 1), .09, 4); } }
   B.lathe(W, x, z, [[1.5, y + H + 18.6], [1.5, y + H + 19.4], [.75, y + H + 19.7], [.62, y + H + 23.6], [.95, y + H + 24]], 14, { seg: 60 }); B.ball('cGold', x, y + H + 24.7, z, .75, 12); cross8(B, x, y + H + 25.3, z, 1.2, .5);
 }
-export { rectF, bar, cornice, arc, fill, archPts, win, front, hip, quadBox, chimney };
+export { rectF, bar, cornice, arc, fill, archPts, win, front, hip, quadBox, chimney, cross8 };
