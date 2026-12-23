@@ -196,9 +196,9 @@ function city() {
   { const mt = std({ map: gt, vertexColors: true, roughness: .95 }); for (const h of pieces(S.terrain, 2500, 120)) { const m = new T.Mesh(h, mt); m.name = 'land'; m.castShadow = true; scene.add(m); } }
   const wb = texture(canvas(256, 256, (x, w, h) => { x.fillStyle = '#808080'; x.fillRect(0, 0, w, h); blot(x, w, h, 'rgba(255,255,255,.4)', 120, 16); blot(x, w, h, 'rgba(0,0,0,.4)', 120, 16); }, 1), false); wb.repeat.set(160, 14);
   const water = new T.Mesh(new T.PlaneGeometry(1800, 118), std({ color: '#5b7380', roughness: .14, metalness: .3, bumpMap: wb, bumpScale: 1.1 })); water.rotation.x = -Math.PI / 2; const wg = new T.Group(); wg.add(water); wg.position.set(WATER.at[0], -23.8, WATER.at[1]); wg.rotation.y = WATER.a; scene.add(wg);
-  const spots = treeSpots(), tg = treeGeometry(), lt = texture(canvas(128, 128, (x, w, h) => { x.fillStyle = '#6f7f48'; x.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { x.fillStyle = ['#59693a', '#87965a', '#44542c', '#76874c'][i % 4]; x.fillRect(rnd() * w, rnd() * h, 4, 3); } }, 1)), q = new T.Object3D();
+  const spots = treeSpots(), tg = treeGeometry(), tgS = treeGeometry(6, 4), lt = texture(canvas(128, 128, (x, w, h) => { x.fillStyle = '#6f7f48'; x.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { x.fillStyle = ['#59693a', '#87965a', '#44542c', '#76874c'][i % 4]; x.fillRect(rnd() * w, rnd() * h, 4, 3); } }, 1)), q = new T.Object3D();
   const groves = [], part = L => { const q = [0, 1].map(k => { const v = L.map(p => p[k]); return [Math.min(...v), Math.max(...v)]; }), k = q[0][1] - q[0][0] > q[1][1] - q[1][0] ? 0 : 1, m = (q[k][0] + q[k][1]) / 2; if (L.length > 9 && q[k][1] - q[k][0] > 45) { part(L.filter(p => p[k] < m)); part(L.filter(p => p[k] >= m)); } else if (L.length) groves.push(L); }; spots.forEach((p, i) => { p.no = i; }); part(spots);
-  for (const [k, g] of Object.entries(tg)) { const mt = k === 'leaves' ? std({ map: lt, roughness: .9 }) : std({ color: '#5a4634', roughness: .95 }); for (const L of groves) { const im = new T.InstancedMesh(g, mt, L.length); L.forEach((p, i) => { const [x, z, s, a] = p, no = p.no; q.position.set(x, ground(x, z), z); q.rotation.y = a; q.scale.set(s, s * 1.12, s); q.updateMatrix(); im.setMatrixAt(i, q.matrix); if (k === 'leaves') im.setColorAt(i, new T.Color().setHSL(.19 + (no % 7) * .008, .12, .62 + (no % 5) * .05)); }); im.computeBoundingSphere(); im.castShadow = im.receiveShadow = true; scene.add(im); } }
+  for (const [k, g] of Object.entries(tg)) { const mt = k === 'leaves' ? std({ map: lt, roughness: .9 }) : std({ color: '#5a4634', roughness: .95 }); for (const L of groves) { const im = new T.InstancedMesh(g, mt, L.length); L.forEach((p, i) => { const [x, z, s, a] = p, no = p.no; q.position.set(x, ground(x, z), z); q.rotation.y = a; q.scale.set(s, s * 1.12, s); q.updateMatrix(); im.setMatrixAt(i, q.matrix); if (k === 'leaves') im.setColorAt(i, new T.Color().setHSL(.19 + (no % 7) * .008, .12, .62 + (no % 5) * .05)); }); im.computeBoundingSphere(); im.castShadow = true; im.userData.shade = tgS[k]; scene.add(im); } }
 }
 
 /* ------------------------------------------------- точки с пояснениями */
@@ -275,13 +275,15 @@ const jump = q => { if (mode === 'orbit') setMode('walk'); Object.assign(me, q, 
 /* ------------------------------------------------------------- кадр */
 let last = 0, idle = 0, skip = false; const PACE = 1 / 12, CLOUD0 = [0, .04];      // ход времени: пять минут за секунду, сутки меньше чем за пять минут
 /* чёткость под устройство: среднее по кадрам, которые шли подряд. В покое счёт не сбрасывается, поэтому подбор занимает секунды, а не минуты. */
-let cap = maxR, sum = 0, cnt = 0, good = 0, prev = 0, still = 0, ran = false;
+let cap = maxR, sum = 0, cnt = 0, good = 0, easy = 0, prev = 0, still = 0, ran = false;
 const fit = () => { if (full) { LIGHT.size(cv.width, cv.height, ratio / maxR); points.size?.set(cv.width, cv.height); } else R.setPixelRatio(ratio); halo.material.uniforms.px.value = (full ? cv.height * ratio / maxR : cv.height) / 2; };
 function sharp(v) { ratio = Math.max(minR, Math.min(maxR, v)); fit(); keep.set(full ? 'ratio2' : 'ratio', +ratio.toFixed(2)); dirty = true; good = 0; }
 function adapt(raw) {
   if (raw > 400) return; sum += raw; if (++cnt < 14) return; const avg = sum / cnt; sum = cnt = 0;
-  if (prev && avg > prev[0] * .93 && avg < 37) { const r = prev[1]; prev = 0; cap = maxR; adapt.floor = 45; sharp(r); return; }   // меньше точек не помогло: частоту держит сам экран (режим экономии), возвращаем как было
-  prev = 0; if (avg > (adapt.floor || 27) && ratio > minR) { prev = [avg, ratio]; cap = ratio; sharp(ratio * Math.max(.6, Math.min(.9, Math.sqrt(20 / avg)))); } else if (avg < 18.5 && ratio < Math.min(maxR, cap * .9) - .01) { if (++good > 7) sharp(Math.min(cap * .9, ratio * 1.12)); } else good = 0;
+  if (prev && avg > prev[0] * .9) { const r = prev[1]; prev = 0; cap = maxR; adapt.floor = Math.max(45, avg * 1.3); sharp(r); return; }   // меньше точек не помогло: частоту держит сам экран, режим экономии или окно закрыто другим. Возвращаем как было
+  prev = 0; if (avg < 22) adapt.floor = 0;
+  if (avg > (adapt.floor || 27) && ratio > minR) { prev = [avg, ratio]; cap = ratio; easy = 0; sharp(ratio * Math.max(.6, Math.min(.9, Math.sqrt(20 / avg)))); }
+  else if (avg < 18.5 && ratio < maxR - .01) { if (ratio < cap * .9 - .01) { if (++good > 7) sharp(Math.min(cap * .9, ratio * 1.12)); } else if (++easy > 36) { easy = 0; cap = Math.min(maxR / .9, cap * 1.3); } } else good = 0;      // долго шло легко: потолок понемногу поднимается обратно
 }
 function size() { W = innerWidth; H = innerHeight; R.setSize(W, H, false); cam.aspect = W / H; fit(); dirty = true; }
 addEventListener('resize', size);

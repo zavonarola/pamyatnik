@@ -91,15 +91,15 @@ export function rig(R, scene, cam, { full, touch, lamps }) {
   const sh = new T.Scene(), dm = new T.MeshBasicMaterial({ colorWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1.6, polygonOffsetUnits: 3 }), dA = new Map(), own = new Map(), sc = new T.OrthographicCamera(), L = new T.Vector3(0, 1, 0), bx = new T.Vector3(), by = new T.Vector3(), c0 = new T.Vector3(), mt = new T.Matrix4(), bias = new T.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1); sh.matrixWorldAutoUpdate = false;
   function cast(m, small) {                                                   // кто отбрасывает тень: двойник предмета с самым простым материалом
     if (own.has(m)) return; const a = [].concat(m.material)[0]; let q = dm; if (a?.alphaTest > .2 && a.map) { q = dA.get(a) || dm.clone(); if (!dA.has(a)) { q.map = a.map; q.alphaTest = a.alphaTest; dA.set(a, q); } }
-    m.updateWorldMatrix(true, false); let p; if (m.isInstancedMesh) { p = new T.InstancedMesh(m.geometry, q, 0); p.instanceMatrix = m.instanceMatrix; p.count = m.count; p.boundingSphere = m.boundingSphere; } else p = new T.Mesh(m.geometry, q);
-    p.matrixWorld.copy(m.matrixWorld); p.matrixAutoUpdate = p.matrixWorldAutoUpdate = false; p.layers.set(small ? 1 : 0); sh.add(p); own.set(m, p);
+    m.updateWorldMatrix(true, false); let p; if (m.isInstancedMesh) { p = new T.InstancedMesh(m.userData.shade || m.geometry, q, 0); p.instanceMatrix = m.instanceMatrix; p.count = m.count; p.boundingSphere = m.boundingSphere; } else p = new T.Mesh(m.geometry, q);
+    p.matrixWorld.copy(m.matrixWorld); p.matrixAutoUpdate = p.matrixWorldAutoUpdate = false; if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); p.layers.set(small ? 1 : m.isInstancedMesh || m.geometry.boundingSphere.radius < 5 ? 3 : 0); sh.add(p);      // мелкое и листва в дальнюю карту не попадают own.set(m, p);
   }
   function drop(m) { const p = own.get(m); if (p) { sh.remove(p); own.delete(m); } }
   const tile = (t, x, y, w, h) => { t.viewport.set(x, y, w, h); t.scissor.set(x, y, w, h); t.scissorTest = true; R.setRenderTarget(t); R.clear(false, true, false); };
   function cascade(i, at) {
     const q = cs[i], r = q.r, px = 2 * r / SZ, D = i < 2 ? 420 : 900; bx.set(0, 1, 0).cross(L); if (bx.lengthSq() < 1e-4) bx.set(1, 0, 0); bx.normalize(); by.crossVectors(L, bx);
     q.c.copy(at); const u = Math.round(at.dot(bx) / px) * px, v = Math.round(at.dot(by) / px) * px, w = at.dot(L); c0.set(0, 0, 0).addScaledVector(bx, u).addScaledVector(by, v).addScaledVector(L, w + D);
-    mt.makeBasis(bx, by, L); sc.quaternion.setFromRotationMatrix(mt); sc.position.copy(c0); Object.assign(sc, { left: -r, right: r, top: r, bottom: -r, near: .5, far: D + r * 1.6 + 60 }); sc.updateProjectionMatrix(); sc.updateMatrixWorld(true); sc.layers.set(0); if (i < 2) sc.layers.enable(1);
+    mt.makeBasis(bx, by, L); sc.quaternion.setFromRotationMatrix(mt); sc.position.copy(c0); Object.assign(sc, { left: -r, right: r, top: r, bottom: -r, near: .5, far: D + r * 1.6 + 60 }); sc.updateProjectionMatrix(); sc.updateMatrixWorld(true); sc.layers.set(0); if (i < 3) sc.layers.enable(3); if (i < 2) sc.layers.enable(1);
     tile(atlas, (i & 1) * SZ, (i >> 1) * SZ, SZ, SZ); R.render(sh, sc); mt.copy(bias).multiply(sc.projectionMatrix).multiply(sc.matrixWorldInverse).toArray(U.csM.value, i * 16);
     U.csB.value.set([px * (i ? .9 : 1.1), px, [1.7, 1.5, 1.3, 1.1][i] * (touch ? 1.2 : 1) / SZ, (i < 2 ? .012 : .10) / sc.far], i * 4); q.due = false;
   }
@@ -115,7 +115,7 @@ export function rig(R, scene, cam, { full, touch, lamps }) {
   lampGrid(lamps); lamps.forEach((l, k) => U.lpP.value.set([l.x, l.y, l.z, l.R], k * 4));
   const blank = t => { R.setRenderTarget(t); R.clear(true, true, false); R.setRenderTarget(null); }; blank(atlas); if (full) { lampT = deep(4096, 2048, T.UnsignedIntType); U.lpT.value = lampT.depthTexture; blank(lampT); }      // пустая карта: пока теней нет, всё освещено
   function lampShadow(n) {                                                   // одна сторона одного фонаря за раз, чтобы кадр не дёргался
-    const k = Math.floor(n / 6), i = n % 6, [f, u] = FACE[i], l = lamps[k]; pc.fov = 2 * Math.atan(1 / (2 * .4921875)) * 57.29578; pc.aspect = 1; pc.near = .43; pc.far = l.R + 2; pc.updateProjectionMatrix(); pc.layers.enable(1); pc.position.set(l.x, l.y, l.z);
+    const k = Math.floor(n / 6), i = n % 6, [f, u] = FACE[i], l = lamps[k]; pc.fov = 2 * Math.atan(1 / (2 * .4921875)) * 57.29578; pc.aspect = 1; pc.near = .43; pc.far = l.R + 2; pc.updateProjectionMatrix(); pc.layers.enable(1); pc.layers.enable(3); pc.position.set(l.x, l.y, l.z);
     pc.up.set(...u); pc.lookAt(v3.set(l.x + f[0], l.y + f[1], l.z + f[2])); pc.updateMatrixWorld(true); tile(lampT, ((k % 5) * 3 + i % 3) * 256, (Math.floor(k / 5) * 2 + Math.floor(i / 3)) * 256, 256, 256); R.render(sh, pc);
   }
   const relight = () => { for (const q of cs) q.due = true; if (full) lampDue = lamps.flatMap((_, k) => [0, 1, 2, 3, 4, 5].map(i => k * 6 + i)); fresh(); };
