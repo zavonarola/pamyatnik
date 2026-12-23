@@ -208,3 +208,4 @@ export function senate(B, FOOT) {
   B.patch('cGreen', 48, 14, (a, t) => { const e = a * TAU, q = t * PI / 2 * .97; return { p: [x + 12.6 * Math.cos(q) * Math.cos(e), y + H + 9.3 + 9.6 * Math.sin(q), z + 12.6 * Math.cos(q) * Math.sin(e)], n: [Math.cos(q) * Math.cos(e), Math.sin(q) + .02, Math.cos(q) * Math.sin(e)] }; }); for (let i = 0; i < 24; i++) { const e = (i + .5) * TAU / 24; for (let k = 0; k < 6; k++) { const g = j => { const q = j / 6 * PI / 2 * .95; return [x + 12.66 * Math.cos(q) * Math.cos(e), y + H + 9.34 + 9.64 * Math.sin(q), z + 12.66 * Math.cos(q) * Math.sin(e)]; }; B.rod('cGreen', g(k), g(k + 1), .09, 4); } }
   B.lathe(W, x, z, [[1.5, y + H + 18.6], [1.5, y + H + 19.4], [.75, y + H + 19.7], [.62, y + H + 23.6], [.95, y + H + 24]], 14, { seg: 60 }); B.ball('cGold', x, y + H + 24.7, z, .75, 12); cross8(B, x, y + H + 25.3, z, 1.2, .5);
 }
+export { rectF, bar, cornice, arc, fill, archPts, win, front, hip, quadBox, chimney };

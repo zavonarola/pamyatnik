@@ -21,7 +21,7 @@ function outline(step) {                                            // край 
   for (let i = 1; i < o.length; i++) if (o[i][0] < o[i - 1][0] + .0004) o[i][0] = o[i - 1][0] + .0004; o[o.length - 1][1] = 0;
   const q = [o[0]]; for (let i = 1; i < o.length; i++) { const [a, s] = o[i - 1], [b, t] = o[i]; if ((s - S1) * (t - S1) < 0) { const k = (S1 - s) / (t - s); q.push([mix(a, b, k), S1]); } q.push(o[i]); } return q;
 }
-const lean = p => { const g = p / D; return (g < 6 ? -1.2 * sm(-22, -12, g) * (1 - sm(-10, 6, g)) : 6.5 * sm(8, 34, g) * (1 - sm(54, 84, g))) * D; };   // излом косой: внутри проём уже
+const lean = p => { const g = (p / D + 540) % 360 - 180; return (g < 6 ? -1.2 * sm(-22, -12, g) * (1 - sm(-10, 6, g)) : 6.5 * sm(8, 34, g) * (1 - sm(54, 84, g))) * D; };   // излом косой: внутри проём уже
 
 /* --- развёртка в пространство */
 let HU = null, HL = null;
@@ -87,7 +87,7 @@ function base(B) {
   const hw = AP * Math.tan(Math.PI / 8), oct = r => Array.from({ length: 8 }, (_, k) => { const a = th((k * 45 + 22.5) * D), q = r / Math.cos(Math.PI / 8); return [BX + q * Math.cos(a), BZ + q * Math.sin(a)]; });
   for (let k = 0; k < 8; k++) { const F = side(k), a = th(k * 45 * D), n = [Math.cos(a), 0, Math.sin(a)], v = k % 4, u0 = (v % 2) / 2, v0 = v > 1 ? 0 : .5; B.quad('bStone', F(-hw, 0, 0), F(hw, 0, 0), F(hw, PH, 0), F(-hw, PH, 0), n, { seg: 9, uv: [[u0, v0], [u0 + .5, v0], [u0 + .5, v0 + .5], [u0, v0 + .5]] }); }
   const ring = (m, r0, r1, y0, y1, k) => { const a = oct(r0), b = oct(r1); a.forEach((p, i) => { const j = (i + 1) % 8; B.quad(m, [p[0], y0, p[1]], [a[j][0], y0, a[j][1]], [b[j][0], y1, b[j][1]], [b[i][0], y1, b[i][1]], [0, 1, 0], { seg: 9, uv: [p, a[j], b[j], b[i]].map(q => [q[0] / k, q[1] / k]) }); }); };
-  ring('bSlab', AP, 2.72, G0 + PH, G0 + PH, 2.4);
+  ring('bSlab', AP, 2.72, G0 + PH, G0 + PH, 2.4); ring('bSlab', 2.8, 1.9, G0 + PH - .008, G0 + PH - .008, 2.4);   // второе кольцо закрывает просветы между восьмигранником и круглым полом
   { // люк в полу: из двери постамента наверх, внутрь колокола
     const F = (u, v, h) => { const a = th(-90 * D), c = Math.cos(a), q = Math.sin(a); return [BX + c * v + q * u, G0 + PH + h, BZ + q * v - c * u]; }, up = [0, 1, 0], pl = (m, u0, u1, v0, v1, h) => B.quad(m, F(u0, v0, h), F(u1, v0, h), F(u1, v1, h), F(u0, v1, h), up, { seg: 9, uv: [[u0, v0], [u1, v0], [u1, v1], [u0, v1]] }), rim = (u0, u1, v0, v1, h) => { pl('bIron', u0, u1, v0, v1, h); const q = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]; q.forEach((p, i) => { const r = q[(i + 1) % 4], e = [r[1] - p[1], p[0] - r[0]], o = F(0, 0, 0), w = F(e[0], e[1], 0); B.quad('bIron', F(...p, 0), F(...r, 0), F(...r, h), F(...p, h), [w[0] - o[0], 0, w[2] - o[2]], { seg: 9 }); }); };
     for (let i = 0; i < 6; i++) pl('bWood', -.66 + i * .22 + .006, -.44 + i * .22 - .006, .9, 2.1, .018); pl('bDark', -.67, .67, .89, 2.11, .006); rim(-.74, -.66, .82, 2.18, .03); rim(.66, .74, .82, 2.18, .03); rim(-.66, .66, .82, .90, .03); rim(-.66, .66, 2.10, 2.18, .03); for (const v of [1.15, 1.85]) rim(-.60, .60, v - .035, v + .035, .026); } ring('bPave', 6.6, AP - .02, G0 + .02, G0 + .02, 3.2); ring('bPave', 6.63, 6.6, G0 - .1, G0 + .02, 3.2);

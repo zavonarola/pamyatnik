@@ -16,9 +16,11 @@ function lay(q, X0, Z0, NX, NZ) {                  // разложить тре�
 }
 const tris = (list, top) => { const q = []; for (const g of list) { const p = g.attributes.position.array, x = g.index.array; for (let i = 0; i < x.length; i += 3) { const a = x[i] * 3, b = x[i + 1] * 3, c = x[i + 2] * 3; if (Math.min(p[a + 1], p[b + 1], p[c + 1]) < top) q.push(p[a], p[a + 1], p[a + 2], p[b], p[b + 1], p[b + 2], p[c], p[c + 1], p[c + 2]); } } return q; };
 export function solid(geos) { FLD[0] = lay(tris(Object.entries(geos).filter(e => SOLID.test(e[0])).map(e => e[1]), 5.6), -25, -26, 100, 92); }
-export function solidBell(list, x, z) { FLD[1] = lay(tris(list, P + 4), x - 8, z - 8, 32, 32); }
+export function solidAt(k, list, x, z, r) { FLD[k] = lay(tris(list, P + 4.5), x - r, z - r, r * 4, r * 4); }   // k: 1 Царь-колокол, 2 Спас на Бору
+export const solidBell = (list, x, z) => solidAt(1, list, x, z, 8);
 function near(x, z, r, f) {                        // треугольники, чьи клетки задевает круг
   for (const F of FLD) {
+    if (!F) continue;
     const a = Math.floor((x - r - F.X0) / C), b = Math.floor((x + r - F.X0) / C), c = Math.floor((z - r - F.Z0) / C), d = Math.floor((z + r - F.Z0) / C); if (b < 0 || d < 0 || a >= F.NX || c >= F.NZ) continue; V = F.V; const m0 = ++F.stamp;
     for (let j = Math.max(0, c); j <= Math.min(F.NZ - 1, d); j++) for (let i = Math.max(0, a); i <= Math.min(F.NX - 1, b); i++) { const k = j * F.NX + i; for (let m = F.S[k]; m < F.S[k + 1]; m++) { const t = F.I[m]; if (F.mark[t] !== m0) { F.mark[t] = m0; f(t * 9); } } }
   }

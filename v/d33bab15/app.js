@@ -3,7 +3,8 @@ import * as T from './three.module.min.js';
 import { monument, L } from './geometry.js';
 import { materials, canvas, texture, speckle, blot, rnd, std, leaf } from './textures.js';
 import { surroundings, treeSpots, treeGeometry, ground, WATER } from './city.js';
-import { solid, solidBell, move, stand } from './walk.js';
+import { solid, solidAt, move, stand } from './walk.js';
+import { pal, inYard } from './bkd.js';
 import { RULERS } from './data.js';
 import { SRC, POINTS } from './facts.js';
 import { STATUE } from './statue-data.js';
@@ -52,10 +53,13 @@ const lamps = [[-12.925, 3.5, -12.775], [12.925, 3.5, -12.775], [-12.95, 5.3, 12
 let glass = null;
 const LAT = 55.75 * Math.PI / 180, DEC = 9.6 * Math.PI / 180, SOUTH = [.59, -.807], WEST = [.807, .59];   // 28 августа 1898 года, стороны света с генплана
 const mixC = (a, b, t) => new T.Color(a).lerp(new T.Color(b), t);
+/* вторая карта теней переезжает туда, где человек: к Царь-колоколу или во двор к Спасу на Бору */
+const YC = pal(53, 66), SPOT = { bell: [70, 0, 122.8, 21], yard: [YC[0], 9, YC[1], 41] }, sunDir = new T.Vector3(0, 1, 0); let spot = 'bell';
+function shadeAt(k) { if (k === spot) return; spot = k; const [x, y, z, h] = SPOT[k], c = sunB.shadow.camera; tgB.position.set(x, y, z); tgB.updateMatrixWorld(); sunB.position.copy(sunDir).multiplyScalar(120).add(tgB.position); Object.assign(c, { left: -h, right: h, top: h, bottom: -h }); c.updateProjectionMatrix(); sunB.shadow.normalBias = k === 'bell' ? .03 : .05; R.shadowMap.needsUpdate = dirty = true; }
 function setSun(h) {
   const H = (h - 12) * Math.PI / 12, sa = Math.sin(LAT) * Math.sin(DEC) + Math.cos(LAT) * Math.cos(DEC) * Math.cos(H), al = Math.asin(sa), A = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(LAT) - Math.tan(DEC) * Math.cos(LAT)), c = Math.cos(al), k = [SOUTH[0] * Math.cos(A) + WEST[0] * Math.sin(A), SOUTH[1] * Math.cos(A) + WEST[1] * Math.sin(A)];
   const d = new T.Vector3(c * k[0], sa, c * k[1]), deg = al * 57.3, day = T.MathUtils.smoothstep(deg, -5, 9), high = T.MathUtils.smoothstep(deg, 4, 32), night = 1 - T.MathUtils.smoothstep(deg, -7, 3);
-  skyU.sun.value.copy(d); skyU.top.value.copy(mixC('#16213f', mixC('#5d83ab', '#3a70b0', high), day)); skyU.hor.value.copy(mixC('#4a5068', mixC('#efc79a', '#c6d8e4', high), day)); skyU.low.value.copy(mixC('#262833', '#8f8a7c', day)); skyU.glow.value.copy(mixC('#5a2c1c', '#ffd9a0', day)).multiplyScalar(.25 + .75 * day); skyU.cl.value = .35 + .6 * day;
+  sunDir.copy(d); skyU.sun.value.copy(d); skyU.top.value.copy(mixC('#16213f', mixC('#5d83ab', '#3a70b0', high), day)); skyU.hor.value.copy(mixC('#4a5068', mixC('#efc79a', '#c6d8e4', high), day)); skyU.low.value.copy(mixC('#262833', '#8f8a7c', day)); skyU.glow.value.copy(mixC('#5a2c1c', '#ffd9a0', day)).multiplyScalar(.25 + .75 * day); skyU.cl.value = .35 + .6 * day;
   sunL.position.copy(d).multiplyScalar(130).add(tgt.position); sunL.color.copy(mixC('#ff9a55', mixC('#ffcf94', '#fff1dc', high), day)); sunL.intensity = deg < -.5 ? 0 : (3.1 + 1.7 * high) * T.MathUtils.smoothstep(deg, -.5, 8) + .15; sunL.castShadow = deg > .5; sunB.position.copy(d).multiplyScalar(120).add(tgB.position); sunB.castShadow = deg > .5;
   hemi.intensity = .34 + .26 * day; scene.fog.color.copy(skyU.hor.value).lerp(skyU.top.value, .18); scene.environmentIntensity = .75 + .42 * day;
   const old = envT; envT = pm.fromScene(envScene, .015, .1, 100); scene.environment = envT.texture; if (old) old.dispose();
@@ -79,7 +83,7 @@ let bellP = null; const wantBell = () => bellP ||= tsarBell().catch(e => console
 async function tsarBell() {                                          // подробный Царь-колокол: на компьютере сразу после памятника, на телефоне когда к нему идут
   const { bell } = await import('./bell.js'), b = await bell({ touch, aniso: Math.min(touch ? 4 : 8, R.capabilities.getMaxAnisotropy()) }); for (const t of b.maps || []) { R.initTexture(t); await b.rest(); }   // карты уходят в видеопамять по одной, без рывка
   b.full(true); scene.add(b.root); await R.compileAsync?.(scene, cam); b.lod(cam.position);
-  for (const m of scene.children.filter(m => /^old/.test(m.name))) { scene.remove(m); m.geometry.dispose(); } solidBell(b.solids, b.center.x, b.center.z); BELLO = b; R.shadowMap.needsUpdate = dirty = true; window.bellReady = 1;
+  for (const m of scene.children.filter(m => /^old/.test(m.name))) { scene.remove(m); m.geometry.dispose(); } solidAt(1, b.solids, b.center.x, b.center.z, 8); BELLO = b; R.shadowMap.needsUpdate = dirty = true; window.bellReady = 1;
 }
 /* Большие сетки делятся на куски: что за спиной, не рисуется, ближнее рисуется раньше дальнего. Вершины общие, у куска свой список треугольников. */
 function pieces(g, most = 1500, wide = 48) {
@@ -92,10 +96,19 @@ function pieces(g, most = 1500, wide = 48) {
     for (const [name, at] of Object.entries(g.attributes)) h.setAttribute(name, at); h.setIndex(new T.BufferAttribute(k, 1)); h.boundingBox = B; h.boundingSphere = B.getBoundingSphere(new T.Sphere()); out.push(h);
   }; cut(Array.from({ length: n }, (_, i) => i)); return out;
 }
+/* Спас на Бору и двор дворца: на компьютере грузятся после колокола, на телефоне когда туда нажали */
+let SPASO = null, spasP = null; const wantSpas = () => spasP ||= spasYard().catch(e => console.warn('Спас на Бору остался простым:', e));
+async function spasYard() {
+  const { spas } = await import('./spas.js'), s = await spas({ touch, aniso: Math.min(touch ? 4 : 8, R.capabilities.getMaxAnisotropy()) }); for (const t of s.maps) { R.initTexture(t); await s.rest(); }
+  scene.add(s.root); await R.compileAsync?.(scene, cam); for (const m of scene.children.filter(m => /^(spas0|court0)/.test(m.name))) { scene.remove(m); m.geometry.dispose(); } solidAt(2, s.solids, s.center.x, s.center.z, 18); SPASO = s; R.shadowMap.needsUpdate = dirty = true; window.spasReady = 1;
+  // из двора не видно ничего, что ниже дворцовых стен: такое там не рисуется
+  const c = new T.Vector3(); s.behind = scene.children.filter(m => { if (m === s.root || m === sky || m.isLight || m.isSprite) return false; if (m === BELLO?.root) return true; if (!m.isMesh) return false; const g = m.isInstancedMesh ? m : m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const b = g.boundingSphere; c.copy(b.center).applyMatrix4(m.matrixWorld); const d = Math.hypot(c.x - YC[0], c.z - YC[1]) - b.radius - 36; return d > 0 && (c.y + b.radius + .8 - 1.65) / d < .30; });
+}
+const late = { 'Царь-колокол': [() => BELLO, wantBell, 'Подгружаю подробный колокол'], 'Спас на Бору': [() => SPASO, wantSpas, 'Подгружаю Спас на Бору'] };
 function city() {
-  const S = surroundings(), C = { cWhite: 0, cGold: 0, cSilver: 0, cGreen: '#5d7363', cGrey: '#8d9294', cWall: 0, cDark: '#23211f', cStone: '#a89f92', cQuay: '#b0a791', oldStone: '#a89f92', trunkB: '#4a3a2c', icon: '#7a5a34', cRed: '#93503f', cBlue: '#4a6684', cOchre: '#c29a4e', hR: '#8a5a47', pDark: '#24242a', pTrous: '#3b3a3d', pSkin: '#c99a7c', pHair: '#3b281c', pLight: '#ddd3c0', pBlue: '#41546e', pRose: '#8f5c62', pBrown: '#5c4635', pGreen: '#3d4a3a', pStraw: '#cdb98d' };
+  const S = surroundings(), C = { cWhite: 0, cGold: 0, cSilver: 0, cGreen: '#5d7363', cGrey: '#8d9294', cWall: 0, cDark: '#23211f', cStone: '#a89f92', cQuay: '#b0a791', terR: '#b4573d', spas0w: '#ece5d3', spas0r: '#42695f', oldStone: '#a89f92', trunkB: '#4a3a2c', icon: '#7a5a34', cRed: '#93503f', cBlue: '#4a6684', cOchre: '#c29a4e', hR: '#8a5a47', pDark: '#24242a', pTrous: '#3b3a3d', pSkin: '#c99a7c', pHair: '#3b281c', pLight: '#ddd3c0', pBlue: '#41546e', pRose: '#8f5c62', pBrown: '#5c4635', pGreen: '#3d4a3a', pStraw: '#cdb98d' };
   const win = (w, h, base, a, b, frame) => { const t = texture(canvas(128, 168, (x, W, H) => { speckle(x, W, H, base, [frame], 260, 1, 2); x.fillStyle = frame; x.fillRect(W * .28, H * .2, W * .44, H * .56); x.fillStyle = '#39434b'; x.fillRect(W * .33, H * .25, W * .34, H * .48); x.fillStyle = frame; x.fillRect(W * .485, H * .25, W * .03, H * .48); x.fillRect(W * .33, H * .42, W * .34, H * .025); x.fillRect(W * .22, H * .78, W * .56, H * .03); }, 1)); t.repeat.set(1 / w, 1 / h); t.offset.set(0, .16); return std({ map: t, roughness: .85 }); };
-  const D = { cPalace: win(3.3, 4.9, '#e0d3b2', 0, 0, '#f4efe2'), hA: win(3.2, 3.6, '#d8c9a4', 0, 0, '#eee6d2'), hB: win(3, 3.5, '#c9b7a6', 0, 0, '#e8dfd2'), hC: win(3.1, 3.6, '#b9a58c', 0, 0, '#e2d8c6'), hD: win(3, 3.4, '#cdb99a', 0, 0, '#efe7d6'),
+  const D = { cPalace: win(3.3, 4.9, '#e0d3b2', 0, 0, '#f4efe2'), court0: win(3.9, 6.8, '#e6cf9c', 0, 0, '#f4efe2'), terG: std({ color: '#b98f45', metalness: .55, roughness: .45 }), spas0g: std({ color: '#d9a63f', metalness: .9, roughness: .3 }), hA: win(3.2, 3.6, '#d8c9a4', 0, 0, '#eee6d2'), hB: win(3, 3.5, '#c9b7a6', 0, 0, '#e8dfd2'), hC: win(3.1, 3.6, '#b9a58c', 0, 0, '#e2d8c6'), hD: win(3, 3.4, '#cdb99a', 0, 0, '#efe7d6'),
     cWall: std({ roughness: .9, map: (() => { const t = texture(canvas(256, 256, (x, w, h) => { x.fillStyle = '#a57b68'; x.fillRect(0, 0, w, h); for (let j = 0; j < 32; j++) for (let i = 0; i < 9; i++) { const v = rnd() * 26 - 13; x.fillStyle = `rgb(${166 + v | 0},${124 + v | 0},${104 + v | 0})`; x.fillRect((i - (j % 2) / 2) * w / 8 + 1, j * 8 + 1, w / 8 - 2, 6); } blot(x, w, h, 'rgba(236,226,206,.28)', 26, 46); blot(x, w, h, 'rgba(60,34,26,.16)', 16, 40); }, 1)); t.repeat.set(1 / 3.2, 1 / 3.2); return t; })() }),
     cWhite: std({ roughness: .88, map: (() => { const t = texture(canvas(512, 512, (x, w, h) => { x.fillStyle = '#e6e2d7'; x.fillRect(0, 0, w, h); for (let j = 0; j < 12; j++) for (let i = 0; i < 6; i++) { const v = rnd() * 9 - 4.5; x.fillStyle = `rgb(${229 + v | 0},${225 + v | 0},${214 + v | 0})`; x.fillRect((i - (j % 2) / 2) * w / 5.5, j * h / 12, w / 5.5 - 1.2, h / 12 - 1.2); } blot(x, w, h, 'rgba(120,112,96,.035)', 26, 150); blot(x, w, h, 'rgba(255,255,250,.08)', 22, 130); for (let i = 0; i < 7000; i++) { x.fillStyle = i % 2 ? 'rgba(90,82,70,.05)' : 'rgba(255,255,255,.08)'; x.fillRect(rnd() * w, rnd() * h, 3, 2); } }, 1)); t.repeat.set(1 / 5.5, 1 / 5.5); return t; })() }),
     domeB: std({ color: '#2f4f96', metalness: .35, roughness: .42 }), domeW: std({ color: '#d9dcd8', metalness: .25, roughness: .5 }),
@@ -131,9 +144,10 @@ $('cardX').onclick = () => { $('card').hidden = true; };
 /* --------------------------------------------------------- прогулка */
 const me = { x: -10.5, z: 47, y: L.plaza, eye: L.plaza + 1.65, yaw: 0, pitch: 0, vy: 0, dy: 0, air: false }, orb = { t: new T.Vector3(0, 5, 0), r: 78, a: .5, p: .32 }; let mode = 'walk', W = 1, H = 1, fly = null;
 const look = (fx, fy, fz, tx, ty, tz) => ({ yaw: Math.atan2(-(tx - fx), -(tz - fz)), pitch: Math.atan2(ty - fy, Math.hypot(tx - fx, tz - fz)) });
-const VIEWS = [['С плаца', [-10.5, L.plaza, 47], [0, 11.6, 0]], ['У статуи', [-2.4, 0, 12.4], [.1, 8.2, 0]], ['Под куполом', [.2, 1.67, 3.3], [0, 14.6, -.4]], ['Галерея', [-12.93, 0, 9.4], [-12.93, 2.9, -4]], ['Лестница', [16.5, L.plaza, 11], [16.3, -7.5, -10]], ['Фасад к реке', [-13, L.garden, -47], [0, -2.6, -10]], ['Вид на реку', [2, 0, -12.8], [-10, -6, -120]], ['Царь-колокол', [72.6, L.plaza, 110.6], [70, 3.3, 122.8]], ['С высоты', null]];
+const at = (u, v, y) => { const p = pal(u, v); return [p[0], y, p[1]]; };
+const VIEWS = [['С плаца', [-10.5, L.plaza, 47], [0, 11.6, 0]], ['У статуи', [-2.4, 0, 12.4], [.1, 8.2, 0]], ['Под куполом', [.2, 1.67, 3.3], [0, 14.6, -.4]], ['Галерея', [-12.93, 0, 9.4], [-12.93, 2.9, -4]], ['Лестница', [16.5, L.plaza, 11], [16.3, -7.5, -10]], ['Фасад к реке', [-13, L.garden, -47], [0, -2.6, -10]], ['Вид на реку', [2, 0, -12.8], [-10, -6, -120]], ['Царь-колокол', [72.6, L.plaza, 110.6], [70, 3.3, 122.8]], ['Спас на Бору', at(41.5, 91.5, L.plaza), at(53.5, 60, 7.4)], ['С высоты', null]];
 function go(i) {
-  const v = VIEWS[i]; if (i) $('hint').classList.add('off'); if (v[0] === 'Царь-колокол' && !BELLO) { $('hint').textContent = 'Подгружаю подробный колокол'; $('hint').classList.remove('off'); wantBell().then(() => $('hint').classList.add('off')); } document.querySelectorAll('#views button').forEach((b, k) => b.setAttribute('aria-pressed', k === i)); $('card').hidden = true;
+  const v = VIEWS[i]; if (i) $('hint').classList.add('off'); { const q = late[v[0]]; if (q && !q[0]()) { $('hint').textContent = q[2]; $('hint').classList.remove('off'); q[1]().then(() => $('hint').classList.add('off')); } } document.querySelectorAll('#views button').forEach((b, k) => b.setAttribute('aria-pressed', k === i)); $('card').hidden = true;
   if (!v[1]) { setMode('orbit'); return; } setMode('walk'); const [x, y, z] = v[1], q = look(x, y + 1.65, z, ...v[2]); fly = { t: 0, a: { p: cam.position.clone(), yaw: curYaw(), pitch: curPitch() }, b: { p: new T.Vector3(x, y + 1.65, z), ...q } }; let d = fly.b.yaw - fly.a.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); fly.b.yaw = fly.a.yaw + d; Object.assign(me, { x, y, z, eye: y + 1.65, yaw: fly.b.yaw, pitch: q.pitch, vy: 0, air: false }); if (calm) fly = null; dirty = true;
 }
 const eul = new T.Euler(0, 0, 0, 'YXZ'), curYaw = () => eul.setFromQuaternion(cam.quaternion).y, curPitch = () => eul.setFromQuaternion(cam.quaternion).x;
@@ -212,7 +226,7 @@ function place() {
   cam.updateMatrixWorld(); sky.position.copy(cam.position); const k = 2 * Math.tan(cam.fov * Math.PI / 360) * (touch ? 40 : 34) / H; for (const s of marks) { s.visible = showMarks && s.position.distanceTo(cam.position) < (mode === 'orbit' ? 400 : 62) && s.position.distanceTo(cam.position) > 1.4; s.scale.set(k, k, 1); }
   if (mode === 'walk') who(); dot.setAttribute('transform', `translate(${Math.max(4, Math.min(156, px(cam.position.x)))} ${Math.max(4, Math.min(146, pz(cam.position.z)))}) rotate(${-curYaw() * 57.3})`);
 }
-const draw = () => { if (BELLO?.lod(cam.position)) R.shadowMap.needsUpdate = true; R.render(scene, cam); };
+const draw = () => { if (BELLO?.lod(cam.position)) R.shadowMap.needsUpdate = true; const yard = inYard(cam.position.x, cam.position.z, 4) && cam.position.y < 26; if (SPASO) { SPASO.root.visible = yard || mode === 'orbit' || cam.position.y > 30; if (yard !== SPASO.yard) { SPASO.yard = yard; for (const m of SPASO.behind) m.visible = !yard; } shadeAt(yard ? 'yard' : 'bell'); } R.render(scene, cam); };
 
 /* -------------------------------------------------------- интерфейс */
 $('views').innerHTML = VIEWS.map((v, i) => `<button type="button" id="v${i}" aria-pressed="${!i}">${v[0]}</button>`).join(''); document.querySelectorAll('#views button').forEach((b, i) => { b.onclick = () => { go(i); b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); b.blur(); }; });
@@ -225,5 +239,5 @@ $('hint').textContent = touch ? 'Ходить: круг слева. Осмотр
 size();
 build().then(() => { const v = VIEWS[0], q = look(v[1][0], v[1][1] + 1.65, v[1][2], ...v[2]); Object.assign(me, q); place(); R.compile(scene, cam); const hid = []; scene.traverse(m => { if (m.isMesh && m.frustumCulled) { m.frustumCulled = false; hid.push(m); } }); draw(); for (const m of hid) m.frustumCulled = true; { const gl = R.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); } draw();   // всё уходит в видеопамять, пока висит заставка, чтобы первый поворот головы не дёргался
   $('load').classList.add('gone'); setTimeout(() => $('load')?.remove(), 700); setTimeout(() => $('hint').classList.add('off'), 14000); requestAnimationFrame(frame);
-  window.view = (p, t, f) => { mode = 'test'; cam.fov = f || 60; cam.updateProjectionMatrix(); cam.position.set(...p); cam.lookAt(...t); cam.updateMatrixWorld(); sky.position.copy(cam.position); draw(); return R.info.render; }; window.dbg = { me, move, stand, go, setSun, scene, R, cam, marks, setMode, orb, keys, joy, seen, get ratio() { return ratio; }, adapt, who, wantBell }; window.ready = 1; if (!touch) wantBell();
+  window.view = (p, t, f) => { mode = 'test'; cam.fov = f || 60; cam.updateProjectionMatrix(); cam.position.set(...p); cam.lookAt(...t); cam.updateMatrixWorld(); sky.position.copy(cam.position); draw(); if (R.shadowMap.needsUpdate) draw(); dirty = false; return R.info.render; }; window.dbg = { me, move, stand, go, setSun, scene, R, cam, marks, setMode, orb, keys, joy, seen, get ratio() { return ratio; }, adapt, who, wantBell, wantSpas, pal }; window.ready = 1; if (!touch) wantBell().then(wantSpas);
 }).catch(e => { console.error(e); $('loadT').textContent = 'Не получилось запустить 3D: ' + (e.message || e); });

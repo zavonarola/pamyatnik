@@ -268,8 +268,8 @@ export function domeRows(a = 2.65, h = 2.3) {
 
 function interior(B, yS, a) {                // паруса с орлами и купол с летописью
   const R = a * Math.SQRT2;
-  for (let q = 0; q < 4; q++) B.patch('pendentive', 14, 10, (s, t) => {
-    const f = (s - .5) * Math.PI / 2, m = a / Math.cos(Math.PI / 4 - Math.abs(f)), g = q * Math.PI / 2 + Math.PI / 4 + f, r = m + (a - m) * t;
+  for (let q = 0; q < 4; q++) B.patch('pendentive', 32, 10, (s, t) => {
+    const k = s * 2 - 1, f = Math.sign(k) * (Math.PI / 4 - Math.atan(Math.cos(Math.abs(k) * Math.PI / 2))), m = a / Math.cos(Math.PI / 4 - Math.abs(f)), g = q * Math.PI / 2 + Math.PI / 4 + f, r = m + (a - m) * t;
     const x = r * Math.cos(g), z = r * Math.sin(g), y = Math.sqrt(Math.max(0, R * R - r * r));
     return { p: [x, yS + y, z], n: norm([-x, -y, -z]), uv: [.5 + (r * Math.sin(f)) / (a * 1.42), y / a] };
   });

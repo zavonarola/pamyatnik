@@ -2,6 +2,7 @@
 import * as T from './three.module.min.js';
 import { Builder, L } from './geometry.js';
 import { np, cathedral, ivan, spasskaya, dome, palace, chudov, convent, senate } from './kremlin.js';
+import { bkd } from './bkd.js';
 
 const TAU = Math.PI * 2, G0 = L.plaza;
 let sd = 5; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
@@ -120,11 +121,11 @@ export function surroundings() {
   cathedral(B, FOOT, 142.5, 94, .63, { u: 29, v: 22.5, h: 17.2, tiers: 2, bays: [5.4, 5.6, 7.0, 5.4, 5.0], ends: [7.0, 8.0, 7.0], rise: 2.4, roof: 'cGreen', small: 'cSilver', apses: [[-7.3, 3.5, 11.6], [0, 4.2, 12.4], [7.3, 3.5, 11.6]], domes: [[-1.5, 0, 4.9, 8.6, 1], [-8.4, -6.4, 2.9, 6.6], [-8.4, 6.4, 2.9, 6.6], [6.6, -6.4, 2.9, 6.6], [6.6, 6.4, 2.9, 6.6]] });                                          // Архангельский
   cathedral(B, FOOT, 137.5, 186, .63, { u: 34, v: 25, h: 19.5, tiers: 1, helmet: 1, bays: [8.5, 8.5, 8.5, 8.5], ends: [8.3, 8.4, 8.3], rise: 2.2, roof: 'cGrey', small: 'cGold', apses: [[-9.6, 2.4, 14.5], [-4.9, 2.4, 14.5], [0, 2.8, 15.5], [4.9, 2.4, 14.5], [9.6, 2.4, 14.5]], domes: [[-2, 0, 4.6, 9.4, 1], [-9.5, -7.4, 3.6, 7.6], [-9.5, 7.4, 3.6, 7.6], [6.0, -7.4, 3.6, 7.6], [6.0, 7.4, 3.6, 7.6]] });   // Успенский
   // Благовещенский собор и Грановитая палата только объёмом
-  block(B, W, rect(188, 126, 25, 24, .63), G0, G0 + 8.4, 'cGreen', 1.6); block(B, W, rect(188.5, 126, 15, 15, .63), G0 + 8, G0 + 14, 'cGold', 1.4); for (const [u, v, r, h] of [[0, 0, 2.5, 6], [-5, -5, 1.6, 3.8], [5, -5, 1.6, 3.8], [5, 5, 1.6, 3.8], [-5, 5, 1.6, 3.8], [-10, -9.6, 1.5, 4.2], [10, -9.6, 1.5, 4.2], [10, 9.6, 1.5, 4.2], [-10, 9.6, 1.5, 4.2]]) { const c = Math.cos(.63), s = Math.sin(.63), X = 188.5 + u * c - v * s, Z = 126 + u * s + v * c, y = G0 + (Math.abs(u) > 8 ? 9.4 : Math.abs(u) > 1 ? 14.4 : 15.2); B.lathe(W, X, Z, [[r * .8, y], [r * .8, y + h], [r, y + h + .15]], 14, { seg: 40 }); dome(B, 'cGold', X, y + h, Z, r, .63 + Math.PI / 2, 16); }
+  const ax = 200.8, az = 110, aa = .43; block(B, W, rect(ax, az, 21, 25, aa), G0, G0 + 8.4, 'cGreen', 1.6); block(B, W, rect(ax, az, 15, 15, aa), G0 + 8, G0 + 14, 'cGold', 1.4); for (const [u, v, r, h] of [[0, 0, 2.5, 6], [-5, -5, 1.6, 3.8], [5, -5, 1.6, 3.8], [5, 5, 1.6, 3.8], [-5, 5, 1.6, 3.8], [-10, -9.6, 1.5, 4.2], [10, -9.6, 1.5, 4.2], [10, 9.6, 1.5, 4.2], [-10, 9.6, 1.5, 4.2]]) { const c = Math.cos(aa), s = Math.sin(aa), X = ax + u * c - v * s, Z = az + u * s + v * c, y = G0 + (Math.abs(u) > 8 ? 9.4 : Math.abs(u) > 1 ? 14.4 : 15.2); B.lathe(W, X, Z, [[r * .8, y], [r * .8, y + h], [r, y + h + .15]], 14, { seg: 40 }); dome(B, 'cGold', X, y + h, Z, r, aa + Math.PI / 2, 16); }
   block(B, 'cPalace', rect(181, 163, 22, 26, .63), G0, G0 + 13.5, 'cGreen', 4);
   B.lathe('oldStone', 70, 122.8, [[4.6, G0], [4.6, G0 + 1.1], [3.4, G0 + 1.2]], 8, { seg: 40 }); B.lathe('oldBell', 70, 122.8, [[3.3, G0 + 1.2], [3, G0 + 2.4], [2.3, G0 + 4.4], [1.9, G0 + 5.8], [1.2, G0 + 6.7], [.3, G0 + 7]], 20, { smooth: 1, seg: 40 }); B.ball('oldGold', 70, G0 + 7.5, 122.8, .6, 10);   // простой колокол, пока не загрузился подробный
   palace(B, FOOT); chudov(B, FOOT); convent(B, FOOT); senate(B, FOOT);
-  block(B, 'cPalace', rect(266, 150, 118, 58, .63), G0, G0 + 27, 'cGreen', 9);
+  bkd(B, FOOT);
   { const y = -15.4, x = -66, z = -35; block(B, W, rect(x, z, 15, 11, 0), y, y + 8.6, 'cGreen', 2); B.lathe(W, x, z, [[2.2, y + 10], [2.2, y + 14.4]], 12, { seg: 40 }); onion(B, 'cGold', x, y + 14.4, z, 2.5); np(B, W, x - 9.5, z, [[4, y], [3.7, y + 5.6], [0, y + 6.6]], 8, 0); block(B, W, rect(x + 11, z, 9, 8, 0), y, y + 5.4, 'cGreen', 1.2); np(B, W, x + 18, z, [[2.8, y], [2.8, y + 11], [2.3, y + 11.4], [2.3, y + 17], [2.6, y + 17.4]], 4, 0); np(B, 'cGreen', x + 18, z, [[2.6, y + 17.4], [.2, y + 25]], 8, 0); onion(B, 'cGold', x + 18, y + 24.8, z, .7); }
   basil(B, -281, 109); walls(B); banks(B); houses(B); fence(B); people(B);
   return { geos: B.geometries(), terrain: terrain() };
