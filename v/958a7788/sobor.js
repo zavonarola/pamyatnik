@@ -3,8 +3,8 @@
 import * as T from './three.module.min.js';
 import { L } from './geometry.js';
 
-const G0 = L.plaza, K = .902, A = Math.atan2(.808, .589), CA = Math.cos(A), SA = Math.sin(A);      // на плане собор занимает 29 на 22,5 м, модель чуть больше
-export const AT = [142.5, 94], able = typeof DecompressionStream === 'function' && typeof Response === 'function';
+const G0 = L.plaza, K = .902, A = 63.7 * Math.PI / 180, CA = Math.cos(A), SA = Math.sin(A);      // на плане собор занимает 29 на 22,5 м, модель чуть больше
+export const AT = [146.8, 93.4], able = typeof DecompressionStream === 'function' && typeof Response === 'function';
 export const toW = (x, y, z) => [AT[0] + (x * CA + z * SA) * K, G0 + y * K, AT[1] + (z * CA - x * SA) * K];
 export const toL = (X, Y, Z) => { const a = (X - AT[0]) / K, c = (Z - AT[1]) / K; return [a * CA - c * SA, (Y - G0) / K, a * SA + c * CA]; };
 const rest = () => new Promise(r => setTimeout(r, 10)), st = T.MathUtils.smoothstep, col = () => ({ value: new T.Color(0, 0, 0) });
