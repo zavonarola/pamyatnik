@@ -44,20 +44,21 @@ ${full ? `float lampShade( int k, vec3 d, float nl ) {                       // 
   vec2 no = ( vec2( ign( gl_FragCoord.xy + uMisc.x * 5.588238 ), ign( gl_FragCoord.yx + 17. + uMisc.x * 3.77 ) ) - .5 ) * .011;
   vec2 q = clamp( u / m * .4921875 + .5 + no, .006, .994 ); float n = .43, r = lpP[ k ].w + 2., z = ( ( r + n ) - 2. * r * n / ( m * ( 1. - .012 / max( nl, .2 ) ) - .015 ) ) / ( r - n ) * .5 + .5;
   vec2 c = vec2( mod( float( k ), 5. ) * 3. + mod( f, 3. ), floor( float( k ) / 5. ) * 2. + floor( f / 3. ) );
-  return textureLod( lpT, vec3( ( c + q ) * vec2( .0625, .125 ), z ), 0. );
+  return textureLod( lpT, vec3( ( c + q ) * vec2( .0625, .1 ), z ), 0. );
 }` : ''}
 `;
   const f = C.lights_fragment_begin, a = f.indexOf('getDirectionalLightInfo( directionalLight, directLight );'), b = f.indexOf('#pragma unroll_loop_end', a), e = f.indexOf('#endif', b) + 6;
+  /* у самого фонаря свет ослаблен, иначе его собственная рама горит белым; на телефоне карт теней от фонарей нет, поэтому столб под дном фонаря и труба над крышкой затенены расчётом */
   const lampBody = `
 #if defined( RE_Direct )
 if ( uMisc.y > .001 ) {
   ivec2 ci = ivec2( floor( ( wpL - vec3( lgO.x, 0., lgO.y ) ).xz * lgO.z ) );
   if ( ci.x >= 0 && ci.y >= 0 && ci.x < int( lgO.w ) && ci.y < int( lgO.w ) ) {
     vec4 id = texelFetch( lgT, ci, 0 );
-    for ( int j = 0; j < ${touch ? 2 : 4}; j ++ ) {
+    for ( int j = 0; j < ${touch ? 3 : 4}; j ++ ) {
       int k = int( id[ j ] + .5 ) - 1; if ( k < 0 ) break; vec3 D = lpP[ k ].xyz - wpL; D -= nwL * ( .012 + .011 * length( D ) ); float d2 = dot( D, D ), R2 = lpP[ k ].w * lpP[ k ].w, w = 1. - d2 * d2 / ( R2 * R2 );
       if ( w <= 0. || lpC[ k ].a <= 0. ) continue; vec3 Ld = D * inversesqrt( d2 ); float nl = dot( nwL, Ld ); if ( nl <= 0. ) continue;
-      directLight.color = lpC[ k ].rgb * ( w * w / ( d2 + .5 ) )${full ? ' * lampShade( k, - D, nl )' : ''}; directLight.direction = normalize( ( viewMatrix * vec4( Ld, 0. ) ).xyz ); directLight.visible = true;
+      directLight.color = lpC[ k ].rgb * ( w * w * d2 / ( ( d2 + .5 ) * ( d2 + .22 ) ) )${full ? ' * lampShade( k, - D, nl )' : ' * ( d2 < 2.2 && lpP[ k ].w > 24.5 ? 1. - smoothstep( .80, .96, max( Ld.y, d2 > .2 ? - 1.25 * Ld.y : 0. ) ) : 1. )'}; directLight.direction = normalize( ( viewMatrix * vec4( Ld, 0. ) ).xyz ); directLight.visible = true;
       RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
     }
   }
@@ -114,7 +115,7 @@ export function rig(R, scene, cam, { full, touch, lamps }) {
   /* -------------------------------------------------------------- фонари */
   let lampDue = [], lampT = null; const pc = new T.PerspectiveCamera(), FACE = [[[1, 0, 0], [0, 1, 0]], [[-1, 0, 0], [0, 1, 0]], [[0, 1, 0], [0, 0, 1]], [[0, -1, 0], [0, 0, -1]], [[0, 0, 1], [0, 1, 0]], [[0, 0, -1], [0, 1, 0]]], v3 = new T.Vector3();
   lampGrid(lamps); lamps.forEach((l, k) => U.lpP.value.set([l.x, l.y, l.z, l.R], k * 4));
-  const blank = t => { R.setRenderTarget(t); R.clear(true, true, false); R.setRenderTarget(null); }; blank(atlas); if (full) { lampT = deep(4096, 2048, T.UnsignedIntType); U.lpT.value = lampT.depthTexture; blank(lampT); }      // пустая карта: пока теней нет, всё освещено
+  const blank = t => { R.setRenderTarget(t); R.clear(true, true, false); R.setRenderTarget(null); }; blank(atlas); if (full) { lampT = deep(4096, 2560, T.UnsignedIntType); U.lpT.value = lampT.depthTexture; blank(lampT); }      // пустая карта: пока теней нет, всё освещено
   function lampShadow(n) {                                                   // одна сторона одного фонаря за раз, чтобы кадр не дёргался
     const k = Math.floor(n / 6), i = n % 6, [f, u] = FACE[i], l = lamps[k]; pc.fov = 2 * Math.atan(1 / (2 * .4921875)) * 57.29578; pc.aspect = 1; pc.near = .43; pc.far = l.R + 2; pc.updateProjectionMatrix(); pc.layers.enable(1); pc.layers.enable(3); pc.position.set(l.x, l.y, l.z);
     pc.up.set(...u); pc.lookAt(v3.set(l.x + f[0], l.y + f[1], l.z + f[2])); pc.updateMatrixWorld(true); tile(lampT, ((k % 5) * 3 + i % 3) * 256, (Math.floor(k / 5) * 2 + Math.floor(i / 3)) * 256, 256, 256); R.render(sh, pc);
