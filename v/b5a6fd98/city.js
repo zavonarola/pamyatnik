@@ -6,6 +6,7 @@ import { np, cathedral, ivan, spasskaya, dome, palace, chudov, convent } from '.
 import { bkd } from './bkd.js';
 import { kremlinTowers, basil, elena } from './towers.js';
 import { senateSquare, NIK, UGL, TRO, KOM, FOLK } from './senat.js';
+import { innerWall, WTOP } from './nikol.js';
 import { post, pylons } from './post.js';
 
 const TAU = Math.PI * 2, G0 = L.plaza;
@@ -43,7 +44,7 @@ export const garden = (x, z) => signed(BROW, x, z) > .6 && signed(WALL, x, z) < 
 function terrain() {
   const ax = (a, b, fine, lim) => { const v = []; for (let q = 0; q <= lim; q += fine) v.push(q); let s = fine; while (v[v.length - 1] < b) { s *= 1.12; v.push(v[v.length - 1] + s); } let w = [0], n = fine; const u = []; for (let q = 0; q <= lim; q += fine) u.push(-q); s = fine; while (u[u.length - 1] > a) { s *= 1.12; u.push(u[u.length - 1] - s); } return [...u.slice(1).reverse(), ...v]; };
   const span = (a, b, st) => Array.from({ length: Math.round((b - a) / st) + 1 }, (_, i) => a + i * st), uniq = a => [...new Set(a.map(q => +q.toFixed(2)))].sort((p, q) => p - q);
-  const xs = uniq([...ax(-520, 480, 1.6, 40), -18.8, -18.35, 18.35, 18.8, -4.5, 4.5, -10.9, 10.9, -14.9, 14.9, -15.3, 15.3, ...span(-90, -42, 2)]), zs = uniq([...ax(-620, 660, 1.6, 40), -18.5, -18.3, -17.9, -19.3, -19.42, 10.05, 10.35, 14.55, 14.2, ...span(-66, -42, 1.6)]);
+  const xs = uniq([...ax(-520, 480, 1.6, 40), -18.8, -18.35, 18.35, 18.8, -4.5, 4.5, -10.9, 10.9, -14.9, 14.9, -15.3, 15.3, ...span(-90, -42, 2), ...span(-170, -112, 2)]), zs = uniq([...ax(-620, 660, 1.6, 40), -18.5, -18.3, -17.9, -19.3, -19.42, 10.05, 10.35, 14.55, 14.2, ...span(-66, -42, 1.6), ...span(392, 592, 8)]);
   const P = [], N = [], C = [], U = [], I = [], W = xs.length, col = new T.Color(), c2 = new T.Color();
   const hid = (x, z) => (Math.abs(x) < 18.5 && z > -18.1 && z < 10.2) || (Math.abs(x) < 14.95 && z >= 10.2 && z < 14.4) || (Math.abs(x) < 4.6 && z > -19.36 && z <= -18.1);
   for (const z of zs) for (const x of xs) {
@@ -81,11 +82,12 @@ function walls(B) {
   for (let i = 0; i + 1 < WALL.length; i++) {
     const [ax, az] = WALL[i], [bx, bz] = WALL[i + 1], l = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l, n = Math.max(1, Math.round(l / 16));
     for (let k = 0; k < n; k++) {
-      const p = [ax + dx * l * k / n, az + dz * l * k / n], q = [ax + dx * l * (k + 1) / n, az + dz * l * (k + 1) / n], N0 = k ? WN[i] : joint(i, WN[i]), N1 = k < n - 1 ? WN[i] : joint(i + 1, WN[i]), yb = a => { const N = a === p ? N0 : N1; return ground(a[0] + N[0] * 3, a[1] + N[1] * 3); }, far = az > 300, dn = far ? 27 : 13, top = a => far ? 5.6 : Math.min(-7.2, yb(a) + 8.6) + (a[0] < -120 ? Math.max(0, (Math.min(172, a[1]) + 60) * .055) : 0), y0 = top(p), y1 = top(q), O = 1.9, S = (a, s, y) => { const N = a === p ? N0 : N1; return [a[0] + N[0] * O * s, y, a[1] + N[1] * O * s]; };
-      for (const s of [-1, 1]) B.quad(K, S(p, s, y0 - dn), S(q, s, y1 - dn), S(q, s, y1), S(p, s, y0), [-dz * s, 0, dx * s], { seg: 20 }); B.quad(K, S(p, -1, y0), S(q, -1, y1), S(q, 1, y1), S(p, 1, y0), [0, 1, 0], { seg: 40 });
-      const m = Math.round(l / n / 2.7); for (let j = 0; j < m; j++) { const t = (j + .5) / m, c = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], y = y0 + (y1 - y0) * t; if (Math.hypot(c[0] + 189.1, c[1] - 150) < 3.6) continue; const F = (u, v, w) => [c[0] + dx * u + dz * (1.45 + w), y + v, c[1] + dz * u - dx * (1.45 + w)]; B.plate(K, F, [[-.85, 0], [.85, 0], [.85, 2.35], [0, 1.6], [-.85, 2.35]], -.35, .35); }
+      const p = [ax + dx * l * k / n, az + dz * l * k / n], q = [ax + dx * l * (k + 1) / n, az + dz * l * (k + 1) / n], N0 = k ? WN[i] : joint(i, WN[i]), N1 = k < n - 1 ? WN[i] : joint(i + 1, WN[i]), yb = a => { const N = a === p ? N0 : N1; return ground(a[0] + N[0] * 3, a[1] + N[1] * 3); }, far = az > 300, dn = far ? 27 : 13, top = a => far ? G0 + WTOP : Math.min(-7.2, yb(a) + 8.6) + (a[0] < -120 ? Math.max(0, (Math.min(172, a[1]) + 60) * .055) : 0), y0 = top(p), y1 = top(q), O = 1.9, S = (a, s, y) => { const N = a === p ? N0 : N1; return [a[0] + N[0] * O * s, y, a[1] + N[1] * O * s]; };
+      for (const s of i === 11 ? [1] : [-1, 1]) B.quad(K, S(p, s, y0 - dn), S(q, s, y1 - dn), S(q, s, y1), S(p, s, y0), [-dz * s, 0, dx * s], { seg: 20 }); B.quad(K, S(p, -1, y0), S(q, -1, y1), S(q, 1, y1), S(p, 1, y0), [0, 1, 0], { seg: 40 });
+      const m = Math.round(l / n / (far ? 1.95 : 2.7)), zub = far ? [[-.62, 0], [.62, 0], [.62, 2.4], [0, 1.65], [-.62, 2.4]] : [[-.85, 0], [.85, 0], [.85, 2.35], [0, 1.6], [-.85, 2.35]]; for (let j = 0; j < m; j++) { const t = (j + .5) / m, c = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], y = y0 + (y1 - y0) * t; if (Math.hypot(c[0] + 189.1, c[1] - 150) < 3.6) continue; const e = far ? -1.45 : 1.45, F = (u, v, w) => [c[0] + dx * u + dz * (e + w), y + v, c[1] + dz * u - dx * (e + w)]; B.plate(K, F, zub, -.35, .35); }
     }
   }
+  innerWall(B, WALL[11], WALL[12], WN[11].map(q => -q));      // WN смотрит наружу
   kremlinTowers(B); { const i = FOOT.length; spasskaya(B, FOOT, -195, 172); for (let j = i; j < FOOT.length; j++) FOOT[j].tag = 'spasskaya'; }
 }
 
@@ -138,7 +140,7 @@ function fence(B) {                                              // решётк
 export const SOBOR = [[132.04,75.37],[131.08,76.74],[131.91,79.41],[135.08,81.22],[134.02,82.34],[133.85,83.89],[132.42,84.25],[131.16,85.44],[130.76,87.2],[131.4,88.87],[130.26,89.94],[129.96,91.55],[126.65,90.05],[124.85,90.69],[123.81,92.11],[124.41,94.6],[137.71,101.68],[142.88,103.29],[145.54,105.54],[154.71,109.66],[155.82,106.32],[157.91,103.99],[158.28,102.43],[158.07,95.78],[160.96,97.01],[161.95,95.84],[162.23,93.33],[163.38,92.11],[166.24,85.77],[156.5,81],[157.28,79.07],[151.37,76.15],[150.5,77.89],[145.17,76.64],[145.52,75.57],[144.42,75.03],[143.78,75.96],[141.87,75.02],[142.23,73.94],[141.12,73.4],[139.24,77.24],[134.15,74.87]];
 export function surroundings() {
   const B = new Builder(), W = 'cWhite', tag = (n, f) => { const i = FOOT.length; f(); for (let j = i; j < FOOT.length; j++) FOOT[j].tag = n; };      // чей контур: нужно карте
-  ivan(B, FOOT, 88, 125);
+  const B3 = new Builder(); tag('ivan', () => ivan(B3, FOOT));                // Иван Великий и звонница: простые, пока не загрузилась ivan.js
   const B2 = new Builder(); cathedral(B2, [], 146.8, 93.4, .459, { u: 29, v: 22.5, h: 17.2, tiers: 2, bays: [5.4, 5.6, 7.0, 5.4, 5.0], ends: [7.0, 8.0, 7.0], rise: 2.4, roof: 'cGreen', small: 'cSilver', apses: [[-7.3, 3.5, 11.6], [0, 4.2, 12.4], [7.3, 3.5, 11.6]], domes: [[-1.5, 0, 4.9, 8.6, 1], [-8.4, -6.4, 2.9, 6.6], [-8.4, 6.4, 2.9, 6.6], [6.6, -6.4, 2.9, 6.6], [6.6, 6.4, 2.9, 6.6]] });                                          // Архангельский: простой, пока не загрузился подробный
   FOOT.push(SOBOR); SOBOR.tag = 'arch';
   cathedral(B, FOOT, 137.4, 186.5, .31, { u: 36, v: 28, h: 19.5, tiers: 1, helmet: 1, bays: [9, 9, 9, 9], ends: [9.3, 9.4, 9.3], rise: 2.2, roof: 'cGrey', small: 'cGold', apses: [[-10.8, 2.6, 14.5], [-5.5, 2.6, 14.5], [0, 3.0, 15.5], [5.5, 2.6, 14.5], [10.8, 2.6, 14.5]], domes: [[-2, 0, 4.8, 9.4, 1], [-10, -8.3, 3.8, 7.6], [-10, 8.3, 3.8, 7.6], [6.4, -8.3, 3.8, 7.6], [6.4, 8.3, 3.8, 7.6]] });   // Успенский. Поворот и место всех домов вокруг площади по съёмке Гр-2732
@@ -147,10 +149,10 @@ export function surroundings() {
   block(B, 'cPalace', rect(174.5, 161.8, 22, 20, .352), G0, G0 + 13.5, 'cGreen', 4);
   // церковь Ризоположения и стена теремов за ней закрывают площадь с запада
   block(B, 'cPalace', rect(190.2, 184.5, 12, 15, .35), G0, G0 + 15.5, 'cGreen', 3); block(B, W, rect(172.35, 189, 15.4, 17.9, .35), G0, G0 + 10.5, 'cGreen', 2.4); B.lathe(W, 172.9, 189.2, [[1.9, G0 + 11.5], [1.9, G0 + 17.2], [2.15, G0 + 17.4]], 16, { seg: 40 }); dome(B, 'cGold', 172.9, G0 + 17.4, 189.2, 2.3, .35 + Math.PI / 2, 16);
-  B.lathe('oldStone', 70, 122.8, [[4.6, G0], [4.6, G0 + 1.1], [3.4, G0 + 1.2]], 8, { seg: 40 }); B.lathe('oldBell', 70, 122.8, [[3.3, G0 + 1.2], [3, G0 + 2.4], [2.3, G0 + 4.4], [1.9, G0 + 5.8], [1.2, G0 + 6.7], [.3, G0 + 7]], 20, { smooth: 1, seg: 40 }); B.ball('oldGold', 70, G0 + 7.5, 122.8, .6, 10);   // простой колокол, пока не загрузился подробный
+  B.lathe('oldStone', 75.81, 121.55, [[4.6, G0], [4.6, G0 + 1.1], [3.4, G0 + 1.2]], 8, { seg: 40 }); B.lathe('oldBell', 75.81, 121.55, [[3.3, G0 + 1.2], [3, G0 + 2.4], [2.3, G0 + 4.4], [1.9, G0 + 5.8], [1.2, G0 + 6.7], [.3, G0 + 7]], 20, { smooth: 1, seg: 40 }); B.ball('oldGold', 75.81, G0 + 7.5, 121.55, .6, 10);   // простой колокол, пока не загрузился подробный
   tag('nik', () => palace(B, FOOT)); tag('chudov', () => chudov(B, FOOT)); tag('convent', () => convent(B, FOOT)); senateSquare(B, FOOT, tag); post(B); pylons(B); for (const p of TALL) (p[3] ? gardenLamp : tallLamp)(B, ...p);
   bkd(B, FOOT);
   elena(B, ...HILL);
   basil(B, -281, 109); walls(B); banks(B); houses(B); fence(B); people(B);
-  return { geos: B.geometries(), simple: B2.geometries(), terrain: terrain() };
+  return { geos: B.geometries(), simple: { sob0: B2.geometries(), iv0: B3.geometries() }, terrain: terrain() };
 }

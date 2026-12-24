@@ -4,6 +4,7 @@ import { L } from './geometry.js';
 import { wall, np, rectF, bar, cornice, arc, fill, archPts, front, hip, quadBox, chimney, cross8, dome, cathedral, spasskaya, win } from './kremlin.js';
 import { ograda, GLAMPS, GTUMBY } from './ograda.js';
 import { streetLamp } from './lamps.js';
+import { arsFront, portal, PORT, EAVE, gateTower } from './nikol.js';
 
 const TAU = Math.PI * 2, PI = Math.PI, G0 = L.plaza, W = 'cWhite', D = 'cDark', K = 'cWall', Q = { seg: 60 }, NS = { top: false, bot: false }, y = G0;
 export const W2 = (e, s) => [-.807 * e + .59 * s, -.59 * e - .807 * s];      // метры плана (к востоку, к югу от памятника) -> сцена
@@ -47,28 +48,27 @@ function kazarmy(B, FOOT) {
   const lk = [[-322, -195.4], [-337.1, -194.8], [-341.4, -187.4], [-350.2, -113.5], [-331.4, -109.1], [-322.8, -172]].map(p => W2(...p)), c = mid(lk); FOOT.push(lk); lk.forEach((a, i) => { const w = wall(a, lk[(i + 1) % 6], c, y); if (i === 5) return; front(B, w, { H: 10.6, m: 'hYeb', step: 4.4, rows: [[1.6, 1.1, 1.9, 0], [6.0, 1.1, 2.1, 0]], belts: [[0, .8, .12], [4.7, 5.0, .16]], corn: [[9.7, .7]] }); }); hip(B, 'roofK', [lk[1], lk[3], lk[4], lk[0]], y + 10.6, 2.8, .3);
 }
 
-/* --------------------------------------------------------- Арсенал */
+const lid = (B, P, h) => B.quad('roofA', ...P.map(p => [p[0], h, p[1]]), [0, 1, 0], Q);      // плоская подкладка под кровлю: в щелях между скатами видно её, а не пустоту
+/* --------------------------------------------------------- Арсенал: фасады и портал в nikol.js */
 function arsenal(B, FOOT) {
-  const S = [-356.9, -240.7], C = [-265.8, -249.3], N = [-186.4, -457.9], P = [S, C, N].map(p => W2(...p)), i1 = [[-353, -259], [-280.5, -266.5], [-205.5, -463.5]].map(p => W2(...p)), M = 'hYel', H = 14.6; FOOT.push([...P, ...i1.slice().reverse()]);
-  const two = (w, d) => { const h = w.l / 2, n = Math.round((w.l - 3) / 8.4), st = (w.l - 3) / n; face(B, M, w, -h, h, 0, H); face(B, 'rustW', w, -h, h, 0, 1.5, .16); bar(B, W, w, -h, h, 1.5, 1.72, .26, { bot: false }); bar(B, W, w, -h, h, 7.0, 7.3, .14, { noSides: 1 }); cornice(B, W, w, [[0, 13.1], [.12, 13.2], [.12, 13.8], [.32, 13.95], [.32, 14.15], [.9, 14.45], [.9, 14.75], [0, 14.8]]);
-    for (let i = 0; i < n; i++) { const u = -h + 1.5 + (i + .5) * st; if (d && Math.abs(u) < 7.5) continue; for (const g of [-1, 1]) for (const [v, ww, hh] of [[2.7, 1.05, 2.5], [8.6, 1.15, 2.9]]) { fill(B, W, w, u + g * .92, v - .12, archPts(ww + .5, hh + .38, 5), .06); apane(B, w, u + g * .92, v, ww, hh, .09, 5); } }
-    for (const g of [-1, 1]) bar(B, W, w, g > 0 ? h - 1.1 : -h, g > 0 ? h : -h + 1.1, 1.7, 13.1, .13, NS); };
-  const c1 = mid([P[0], P[1], i1[1], i1[0]]), c2 = mid([P[1], P[2], i1[2], i1[1]]), a = wall(P[0], P[1], c1, y), b = wall(P[1], P[2], c2, y); two(a); two(b, 1);
-  { bar(B, 'rustW', b, -6.2, 6.2, 0, 12.6, .55); fill(B, D, b, 0, 0, archPts(4.6, 6.6, 12), .6); arc(B, W, b, 0, 4.3, 2.3, 2.9, .5, .8, 14); for (const u of [-4.9, -3.7, 3.7, 4.9]) { const q = b.F(u, 0, .95); B.lathe(W, q[0], q[2], [[.62, y], [.62, y + 1.0], [.46, y + 1.2], [.38, y + 8.2], [.60, y + 8.6], [.60, y + 9.1]], 12, { seg: 60 }); } bar(B, W, b, -6.0, 6.0, 9.1, 10.6, 1.5); fill(B, W, b, 0, 10.6, [[-6.2, 0], [6.2, 0], [0, 2.7]], 1.45); }      // портал
-  for (const [p, q, r, s, c] of [[i1[0], i1[1], P[1], P[0], c1], [i1[1], i1[2], P[2], P[1], c2]]) { const w = wall(p, q, c, y); face(B, M, w, -w.l / 2, w.l / 2, 0, H); hip(B, 'roofA', out([s, r, q, p], .95), y + H + .15, 4.6, .5); }
-  for (const [p, q, c] of [[i1[0], P[0], c1], [P[2], i1[2], c2]]) { const w = wall(p, q, c, y); face(B, M, w, -w.l / 2, w.l / 2, 0, H); }
+  const S = [-356.9, -240.7], C = [-265.8, -249.3], N = [-179.9, -471.3], P = [S, C, N].map(p => W2(...p)), i1 = [[-353, -259], [-280.5, -266.5], [-200.4, -475.8]].map(p => W2(...p)); FOOT.push([...P, ...i1.slice().reverse()]);
+  const c1 = mid([P[0], P[1], i1[1], i1[0]]), c2 = mid([P[1], P[2], i1[2], i1[1]]), a = wall(P[0], P[1], c1, y), b = wall(P[1], P[2], c2, y); arsFront(B, a, [-30.9, -10.3, 10.3, 30.9]);
+  arsFront(B, b, [-101.1, -80.3, -59.5, -39.2, -18.7, 19.5, 39.5, 59.2, 78.7, 97.6], [112.6], [.5 - PORT.a, .5 + PORT.a]); portal(B, b, .5); { const f = (u, t) => { const q = b.F(u, 0, t); return [q[0], q[2]]; }, e = PORT.a + .95, d = PORT.d + .95; FOOT.push([f(.5 - e, -1), f(.5 - e, d), f(.5 + e, d), f(.5 + e, -1)]); }
+  for (const [p, q, r, s, c] of [[i1[0], i1[1], P[1], P[0], c1], [i1[1], i1[2], P[2], P[1], c2]]) { const w = wall(p, q, c, y); face(B, 'hYel', w, -w.l / 2, w.l / 2, 0, EAVE); hip(B, 'roofA', out([s, r, q, p], 1.05), y + EAVE, 5.2, .5); lid(B, [p, q, r, s], y + EAVE + .02); }
+  for (const [p, q, c] of [[i1[0], P[0], c1], [P[2], i1[2], c2]]) { const w = wall(p, q, c, y); face(B, 'hYel', w, -w.l / 2, w.l / 2, 0, EAVE); }
 }
 
 /* ----------------------------------------- Сенат: судебные установления */
 function senat(B, FOOT) {
   const A = [[-157.6, -407.6], [-170.3, -243.4], [-153.2, -236.1], [-64.8, -299.7], [-62, -338.7], [-138.2, -412.7]].map(p => W2(...p)), I = [[-140.5, -392], [-151, -266], [-86, -313], [-85, -338]].map(p => W2(...p)), H = 19.6; FOOT.push(A); const c = mid(A);
-  const o = { H, step: 4.1, rows: [[1.8, 1.3, 2.0, 0], [7.0, 1.4, 3.2, 1], [13.6, 1.3, 2.2, 0]], belts: [[0, 5.0, .10], [5.0, 5.5, .3]], les: [5.5, 17.4, .85], corn: [[17.4, 1.7]] };
-  A.forEach((p, i) => { const w = wall(p, A[(i + 1) % 6], c, y); if (i > 2 && i !== 4) { face(B, 'hYel', w, -w.l / 2, w.l / 2, 0, H); return; } front(B, w, i === 4 ? { ...o, step: 5.6, rows: o.rows.slice(1), les: null } : i ? o : { ...o, skip: [[-9, 9]] }); if (!i) porch(w); });
+  const o = { H, step: 4.1, rows: [[1.8, 1.3, 2.0, 0, .10], [7.0, 1.4, 3.2, 1], [13.6, 1.3, 2.2, 0]], belts: [[0, 5.0, .10], [5.0, 5.5, .3]], les: [5.5, 17.4, .85], corn: [[17.4, 1.7]] };
+  A.forEach((p, i) => { const w = wall(p, A[(i + 1) % 6], c, y); if (i === 3) { face(B, 'hYel', w, -w.l / 2, w.l / 2, 0, H); return; } front(B, w, i === 4 ? { ...o, step: 5.6, rows: o.rows.slice(1), les: null } : i ? o : { ...o, skip: [[-9, 9]] }); if (!i) porch(w); });
   function porch(w) {                                                // портик главного входа: четыре колонны и фронтон над аркой проезда
     bar(B, 'hYel', w, -8.6, 8.6, 0, 19.6, 1.0, { bot: false }); bar(B, W, w, -8.8, 8.8, 0, 5.4, 1.25, { bot: false }); fill(B, D, w, 0, 0, archPts(4.2, 4.9, 12), 1.3); for (const u of [-6.9, -4.1, 4.1, 6.9]) { const q = w.F(u, 0, 1.75); B.lathe(W, q[0], q[2], [[.95, y + 5.4], [.95, y + 5.8], [.78, y + 6.0], [.64, y + 15.6], [1.0, y + 16.1], [1.0, y + 16.6]], 16, { seg: 60 }); bar(B, W, w, u - 1.1, u + 1.1, 5.0, 5.45, 2.8); }
     bar(B, W, w, -8.8, 8.8, 16.6, 18.6, 2.7); fill(B, 'hYel', w, 0, 18.6, [[-9, 0], [9, 0], [0, 4.3]], 2.3); for (const g of [-1, 1]) { const f = (u, v, t) => w.F(u, 18.6 + v, t); B.quad(W, f(g * 9.4, 0, 2.9), f(0, 4.5, 2.9), f(0, 5.0, 2.9), f(g * 9.4, .5, 2.9), w.n, Q); B.quad('roofA', f(g * 9.4, .5, 2.95), f(0, 5.0, 2.95), f(0, 5.0, -4), f(g * 9.4, .5, -4), [w.r[0] * g * .5, 1, w.r[2] * g * .5], Q); B.quad(W, f(g * 9.4, 0, 2.9), f(0, 4.5, 2.9), f(0, 4.5, 2.2), f(g * 9.4, 0, 2.2), [-w.r[0] * g * .5, -1, -w.r[2] * g * .5], Q); } win(B, { ...w, F: (u, v, t) => w.F(u, v, t + 1.0) }, 0, 7.6, 1.9, 4.0, 1);
   }
-  const roof = (p, q, r, s) => hip(B, 'roofA', [p, q, r, s], y + H + .1, 4.4, .4); roof(A[0], A[1], I[1], I[0]); roof(A[2], A[3], I[2], I[1]); roof(A[4], A[5], I[0], I[3]); B.quad('roofA', [A[1][0], y + H + .1, A[1][1]], [A[2][0], y + H + .1, A[2][1]], [I[1][0], y + H + 4, I[1][1]], [I[1][0], y + H + 4, I[1][1]], [0, 1, 0], Q);
+  { const k = mid(I); I.forEach((p, i) => { const q = I[(i + 1) % 4], w = wall(p, q, [p[0] + q[0] - k[0], p[1] + q[1] - k[1]], y); face(B, 'hYel', w, -w.l / 2, w.l / 2, 0, H + .1); }); }      // стены двора: с воздуха видно
+  const roof = (p, q, r, s) => hip(B, 'roofA', [p, q, r, s], y + H + .1, 4.4, .4); roof(A[0], A[1], I[1], I[0]); roof(A[2], A[3], I[2], I[1]); roof(A[4], A[5], I[0], I[3]); B.quad('roofA', [A[1][0], y + H + .1, A[1][1]], [A[2][0], y + H + .1, A[2][1]], [I[1][0], y + H + 4, I[1][1]], [I[1][0], y + H + 4, I[1][1]], [0, 1, 0], Q); for (const [p, q, r, s] of [[0, 1, 1, 0], [1, 2, 1, 1], [2, 3, 2, 1], [3, 4, 3, 2], [4, 5, 0, 3], [5, 0, 0, 0]]) lid(B, [A[p], A[q], I[r], I[s]], y + H + .08); for (const [p, q, r, s] of [[5, 0, 0, 0], [3, 4, 3, 2]]) B.quad('roofA', [A[p][0], y + H + .1, A[p][1]], [A[q][0], y + H + .1, A[q][1]], [I[r][0], y + H + 4, I[r][1]], [I[s][0], y + H + 4, I[s][1]], [0, 1, 0], Q);
   const [x, z] = W2(-81, -318.8), S = [[13.6, H], [13.6, H + 1.4], [12.7, H + 1.6], [12.7, H + 7.4], [13.3, H + 7.7], [13.3, H + 8.3], [13.9, H + 8.8], [13.9, H + 9.2], [12.4, H + 9.3]].map(p => [p[0], p[1] + y]); B.lathe(W, x, z, [[13.6, y], ...S], 48, { seg: 60 });      // купол
   for (let i = 0; i < 24; i++) { const e = i * TAU / 24, q = { F: (u, v, t) => [x + Math.cos(e) * (12.7 + t) + Math.sin(e) * u, y + v, z + Math.sin(e) * (12.7 + t) - Math.cos(e) * u], n: [Math.cos(e), 0, Math.sin(e)], r: [Math.sin(e), 0, -Math.cos(e)] }; if (i % 2) win(B, q, 0, H + 2.8, 1.5, 3.4, 0); const g = q.F(0, 0, .3); if (!(i % 2)) B.lathe(W, g[0], g[2], [[.62, y + H + 1.6], [.5, y + H + 1.9], [.42, y + H + 6.9], [.6, y + H + 7.3]], 10, { seg: 60 }); }
   B.patch('cGreen', 48, 14, (a, t) => { const e = a * TAU, q = t * PI / 2 * .97; return { p: [x + 12.6 * Math.cos(q) * Math.cos(e), y + H + 9.3 + 9.6 * Math.sin(q), z + 12.6 * Math.cos(q) * Math.sin(e)], n: [Math.cos(q) * Math.cos(e), Math.sin(q) + .02, Math.cos(q) * Math.sin(e)] }; }); for (let i = 0; i < 24; i++) { const e = (i + .5) * TAU / 24; for (let k = 0; k < 6; k++) { const g = j => { const q = j / 6 * PI / 2 * .95; return [x + 12.66 * Math.cos(q) * Math.cos(e), y + H + 9.34 + 9.64 * Math.sin(q), z + 12.66 * Math.cos(q) * Math.sin(e)]; }; B.rod('cGreen', g(k), g(k + 1), .09, 4); } }
@@ -103,9 +103,10 @@ function apostles(B, FOOT) {
   { const p = W2(-196.4, -154.5), q = W2(-203.9, -162), m = W2(-215, -158), w = wall(p, q, m, y), h = w.l / 2; for (const t of [0, -.4]) rectF(B, W, w, -h, h, 0, 3.4, t); bar(B, W, w, -h, h, 3.2, 3.5, .2); FOOT.push([p, q, add(q, [-w.n[0], -w.n[2]], .5), add(p, [-w.n[0], -w.n[2]], .5)]); }
 }
 /* -------------------------------------------------------- башни */
-function nikolskaya(B, x, z) {                                       // низ кирпичный, верх белокаменный готический
+function nikolskaya(B, x, z) {                                       // четверик в nikol.js, верх белокаменный готический
   const a = 1.408, sq = r => Array.from({ length: 4 }, (_, i) => { const e = a + (i + .5) * PI / 2, k = r * Math.SQRT2; return [x + k * Math.cos(e), z + k * Math.sin(e)]; }), fc = r => { const p = sq(r); return p.map((q, i) => wall(q, p[(i + 1) % 4], [x, z], y)); };
-  np(B, K, x, z, [[7.6, y - 6], [7.2, y + 21]], 4, a); np(B, W, x, z, [[7.2, y + 16.0], [7.5, y + 16.1], [7.5, y + 16.7], [7.2, y + 16.8]], 4, a); fc(7.35).forEach((w, i) => { if (i % 2 === 0) { fill(B, W, w, 0, 0, archPts(6.2, 8.8, 12), .3); fill(B, D, w, 0, 0, archPts(4.7, 7.6, 12), .34); fill(B, 'icon', w, 0, 10.2, [[-1.2, 0], [1.2, 0], [1.2, 2.9], [-1.2, 2.9]], .25); } for (const g of [-1, 1]) for (const v of [9.5, 13]) fill(B, D, w, g * 4.6, v, archPts(.7, 2.0, 5), .06); const n = 9, st = w.l / n; for (let k = 0; k < n; k++) { const u = -w.l / 2 + (k + .5) * st; fill(B, W, w, u, 17.6, [[-st * .42, 0], [st * .42, 0], [st * .42, 1.6], [0, 3.0], [-st * .42, 1.6]], .12); fill(B, D, w, u, 17.8, [[-st * .24, 0], [st * .24, 0], [st * .24, 1.2], [0, 2.2], [-st * .24, 1.2]], .16); } });
+  const F4 = fc(7.35); gateTower(B, F4); np(B, W, x, z, [[7.35, y + 15.85], [7.55, y + 16.0], [7.55, y + 16.3], [7.85, y + 16.5], [7.85, y + 16.85], [7.35, y + 17.0]], 4, a);
+  { const w = F4[0], n = 9, st = w.l / n; fill(B, 'icon', w, 0, 9.6, [[-1.2, 0], [1.2, 0], [1.2, 2.9], [-1.2, 2.9]], .25); for (let k = 0; k < n; k++) { const u = -w.l / 2 + (k + .5) * st; fill(B, W, w, u, 17.6, [[-st * .42, 0], [st * .42, 0], [st * .42, 1.6], [0, 3.0], [-st * .42, 1.6]], .12); fill(B, D, w, u, 17.8, [[-st * .24, 0], [st * .24, 0], [st * .24, 1.2], [0, 2.2], [-st * .24, 1.2]], .16); } }      // пояс со стрельчатыми арочками только со стороны площади
   np(B, W, x, z, [[7.7, y + 21], [7.9, y + 21.2], [7.9, y + 21.8], [5.2, y + 21.9]], 4, a); for (const p of sq(7.0)) { np(B, W, p[0], p[1], [[.8, y + 21], [.8, y + 27], [1.0, y + 27.2], [.08, y + 33.5]], 4, a); }
   np(B, W, x, z, [[5.6, y + 21.8], [5.6, y + 42], [5.9, y + 42.2], [5.9, y + 42.9], [5.0, y + 43]], 8, a); for (let i = 0; i < 8; i++) { const e = a + i * TAU / 8, w = { F: (u, v, t) => [x + Math.cos(e) * (5.6 + t) + Math.sin(e) * u, y + v, z + Math.sin(e) * (5.6 + t) - Math.cos(e) * u], n: [Math.cos(e), 0, Math.sin(e)], r: [Math.sin(e), 0, -Math.cos(e)] }, og = (r, h) => [[-r, 0], [r, 0], [r, h * .62], [r * .72, h * .82], [0, h], [-r * .72, h * .82], [-r, h * .62]]; fill(B, D, w, 0, 25, og(1.0, 7.4), .06); fill(B, D, w, 0, 34.6, og(1.05, 5.4), .06); bar(B, W, w, -2.3, 2.3, 33.4, 33.9, .3); for (const g of [-1, 1]) bar(B, W, w, g * 1.75 - .22, g * 1.75 + .22, 22, 42, .22, NS); fill(B, W, w, 0, 42.6, [[-2.0, 0], [2.0, 0], [0, 4.2]], .2); const q = e + TAU / 16, k = 6.0; np(B, W, x + k * Math.cos(q), z + k * Math.sin(q), [[.34, y + 41], [.34, y + 45], [.04, y + 49]], 4, q); }
   np(B, 'cWhite', x, z, [[4.9, y + 43], [.5, y + 65.2]], 8, a); for (let i = 0; i < 8; i++) { const q = a + (i + .5) * TAU / 8, k = 1 / Math.cos(PI / 8); B.rod('cGreen', [x + 4.95 * k * Math.cos(q), y + 43, z + 4.95 * k * Math.sin(q)], [x + .5 * k * Math.cos(q), y + 65.2, z + .5 * k * Math.sin(q)], .12, 4); } B.lathe('cGold', x, z, [[.7, y + 65.2], [.3, y + 66], [.6, y + 66.6], [.1, y + 67.4]], 8, { seg: 60 }); np(B, 'cGold', x, z, [[.05, y + 67], [.9, y + 68.6], [.1, y + 70]], 3, .4);
@@ -114,8 +115,23 @@ function round(B, x, z) {                                            // Угло
   np(B, K, x, z, [[10.2, y - 8], [9.2, y + 17], [10.0, y + 17.4], [10.0, y + 20.5], [8.8, y + 20.6]], 16, 0); np(B, K, x, z, [[7.4, y + 20.5], [7.4, y + 26.5]], 16, 0); np(B, 'tentS', x, z, [[7.6, y + 26.5], [3.0, y + 37]], 16, 0); np(B, K, x, z, [[2.8, y + 37], [2.8, y + 42]], 8, 0); np(B, 'tentS', x, z, [[3.2, y + 42], [.1, y + 52]], 8, 0);
 }
 export const NIK = W2(-170, -471), UGL = W2(-250, -540), TRO = W2(-377, -219), KOM = W2(-402, -146);
+/* Крест-памятник великому князю Сергею Александровичу: место, поворот (модель смотрит осью z) и перевод из осей модели. Пока подробная модель не пришла, стоит простая фигура kr0 */
+export const KRP = W2(-183.4, -410), KRA = Math.atan2(-.8275, .5609), krAt = (a, c) => [KRP[0] + a * Math.cos(KRA) + c * Math.sin(KRA), KRP[1] - a * Math.sin(KRA) + c * Math.cos(KRA)];
+function cross0(B) {
+  const box = (m, x0, x1, y0, y1, z0, z1) => { const f = (a, b, c) => { const p = krAt(a, c); return [p[0], y + b, p[1]]; }, n = (a, b, c) => [a * Math.cos(KRA) + c * Math.sin(KRA), b, -a * Math.sin(KRA) + c * Math.cos(KRA)]; for (const g of [0, 1]) { const x = g ? x1 : x0, z = g ? z1 : z0, s = g ? 1 : -1; B.quad(m, f(x, y0, z0), f(x, y0, z1), f(x, y1, z1), f(x, y1, z0), n(s, 0, 0), Q); B.quad(m, f(x0, y0, z), f(x1, y0, z), f(x1, y1, z), f(x0, y1, z), n(0, 0, s), Q); } B.quad(m, f(x0, y1, z0), f(x1, y1, z0), f(x1, y1, z1), f(x0, y1, z1), [0, 1, 0], Q); };
+  box('kr0s', -2.28, 2.28, 0, .142, -2.28, 2.28); box('kr0d', -1.22, 1.22, .14, .705, -1.22, 1.22); box('kr0d', -.92, .92, .7, 1.27, -.92, .92); box('kr0d', -.61, .61, 1.27, 1.83, -.61, .61);
+  box('kr0b', -.16, .16, 1.83, 4.84, -.12, .12); box('kr0b', -.94, .94, 3.85, 4.17, -.12, .12); box('kr0b', -.72, .72, 4.17, 4.95, -.1, .1); box('kr0b', -.5, .5, 4.95, 5.5, -.3, .3);
+}
+/* преграды простыми объёмами: плита, три камня, ограда, лампада и низ креста */
+export function krSolids() {
+  const P = [], I = [], box = (x0, x1, y0, y1, z0, z1) => { const n = P.length / 3; for (const [a, b, c] of [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]]) { const [X, Z] = krAt(a, c); P.push(X, y + b, Z); } for (const [a, b, c, d] of [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [4, 5, 6, 7]]) I.push(n + a, n + b, n + c, n + a, n + c, n + d); };
+  box(-2.28, 2.28, -.1, .142, -2.28, 2.28); box(-1.22, 1.22, 0, .705, -1.22, 1.22); box(-.92, .92, .6, 1.27, -.92, .92); box(-.61, .61, 1.2, 1.83, -.61, .61);
+  for (const g of [-1, 1]) { box(-2.15, 2.15, .14, .95, g * 2.1 - .035, g * 2.1 + .035); box(g * 2.1 - .035, g * 2.1 + .035, .14, .95, -2.15, 2.15); }
+  box(-.13, .13, .14, 2.3, 1.53, 1.79); box(-.17, .17, 2.3, 3.0, 1.49, 1.83); box(-.33, .33, 1.8, 2.15, -.15, .15); box(-.17, .17, 2.1, 4.8, -.13, .22);
+  return [{ attributes: { position: { array: Float32Array.from(P) } }, index: { array: Uint32Array.from(I) } }];
+}
 /* ----------------------------------------------- фонари: столбы и стёкла */
-export const LAMPS = [[-190.6, -146], [-171.5, -146.5], [-179, -176], [-190, -221], [-226, -197.8], [-262, -201.5], [-300, -204.8], [-256, -233]].map(p => W2(...p)).concat(GLAMPS);      // и фонари у ворот Соборной площади
+export const LAMPS = [[-190.6, -146], [-171.5, -146.5], [-179, -176], [-190, -221], [-226, -197.8], [-262, -201.5], [-300, -204.8], [-256, -233]].map(p => W2(...p)).concat(GLAMPS, [[89.89, 163.66], [96.39, 139.93]]);      // и фонари у ворот Соборной площади, два последних у галереи звонницы по снимку 1890 года
 const lamp = (B, x, z, g = 'lampG') => streetLamp(B, x, y, z, g);
 /* ---- место у угла казарм: каменная площадка, полосатая будка часового, фонарь. На площадку app.js ставит модель, которую владелец сайта кладёт в папку models */
 export const GUNP = [47.34, 268.71], RISE = .7;                          // место модели и высота площадки: на открытке верх камня между третьим и четвёртым рядом ядер
@@ -175,7 +191,7 @@ function paving(B) {
   for (const p of TUMBY) np(B, 'cStone', p[0], p[1], [[.17, y - .05], [.14, y + .62], [.09, y + .74], [.01, y + .78]], 8, .2);
 }
 export function senateSquare(B, FOOT, tag) {
-  paving(B); stage(B); booth(B); lamp(B, ...gp(4.4, -4.7), 'lampR');
+  paving(B); stage(B); cross0(B); booth(B); lamp(B, ...gp(4.4, -4.7), 'lampR');
   tag('kaz', () => kazarmy(B, FOOT)); tag('arsenal', () => arsenal(B, FOOT)); tag('senate', () => senat(B, FOOT)); tag('chudov', () => chudov2(B, FOOT)); tag('apostles', () => apostles(B, FOOT)); tag('grille', () => ograda(B, FOOT));
   tag('tower', () => spasskaya(B, FOOT, ...TRO, { a: 2.571, clock: 0 })); nikolskaya(B, ...NIK); round(B, ...UGL);
   { const e = [[-369.5, -207], [-356.5, -199], [-370, -138], [-388, -146]].map(p => W2(...p)), m = mid(e); FOOT.push(e); e.forEach((p, i) => front(B, wall(p, e[(i + 1) % 4], m, y), { H: 9.6, m: 'hYeb', step: 4.4, rows: [[1.6, 1.1, 1.8, 0], [5.6, 1.1, 1.8, 0]], belts: [[0, .8, .12], [4.4, 4.7, .14]], corn: [[8.8, .6]] })); hip(B, 'roofK', e, y + 9.6, 2.6, .5); }
