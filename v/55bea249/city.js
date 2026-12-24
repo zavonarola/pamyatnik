@@ -6,6 +6,7 @@ import { np, cathedral, ivan, spasskaya, dome, palace, chudov, convent } from '.
 import { bkd } from './bkd.js';
 import { kremlinTowers, basil, elena } from './towers.js';
 import { senateSquare, NIK, UGL, TRO, KOM, FOLK } from './senat.js';
+import { innerWall, WTOP } from './nikol.js';
 import { post, pylons } from './post.js';
 
 const TAU = Math.PI * 2, G0 = L.plaza;
@@ -43,7 +44,7 @@ export const garden = (x, z) => signed(BROW, x, z) > .6 && signed(WALL, x, z) < 
 function terrain() {
   const ax = (a, b, fine, lim) => { const v = []; for (let q = 0; q <= lim; q += fine) v.push(q); let s = fine; while (v[v.length - 1] < b) { s *= 1.12; v.push(v[v.length - 1] + s); } let w = [0], n = fine; const u = []; for (let q = 0; q <= lim; q += fine) u.push(-q); s = fine; while (u[u.length - 1] > a) { s *= 1.12; u.push(u[u.length - 1] - s); } return [...u.slice(1).reverse(), ...v]; };
   const span = (a, b, st) => Array.from({ length: Math.round((b - a) / st) + 1 }, (_, i) => a + i * st), uniq = a => [...new Set(a.map(q => +q.toFixed(2)))].sort((p, q) => p - q);
-  const xs = uniq([...ax(-520, 480, 1.6, 40), -18.8, -18.35, 18.35, 18.8, -4.5, 4.5, -10.9, 10.9, -14.9, 14.9, -15.3, 15.3, ...span(-90, -42, 2)]), zs = uniq([...ax(-620, 660, 1.6, 40), -18.5, -18.3, -17.9, -19.3, -19.42, 10.05, 10.35, 14.55, 14.2, ...span(-66, -42, 1.6)]);
+  const xs = uniq([...ax(-520, 480, 1.6, 40), -18.8, -18.35, 18.35, 18.8, -4.5, 4.5, -10.9, 10.9, -14.9, 14.9, -15.3, 15.3, ...span(-90, -42, 2), ...span(-170, -112, 2)]), zs = uniq([...ax(-620, 660, 1.6, 40), -18.5, -18.3, -17.9, -19.3, -19.42, 10.05, 10.35, 14.55, 14.2, ...span(-66, -42, 1.6), ...span(392, 592, 8)]);
   const P = [], N = [], C = [], U = [], I = [], W = xs.length, col = new T.Color(), c2 = new T.Color();
   const hid = (x, z) => (Math.abs(x) < 18.5 && z > -18.1 && z < 10.2) || (Math.abs(x) < 14.95 && z >= 10.2 && z < 14.4) || (Math.abs(x) < 4.6 && z > -19.36 && z <= -18.1);
   for (const z of zs) for (const x of xs) {
@@ -81,11 +82,12 @@ function walls(B) {
   for (let i = 0; i + 1 < WALL.length; i++) {
     const [ax, az] = WALL[i], [bx, bz] = WALL[i + 1], l = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l, n = Math.max(1, Math.round(l / 16));
     for (let k = 0; k < n; k++) {
-      const p = [ax + dx * l * k / n, az + dz * l * k / n], q = [ax + dx * l * (k + 1) / n, az + dz * l * (k + 1) / n], N0 = k ? WN[i] : joint(i, WN[i]), N1 = k < n - 1 ? WN[i] : joint(i + 1, WN[i]), yb = a => { const N = a === p ? N0 : N1; return ground(a[0] + N[0] * 3, a[1] + N[1] * 3); }, far = az > 300, dn = far ? 27 : 13, top = a => far ? 5.6 : Math.min(-7.2, yb(a) + 8.6) + (a[0] < -120 ? Math.max(0, (Math.min(172, a[1]) + 60) * .055) : 0), y0 = top(p), y1 = top(q), O = 1.9, S = (a, s, y) => { const N = a === p ? N0 : N1; return [a[0] + N[0] * O * s, y, a[1] + N[1] * O * s]; };
-      for (const s of [-1, 1]) B.quad(K, S(p, s, y0 - dn), S(q, s, y1 - dn), S(q, s, y1), S(p, s, y0), [-dz * s, 0, dx * s], { seg: 20 }); B.quad(K, S(p, -1, y0), S(q, -1, y1), S(q, 1, y1), S(p, 1, y0), [0, 1, 0], { seg: 40 });
-      const m = Math.round(l / n / 2.7); for (let j = 0; j < m; j++) { const t = (j + .5) / m, c = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], y = y0 + (y1 - y0) * t; if (Math.hypot(c[0] + 189.1, c[1] - 150) < 3.6) continue; const F = (u, v, w) => [c[0] + dx * u + dz * (1.45 + w), y + v, c[1] + dz * u - dx * (1.45 + w)]; B.plate(K, F, [[-.85, 0], [.85, 0], [.85, 2.35], [0, 1.6], [-.85, 2.35]], -.35, .35); }
+      const p = [ax + dx * l * k / n, az + dz * l * k / n], q = [ax + dx * l * (k + 1) / n, az + dz * l * (k + 1) / n], N0 = k ? WN[i] : joint(i, WN[i]), N1 = k < n - 1 ? WN[i] : joint(i + 1, WN[i]), yb = a => { const N = a === p ? N0 : N1; return ground(a[0] + N[0] * 3, a[1] + N[1] * 3); }, far = az > 300, dn = far ? 27 : 13, top = a => far ? G0 + WTOP : Math.min(-7.2, yb(a) + 8.6) + (a[0] < -120 ? Math.max(0, (Math.min(172, a[1]) + 60) * .055) : 0), y0 = top(p), y1 = top(q), O = 1.9, S = (a, s, y) => { const N = a === p ? N0 : N1; return [a[0] + N[0] * O * s, y, a[1] + N[1] * O * s]; };
+      for (const s of i === 11 ? [1] : [-1, 1]) B.quad(K, S(p, s, y0 - dn), S(q, s, y1 - dn), S(q, s, y1), S(p, s, y0), [-dz * s, 0, dx * s], { seg: 20 }); B.quad(K, S(p, -1, y0), S(q, -1, y1), S(q, 1, y1), S(p, 1, y0), [0, 1, 0], { seg: 40 });
+      const m = Math.round(l / n / (far ? 1.95 : 2.7)), zub = far ? [[-.62, 0], [.62, 0], [.62, 2.4], [0, 1.65], [-.62, 2.4]] : [[-.85, 0], [.85, 0], [.85, 2.35], [0, 1.6], [-.85, 2.35]]; for (let j = 0; j < m; j++) { const t = (j + .5) / m, c = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], y = y0 + (y1 - y0) * t; if (Math.hypot(c[0] + 189.1, c[1] - 150) < 3.6) continue; const e = far ? -1.45 : 1.45, F = (u, v, w) => [c[0] + dx * u + dz * (e + w), y + v, c[1] + dz * u - dx * (e + w)]; B.plate(K, F, zub, -.35, .35); }
     }
   }
+  innerWall(B, WALL[11], WALL[12], WN[11].map(q => -q));      // WN смотрит наружу
   kremlinTowers(B); { const i = FOOT.length; spasskaya(B, FOOT, -195, 172); for (let j = i; j < FOOT.length; j++) FOOT[j].tag = 'spasskaya'; }
 }
 
