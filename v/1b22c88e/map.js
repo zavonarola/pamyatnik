@@ -2,9 +2,12 @@
 import { L } from './geometry.js';
 import { FOOT, FENCE, BROW, ELENA, ground, garden } from './city.js';
 import { EDGE, stand } from './walk.js';
+import { KRP } from './senat.js';
 import { pal, inYard, YARD } from './bkd.js';
+import { OLD, tr, nb } from './orf.js';
+import { MAPO, NAMEO } from './old.js';
 
-const C = .807, S = .59, G0 = L.plaza, U0 = -398, U1 = 232, V0 = -366, V1 = 214;      // окно карты в метрах: восток и юг от памятника
+const C = .807, S = .59, G0 = L.plaza, U0 = -398, U1 = 232, V0 = -492, V1 = 206;      // окно карты в метрах: восток и юг от памятника
 const toMap = (x, z) => [-C * x - S * z, S * x - C * z], toWorld = (u, v) => [-C * u + S * v, -S * u - C * v];
 const inside = (P, x, z) => { let r = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, az] = P[i], [bx, bz] = P[j]; if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) r = !r; } return r; };
 const spasAt = (x, z) => [262.12 - .9605 * x + .2781 * z, 176.72 - .2781 * x - .9605 * z], SPAS = [[-14.4, -9], [-9, -9], [-9, -12.8], [6, -12.8], [8.4, -6], [8.4, 6], [6, 12.8], [-14.4, 12.8]].map(p => spasAt(...p));
@@ -13,8 +16,8 @@ const GAL = [[-15.3, 15.4], [-15.3, -15.1], [15.3, -15.1], [15.3, 15.4], [10.8, 
 const RING = [[-60, -359], [56, -254], [88, -171], [117, -103], [174, 55], [99, 60], [-5, 74], [-93, 88], [-177, 105], [-335, 177], [-433, 245], [-503, 153], [-490, 99], [-435, -37], [-376, -223], [-310, -384], [-250, -540], [-170, -471]];   // стена от Сенатской башни по часовой стрелке, снято с карты OpenStreetMap
 const BANK = [[260, 112], [40, 138], [-61, 148], [-192, 172], [-335, 228], [-470, 300]];
 const YARDP = [[0, 2], [1, 2], [1, 3], [0, 3]].map(([a, b]) => pal(YARD[a], YARD[b]));
-// главные места: номер на карте, имя, что с ним стало, вид из списка, где стоит
-export const MAIN = [['Памятник Александру II', 'Разрушен большевиками в 1918 и 1928 годах', 1, 'С плаца', 0, 0], ['Царь-колокол', 'Сохранился, стоит у Ивана Великого', 0, 'Царь-колокол', 75.81, 121.55], ['Спас на Бору', 'Разрушен большевиками в 1933 году', 1, 'Спас на Бору', 262, 176.7], ['Царь-пушка', 'Сохранилась, с 1960 года стоит у Ивана Великого', 0, 'Царь-пушка', 47.3, 268.7], ['Архангельский собор', 'Сохранился, внутрь можно войти', 0, 'Архангельский собор', 146.8, 93.4], ['Константин и Елена', 'Церковь разрушена большевиками в 1928 году', 1, 'Константин и Елена', -53, -41.5], ['Иван Великий', 'Сохранился, на галерею можно подняться', 0, 'Иван Великий', 90.74, 125.32]];
+// главные места: имя, что с ним стало, снесено ли, вид из списка, где стоит; старые имена в old.js
+export const MAIN = [['Памятник Александру II', 'Разрушен большевиками в 1918 и 1928 годах', 1, 'С плаца', 0, 0], ['Царь-колокол', 'Сохранился, стоит у Ивана Великого', 0, 'Царь-колокол', 75.81, 121.55], ['Спас на Бору', 'Разрушен большевиками в 1933 году', 1, 'Спас на Бору', 262, 176.7], ['Царь-пушка', 'Сохранилась, с 1960 года стоит у Ивана Великого', 0, 'Царь-пушка', 47.3, 268.7], ['Архангельский собор', 'Сохранился, внутрь можно войти', 0, 'Архангельский собор', 146.8, 93.4], ['Константин и Елена', 'Церковь разрушена большевиками в 1928 году', 1, 'Константин и Елена', -53, -41.5], ['Иван Великий', 'Сохранился, на галерею можно подняться', 0, 'Иван Великий', 90.74, 125.32], ['Крест Великого Князя', 'Разрушен большевиками в 1918 году', 1, 'Крест великого князя', KRP[0], KRP[1]]];
 const NAMES = [['Большой Кремлёвский', -298, 60, 'дворец'], ['Успенский', -221, -69, 'собор'], ['Чудов', -150, -158, 'монастырь'], ['Вознесенский', -8, -230, 'монастырь'], ['Малый Николаевский', -36, -133, 'дворец'], ['Спасская', 17, -268, 'башня'], ['Василий', 162, -253, 'Блаженный'], ['Сенат', -118, -318], ['Арсенал', -306, -262], ['Казармы', -262, -180]];
 
 function paint(x, s, big) {                                              // x: холст, s: точек на метр; земля, вода, стены, дома
@@ -30,8 +33,8 @@ function paint(x, s, big) {                                              // x: �
   x.beginPath(); x.arc(75.81, 121.55, 5, 0, 7); x.fillStyle = '#e6e9e0'; x.fill(); x.beginPath(); x.arc(75.81, 121.55, 3.3, 0, 7); x.fillStyle = '#a8843c'; x.fill(); x.restore();
   if (!big) return;
   const put = (t, u, v, o = {}) => { x.save(); x.translate((u - U0) * s, (v - V0) * s); x.rotate(o.a || 0); x.font = o.f; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; if (o.w) { x.lineWidth = o.w; x.strokeStyle = o.k; x.strokeText(t, 0, 0); } x.fillStyle = o.c || '#fff'; x.fillText(t, 0, 0); x.restore(); };
-  const k = big, serif = n => `italic ${n * k}px "Old Standard TT",Georgia,serif`; put('Москва-река', 20, 184, { f: serif(17), c: '#e4f2f4', a: -.105 }); put('Тайницкий сад', -72, 62, { f: serif(14), c: '#cfe6cf', a: -.2 }); if (s / k > .8) put('Красная площадь', 150, -322, { f: serif(17), c: '#d5e3e2' });
-  if (s / k > .8) for (const [a, u, v, b] of NAMES) { const o = { f: `600 ${11 * k}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`, c: '#10363a', w: 3.4 * k, k: 'rgba(240,243,236,.92)' }; if (b) { put(a, u, v - 6.4 * k / s, o); put(b, u, v + 6.4 * k / s, o); } else put(a, u, v, o); }
+  const k = big, serif = n => `italic ${n * k}px "Old Standard TT",Georgia,serif`; put(tr('Москва-река'), 20, 184, { f: serif(17), c: '#e4f2f4', a: -.105 }); put(tr('Тайницкий сад'), -72, 62, { f: serif(14), c: '#cfe6cf', a: -.2 }); if (s / k > .8) put(tr('Красная площадь'), 150, -322, { f: serif(17), c: '#d5e3e2' });
+  if (s / k > .8) NAMES.forEach(([a0, u, v, b0], i) => { const [a, b] = OLD ? NAMEO[i] : [a0, b0], o = { f: `600 ${11 * k}px system-ui,-apple-system,"Segoe UI",Roboto,Yat,sans-serif`, c: '#10363a', w: 3.4 * k, k: 'rgba(240,243,236,.92)' }; if (b) { put(a, u, v - 6.4 * k / s, o); put(b, u, v + 6.4 * k / s, o); } else put(a, u, v, o); });
   x.save(); x.translate(26 * k, 34 * k); x.fillStyle = '#f0cf85'; x.beginPath(); x.moveTo(0, -20 * k); x.lineTo(7 * k, 2 * k); x.lineTo(0, -3 * k); x.lineTo(-7 * k, 2 * k); x.fill(); x.font = `700 ${15 * k}px "Old Standard TT",serif`; x.textAlign = 'center'; x.fillText('С', 0, 17 * k); x.restore();
 }
 
@@ -52,22 +55,25 @@ function spot(x, z) {
 export function initMap({ touch, jump, view, opened }) {
   const $ = i => document.getElementById(i), dpr = Math.min(2, devicePixelRatio || 1), mini = $('plan'), small = $('planC'), big = $('map'), wrap = $('mapW'), sheet = $('mapC'); let k = touch ? 1.2 : 1.5, box = [160, 150], pos = [0, 0, 0], scale = 1;
   const redraw = () => { const w = (U1 - U0) * k, h = (V1 - V0) * k; small.width = w * dpr; small.height = h * dpr; small.style.width = w + 'px'; small.style.height = h + 'px'; paint(small.getContext('2d'), k * dpr, 0); }; redraw();
-  const dots = MAIN.map((m, i) => { const e = document.createElement('i'); e.textContent = i + 1; mini.append(e); return [e, ...toMap(m[4], m[5])]; }), pins = MAIN.map((m, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pin'; b.textContent = i + 1; b.setAttribute('aria-label', m[0]); b.onclick = () => pickMain(i); wrap.append(b); return b; });
-  $('mapL').querySelector('ol').innerHTML = MAIN.map((m, i) => `<li><button type="button"><i>${i + 1}</i><b>${m[0]}</b><span${m[2] ? ' class="lost"' : ''}>${m[1]}</span></button></li>`).join(''); [...$('mapL').querySelectorAll('li button')].forEach((b, i) => { b.onclick = () => pickMain(i); });
+  const dots = MAIN.map((m, i) => { const e = document.createElement('i'); e.textContent = i + 1; mini.append(e); return [e, ...toMap(m[4], m[5])]; }), pins = MAIN.map((m, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pin'; b.textContent = i + 1; b.onclick = () => pickMain(i); wrap.append(b); return b; });
+  const names = () => {                                                   // список и подписи, заново при смене правописания
+    $('mapL').querySelector('ol').innerHTML = MAIN.map((m, i) => { const [a, b] = OLD ? MAPO[m[3]] : m; pins[i].setAttribute('aria-label', a); return `<li><button type="button"><i>${i + 1}</i><b>${nb(a)}</b><span${m[2] ? ' class="lost"' : ''}>${b.replace(/ (?=год)/, '\u00a0')}</span></button></li>`; }).join(''); [...$('mapL').querySelectorAll('li button')].forEach((b, i) => { b.onclick = () => pickMain(i); });
+    note(); if (!big.hidden) fit();
+  }, note = bad => { const n = $('mapN'); n.textContent = tr(bad ? 'Сюда не дойти: выберите место на плацу, во дворе или в саду.' : 'Нажмите на памятник или на любое место плаца, двора и сада, чтобы сразу оказаться там.'); n.classList.toggle('no', !!bad); };
   const arrow = '<svg viewBox="-20 -20 40 40" aria-hidden="true"><path d="M0 0L-8 -17A19 19 0 0 1 8 -17Z" fill="#ecc979" opacity=".6"/><circle r="5" fill="#fff"/><circle r="3.6" fill="#c2473a"/></svg>'; $('planMe').innerHTML = $('mapMe').innerHTML = arrow;
   const close = () => { if (big.hidden) return false; big.hidden = true; return true; }, pickMain = i => { close(); view(MAIN[i][3]); };
   const fit = () => {                                                     // размер большой карты под экран: сначала список, карте всё остальное
-    const W = innerWidth, H = innerHeight, side = W > H * 1.15, L = $('mapL'); wrap.style.width = wrap.style.height = side ? '0' : 'min(100%, 300px)'; if (!side) wrap.style.height = '0'; const w = side ? Math.min(W - L.offsetWidth - 60, 900) : Math.min(W - 48, 900), h = side ? H - 42 : Math.max(150, H - 60 - L.scrollHeight); scale = Math.min(w / (U1 - U0), h / (V1 - V0)); wrap.classList.toggle('tiny', scale < .5); const cw = Math.round((U1 - U0) * scale), ch = Math.round((V1 - V0) * scale); wrap.style.width = cw + 'px'; wrap.style.height = ch + 'px'; sheet.width = cw * dpr; sheet.height = ch * dpr; paint(sheet.getContext('2d'), scale * dpr, dpr * Math.max(.72, Math.min(1, scale)));
+    const W = innerWidth, H = innerHeight, side = W > H * 1.15, L = $('mapL'); wrap.style.width = wrap.style.height = side ? '0' : 'min(100%, 300px)'; if (!side) wrap.style.height = '0'; const w = side ? Math.min(W - L.offsetWidth - 60, 900) : Math.min(W - 48, 900), h = side ? H - 42 : Math.max(150, H * .34, H - 60 - L.scrollHeight); scale = Math.min(w / (U1 - U0), h / (V1 - V0)); wrap.classList.toggle('tiny', scale < .5); const cw = Math.round((U1 - U0) * scale), ch = Math.round((V1 - V0) * scale); wrap.style.width = cw + 'px'; wrap.style.height = ch + 'px'; sheet.width = cw * dpr; sheet.height = ch * dpr; paint(sheet.getContext('2d'), scale * dpr, dpr * Math.max(.72, Math.min(1, scale)));
     const Q = MAIN.map(m => { const [u, v] = toMap(m[4], m[5]); return [(u - U0) * scale, (v - V0) * scale]; }), D = (pins[0].offsetWidth || 40) * .80;      // соседние номера раздвигаются, чтобы не закрывать друг друга
     for (let n = 0; n < 40; n++) for (let i = 0; i < Q.length; i++) for (let j = i + 1; j < Q.length; j++) { const a = Q[i], b = Q[j], x = b[0] - a[0], y = b[1] - a[1], d = Math.hypot(x, y) || .01; if (d < D) { const g = (D - d) / 2 / d; a[0] -= x * g; a[1] -= y * g; b[0] += x * g; b[1] += y * g; } }
     pins.forEach((b, i) => { b.style.left = Q[i][0] + 'px'; b.style.top = Q[i][1] + 'px'; }); me();
   };
   const me = () => { const [u, v, a] = pos, e = $('mapMe'), out = u < U0 || u > U1 || v < V0 || v > V1; e.style.display = out ? 'none' : ''; e.style.transform = `translate(${(u - U0) * scale}px,${(v - V0) * scale}px) rotate(${a}deg)`; };
-  const open = () => { opened(); big.hidden = false; fit(); $('mapX').focus({ preventScroll: true }); };
+  const open = () => { opened(); note(); big.hidden = false; fit(); $('mapX').focus({ preventScroll: true }); };
   mini.onclick = $('mapB').onclick = open; $('mapX').onclick = close; big.addEventListener('pointerdown', e => { if (e.target === big) close(); });
-  sheet.addEventListener('click', e => { const b = sheet.getBoundingClientRect(), [x, z] = toWorld((e.clientX - b.left) / scale + U0, (e.clientY - b.top) / scale + V0), q = spot(x, z), n = $('mapN'); if (!q) { n.textContent = 'Сюда не дойти: выберите место на плацу, во дворе или в саду.'; n.classList.add('no'); return; } close(); jump(q); });
+  sheet.addEventListener('click', e => { const b = sheet.getBoundingClientRect(), [x, z] = toWorld((e.clientX - b.left) / scale + U0, (e.clientY - b.top) / scale + V0), q = spot(x, z); if (!q) { note(true); return; } close(); jump(q); });
   addEventListener('resize', () => { box = [mini.clientWidth || 160, mini.clientHeight || 150]; if (!big.hidden) fit(); }); box = [mini.clientWidth || 160, mini.clientHeight || 150];
-  return { close, open, redraw, toggle: () => { if (!close()) open(); }, isOpen: () => !big.hidden, spot,
+  names(); return { close, open, redraw, names, toggle: () => { if (!close()) open(); }, isOpen: () => !big.hidden, spot,
     update(x, z, yaw) {
       const [u, v] = toMap(x, z), sn = Math.sin(yaw), cs = Math.cos(yaw), a = Math.atan2(C * sn + S * cs, S * sn - C * cs) * 57.29578; if (Math.abs(u - pos[0]) < .02 && Math.abs(v - pos[1]) < .02 && Math.abs(a - pos[2]) < .3) return; pos = [u, v, a]; const [w, h] = box;
       small.style.transform = `translate(${(w / 2 - (u - U0) * k).toFixed(1)}px,${(h / 2 - (v - V0) * k).toFixed(1)}px)`; $('planMe').style.transform = `rotate(${a.toFixed(1)}deg)`;

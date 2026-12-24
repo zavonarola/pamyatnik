@@ -123,7 +123,7 @@ function win(B, w, u, y, ww, h, kind = 0, m = 'winS') {                // окн
 }
 function front(B, w, o) {                                              // фасад: стена, пояса, ряды окон, лопатки, карниз с сухариками
   const h = w.l / 2; rectF(B, o.m || Y, w, -h, h, 0, o.H); for (const [y0, y1, t, k] of o.belts || []) bar(B, W, w, -h - (k ? t : 0), h + (k ? t : 0), y0, y1, t, { noSides: !k }); const n = o.n ?? Math.max(1, Math.round((w.l - 1.6) / o.step)), st = (w.l - 1.6) / n, X = Array.from({ length: n }, (_, i) => -h + .8 + (i + .5) * st), hid = u => (o.skip || []).some(([a, b]) => u > a && u < b);
-  for (const [y, ww, hh, kind] of o.rows) for (const u of X) if (!hid(u)) win(B, w, u, y, ww, hh, kind);
+  for (const [y, ww, hh, kind, dt = 0] of o.rows) { const q = dt ? { ...w, F: (u, v, t) => w.F(u, v, t + dt) } : w; for (const u of X) if (!hid(u)) win(B, q, u, y, ww, hh, kind); }      // dt: стена в этом ярусе толще
   if (o.les) for (let i = 0; i <= n; i++) { const u = -h + .8 + i * st, [y0, y1, ww] = o.les; if (hid(u)) continue; bar(B, W, w, Math.max(-h, u - ww / 2), Math.min(h, u + ww / 2), y0, y1, .11, { top: false, bot: false }); bar(B, W, w, Math.max(-h, u - ww / 2 - .08), Math.min(h, u + ww / 2 + .08), y1 - .38, y1, .19); }
   for (const [y, k] of o.corn || []) { cornice(B, W, w, [[0, y], [.10, y + .04 * k], [.10, y + .55 * k], [.22, y + .62 * k], [.22, y + .78 * k], [.62 * Math.sqrt(k), y + .98 * k], [.62 * Math.sqrt(k), y + 1.14 * k], [0, y + 1.2 * k]], o.k ?? 1); const q = Math.round(w.l / .62); for (let i = 0; i < q; i++) { const u = -h + (i + .5) * w.l / q; bar(B, W, w, u - .13, u + .13, y + .62 * k, y + .84 * k, .40 * Math.sqrt(k), { top: false }); } }
 }
