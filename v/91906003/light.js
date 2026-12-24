@@ -48,16 +48,17 @@ ${full ? `float lampShade( int k, vec3 d, float nl ) {                       // 
 }` : ''}
 `;
   const f = C.lights_fragment_begin, a = f.indexOf('getDirectionalLightInfo( directionalLight, directLight );'), b = f.indexOf('#pragma unroll_loop_end', a), e = f.indexOf('#endif', b) + 6;
+  /* у самого фонаря свет ослаблен, иначе его собственная рама горит белым; на телефоне карт теней от фонарей нет, поэтому столб под дном фонаря и труба над крышкой затенены расчётом */
   const lampBody = `
 #if defined( RE_Direct )
 if ( uMisc.y > .001 ) {
   ivec2 ci = ivec2( floor( ( wpL - vec3( lgO.x, 0., lgO.y ) ).xz * lgO.z ) );
   if ( ci.x >= 0 && ci.y >= 0 && ci.x < int( lgO.w ) && ci.y < int( lgO.w ) ) {
     vec4 id = texelFetch( lgT, ci, 0 );
-    for ( int j = 0; j < ${touch ? 2 : 4}; j ++ ) {
+    for ( int j = 0; j < ${touch ? 3 : 4}; j ++ ) {
       int k = int( id[ j ] + .5 ) - 1; if ( k < 0 ) break; vec3 D = lpP[ k ].xyz - wpL; D -= nwL * ( .012 + .011 * length( D ) ); float d2 = dot( D, D ), R2 = lpP[ k ].w * lpP[ k ].w, w = 1. - d2 * d2 / ( R2 * R2 );
       if ( w <= 0. || lpC[ k ].a <= 0. ) continue; vec3 Ld = D * inversesqrt( d2 ); float nl = dot( nwL, Ld ); if ( nl <= 0. ) continue;
-      directLight.color = lpC[ k ].rgb * ( w * w / ( d2 + .5 ) )${full ? ' * lampShade( k, - D, nl )' : ''}; directLight.direction = normalize( ( viewMatrix * vec4( Ld, 0. ) ).xyz ); directLight.visible = true;
+      directLight.color = lpC[ k ].rgb * ( w * w * d2 / ( ( d2 + .5 ) * ( d2 + .22 ) ) )${full ? ' * lampShade( k, - D, nl )' : ' * ( d2 < 2.2 && lpP[ k ].w > 24.5 ? 1. - smoothstep( .80, .96, max( Ld.y, d2 > .2 ? - 1.25 * Ld.y : 0. ) ) : 1. )'}; directLight.direction = normalize( ( viewMatrix * vec4( Ld, 0. ) ).xyz ); directLight.visible = true;
       RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
     }
   }
