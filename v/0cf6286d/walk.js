@@ -18,7 +18,7 @@ function lay(q, X0, Z0, NX, NZ) {                  // разложить тре�
 }
 const tris = (list, top) => { const q = []; for (const g of list) { const p = g.attributes.position.array, x = g.index.array; for (let i = 0; i < x.length; i += 3) { const a = x[i] * 3, b = x[i + 1] * 3, c = x[i + 2] * 3; if (Math.min(p[a + 1], p[b + 1], p[c + 1]) < top) q.push(p[a], p[a + 1], p[a + 2], p[b], p[b + 1], p[b + 2], p[c], p[c + 1], p[c + 2]); } } return q; };
 export function solid(geos) { FLD[0] = lay(tris(Object.entries(geos).filter(e => SOLID.test(e[0])).map(e => e[1]), 5.6), -25, -26, 100, 92); }
-export function solidAt(k, list, x, z, r) { FLD[k] = lay(tris(list, P + 4.5), x - r, z - r, r * 4, r * 4); }   // k: 1 Царь-колокол, 2 Спас на Бору, 3 площадка у казарм, 4 Архангельский собор, 5 церковь Константина и Елены
+export function solidAt(k, list, x, z, r, top = 4.5) { FLD[k] = lay(tris(list, P + top), x - r, z - r, r * 4, r * 4); }   // k: 1 Царь-колокол, 2 Спас на Бору, 3 площадка у казарм, 4 Архангельский собор, 5 церковь Константина и Елены, 6 Иван Великий
 export function openFoot(f) { f.free = true; SEG = null; }                 // у этой постройки теперь свои стены из треугольников, контур плана больше не преграда
 export const solidBell = (list, x, z) => solidAt(1, list, x, z, 8);
 function near(x, z, r, f) {                        // треугольники, чьи клетки задевает круг
