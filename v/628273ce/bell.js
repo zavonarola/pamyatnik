@@ -5,7 +5,7 @@ import { canvas, texture, speckle, blot, rnd, std } from './textures.js';
 import { BELL } from './bell-data.js';
 
 const TAU = Math.PI * 2, D = Math.PI / 180, SEC = TAU / 16, G0 = L.plaza, PH = 1.47, AP = 3.65, S1 = BELL.s1, S2 = BELL.s2;
-export const BX = 70, BZ = 122.8, A0 = -120 * D;                   // место с генплана; пролом смотрит на восток-юго-восток
+export const BX = 75.81, BZ = 121.55, A0 = -70 * D;                    // место и поворот посчитаны по снимкам 1882, 1900 и 1910 годов: колокол в 4 м от столпа, пролом смотрит на юг
 const th = p => A0 - p, sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
 const TB = new Int16Array(Uint8Array.from(atob(BELL.t), c => c.charCodeAt(0)).buffer), pr = new Float64Array(7);
 function prof(s) { const f = Math.max(0, Math.min(BELL.n - 1.001, s / BELL.ds)), i = f | 0, t = f - i; for (let k = 0; k < 7; k++) pr[k] = mix(TB[i * 7 + k], TB[i * 7 + 7 + k], t) / BELL.k; return pr; }   // r, y, nr, ny, пояски, r и y внутри
@@ -14,14 +14,14 @@ const h3 = (x, y, z) => { let n = Math.imul(x, 374761393) + Math.imul(y, 6682652
 function vn(x, y, z) { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), f = t => t * t * (3 - 2 * t), u = f(x - i), v = f(y - j), w = f(z - k), l = (a, b, c) => mix(h3(a, b, c), h3(a + 1, b, c), u); return mix(mix(l(i, j, k), l(i, j + 1, k), v), mix(l(i, j, k + 1), l(i, j + 1, k + 1), v), w); }
 
 /* --- пролом: высота края над губой по углу, градусы и метры */
-const HOLE = [[-16.2, 0], [-15.8, .55], [-15.2, 1.1], [-14.9, 1.6], [-14.2, 1.93], [-9, 2.06], [-3, 2.16], [4, 2.2], [11, 2.2], [15, 2.17], [18, 2.0], [24, 1.66], [31, 1.28], [38, .92], [44, .6], [49, .3], [52.6, 0]];
+const HOLE = [[-18.6, 0], [-17.6, .45], [-16.2, .9], [-14.6, 1.4], [-13, 1.9], [-8, 2.04], [-2, 2.13], [4, 2.17], [9, 2.15], [12, 2.05], [15, 1.86], [18, 1.6], [20.6, 1.3], [22.8, 1.0], [25, .66], [27, .32], [28.8, 0]];      // снято со снимка 1900 года: внизу 2,7 м
 const P0 = HOLE[0][0] * D, P1 = HOLE[16][0] * D;
 function outline(step) {                                            // край излома с мелкими зазубринами: [phi, s]
   const o = [[P0, 0]]; for (let i = 0; i + 1 < HOLE.length; i++) { const [a, y0] = HOLE[i], [b, y1] = HOLE[i + 1], n = Math.max(1, Math.round(Math.hypot((b - a) * .055, y1 - y0) / step)); for (let k = 1; k <= n; k++) { const t = k / n; let p = mix(a, b, t), y = mix(y0, y1, t); if (i < 16 && !(i === 15 && k === n)) { const w = step < .1 ? 1 : .5; if (i < 4) p += h3(i, k, 7) * .18 * w; else y += (vn(p * .9, 3, 1) * .035 + h3(i, k, 3) * .014) * w; } o.push([p * D, sOf(Math.max(0, y))]); } }
   for (let i = 1; i < o.length; i++) if (o[i][0] < o[i - 1][0] + .0004) o[i][0] = o[i - 1][0] + .0004; o[o.length - 1][1] = 0;
   const q = [o[0]]; for (let i = 1; i < o.length; i++) { const [a, s] = o[i - 1], [b, t] = o[i]; if ((s - S1) * (t - S1) < 0) { const k = (S1 - s) / (t - s); q.push([mix(a, b, k), S1]); } q.push(o[i]); } return q;
 }
-const lean = p => { const g = (p / D + 540) % 360 - 180; return (g < 6 ? -1.2 * sm(-22, -12, g) * (1 - sm(-10, 6, g)) : 6.5 * sm(8, 34, g) * (1 - sm(54, 84, g))) * D; };   // излом косой: внутри проём уже
+const lean = p => { const g = (p / D + 540) % 360 - 180; return (g < 6 ? -1.2 * sm(-22, -12, g) * (1 - sm(-10, 6, g)) : 6.5 * sm(5, 20, g) * (1 - sm(31, 60, g))) * D; };   // излом косой: внутри проём уже
 
 /* --- развёртка в пространство */
 let HU = null, HL = null;
@@ -37,7 +37,7 @@ function skin(C, rows, low, frag) {                                 // кусо�
   for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i + 1 < W; i++) { const k = Math.max(C[i][1], C[i + 1][1]); if (low ? !frag && k > S1 + 1e-6 : frag && k < S1 + 1e-6) continue; const a = j * W + i, b = a + 1, c = b + W, d = a + W; I.push(a, b, c, a, c, d); }
   return geo(P, N, U, I, { mac: [M, 2], tangent: [G, 4] });
 }
-const HC = (() => { const a = th(15 * D); return [BX + 2.6 * Math.cos(a), G0 + PH + .95, BZ + 2.6 * Math.sin(a), Math.cos(a), Math.sin(a)]; })();
+const HC = (() => { const a = th(5 * D); return [BX + 2.6 * Math.cos(a), G0 + PH + .95, BZ + 2.6 * Math.sin(a), Math.cos(a), Math.sin(a)]; })();
 function sky(x, y, z, nx, ny, nz) { const a = HC[0] - x, b = HC[1] - y, c = HC[2] - z, d2 = a * a + b * b + c * c + .5, d = Math.sqrt(d2); return Math.min(1, .17 + 7.5 * Math.max(0, (a * nx + b * ny + c * nz) / d) * Math.max(0, (a * HC[3] + c * HC[4]) / d) * 3.4 / (Math.PI * d2)); }
 function inside(C, n, frag) {                                       // внутренняя стенка
   const P = [], U = [], I = [], K = [], W = C.length, top = frag ? 0 : 1; for (let j = 0; j <= n + top; j++) for (const [p, cut] of C) { const s = frag ? cut * j / n : mix(cut, S2, Math.min(1, j / n)), q = inner(p, s, cut), a = th(p); if (j > n) { q[0] = BX; q[1] += .03; q[2] = BZ; } P.push(...q); U.push(p * 2.4 / 1.9, s / 1.9); const l = frag ? .85 : sky(q[0], q[1], q[2], -Math.cos(a), 0, -Math.sin(a)); K.push(l, l, l); } n += top;
@@ -52,7 +52,7 @@ function crack(O, n, frag) {                                        // сам и
   for (let i = 0; i + 1 < W; i++) for (let j = 0; j < n; j++) { const a = i * (n + 1) + j, b = a + 1, c = b + n + 1, d = a + n + 1; frag ? I.push(a, b, c, a, c, d) : I.push(a, c, b, a, d, c); } return geo(P, null, U, I);
 }
 /* осколок стоит на земле перед проломом и прислонён к постаменту */
-const FM = (() => { const a = th(17 * D), d = 1.475, m = new T.Matrix4().makeTranslation(d * Math.cos(a), -PH, d * Math.sin(a)), c = new T.Vector3(BX + 3.2 * Math.cos(a), G0 + PH, BZ + 3.2 * Math.sin(a)), t = new T.Vector3(-Math.sin(a), 0, Math.cos(a)); return m.multiply(new T.Matrix4().makeTranslation(c.x, c.y, c.z)).multiply(new T.Matrix4().makeRotationAxis(t, -.012)).multiply(new T.Matrix4().makeTranslation(-c.x, -c.y, -c.z)); })();
+const FM = (() => { const a = th(4 * D), d = 1.475, m = new T.Matrix4().makeTranslation(d * Math.cos(a), -PH, d * Math.sin(a)), c = new T.Vector3(BX + 3.2 * Math.cos(a), G0 + PH, BZ + 3.2 * Math.sin(a)), t = new T.Vector3(-Math.sin(a), 0, Math.cos(a)); return m.multiply(new T.Matrix4().makeTranslation(c.x, c.y, c.z)).multiply(new T.Matrix4().makeRotationAxis(t, -.012)).multiply(new T.Matrix4().makeTranslation(-c.x, -c.y, -c.z)); })();
 
 /* --- корона: восемь ушей, лепестки, держава с крестом */
 const EAR = { o: [[.80, 0], [.805, .10], [.85, .20], [.93, .29], [.985, .37], [1.0, .44], [.975, .515], [.90, .59], [.80, .67], [.72, .735], [.62, .775]], i: [[.50, 0], [.50, .12], [.485, .24], [.45, .34], [.39, .42], [.30, .475], [.20, .50]] };
