@@ -4,8 +4,8 @@
 import * as T from './three.module.min.js';
 
 export const L = {                         // главные уровни и размеры
-  plaza: -0.785, garden: -14.94,           // плац на четыре ступени ниже форума; высота выступа 7 саженей
-  land1: -7.25, land2: -12.79, land3: -14.17,
+  plaza: -0.785, garden: -15.867,          // плац на четыре ступени ниже форума; от плаца до сада 7 саженей (15 м), сверено по снимкам 1898, 1905 и 1920 годов
+  land1: -7.7105, land2: -13.7126, land3: -15.0977,     // площадки боковых лестниц: 45, 39, 9 и 5 ступеней
   rowIn: 11.25, rowOut: 14.6, backIn: -11.1, backOut: -14.45,
   sIn0: -10.65, sIn1: 10.6, bx: 10.8,
   sill: 0.72, spring: 2.78, rArch: 0.84, eave: 4.73, ridge: 6.0,
@@ -490,7 +490,8 @@ function terrace(B) {
   for (const Q of sides) {
     const F = Q.F, a = Q.h ? -Q.h : Q.h0, b = Q.h || Q.h1, P = .5;
     const band = (m, y0, y1, t) => { const ua = a - (Q.h ? t : 0), ub = b + t; B.wallQuad(m, F, ua, ub, y0, y1, t, 1, { seg: 1.6 }); if (t > 0) { B.quad(m, F(ua, y1, 0), F(ub, y1, 0), F(ub, y1, t), F(ua, y1, t), [0, 1, 0], { seg: 4 }); B.quad(m, F(ua, y0, 0), F(ub, y0, 0), F(ub, y0, t), F(ua, y0, t), [0, -1, 0], { seg: 4 }); } };
-    B.wallQuad(K, F, a, b, -14.94, -1.03, 0, 1, { seg: 1.5 });
+    const roll = (y0, y1, t0, t1) => { const O = F(0, 0, 0), h = (y1 - y0) / 2, e = (s, y, t) => { const ua = a - (Q.h ? t : 0); return F(ua + (b + t - ua) * s, y, t); }, n = Math.ceil((b - a) / 1.6); B.patch(S, n, 8, (s, k) => { const q = Math.PI * k, c = -Math.cos(q), z = Math.sin(q); return { p: e(s, y0 + h + h * c, t0 + (t1 - t0) * z), n: norm(sub(F(0, c / h, z / (t1 - t0)), O)) }; }); for (const [y, g] of [[y0, -1], [y1, 1]]) B.patch(S, n, 1, (s, k) => ({ p: e(s, y, t0 * k), n: [0, g, 0] })); };      // пояса на снимке круглые, валиком
+    if (Q.back) lowWall(B, F, a, b); else loopholes(B, F, [6.05, 8.1, 10.15, 12.2], a, b, -15.9, -1.03);
     // верх: белокаменный пояс галереи, кирпич, тяга, навесные бойницы
     band(S, -.56, .02, P); band(S, -1.03, -.8, P + .05);
     { const t = P - .02; B.wallQuad(K, F, a - (Q.h ? t : 0), b + t, -.8, -.56, t, 1); }
@@ -507,50 +508,116 @@ function terrace(B) {
       B.quad(K, F(u0, y0, 0), F(u0, y1, 0), F(u0, y1, t), F(u0, y0, t), sub(F(-e, 0, 0), F(0, 0, 0)), { seg: 9 });
       B.quad(K, F(u0, y0, 0), F(Q.h ? u1 : um, y0, 0), F(Q.h ? u1 : um, y0, t), F(u0, y0, t), [0, -1, 0], { seg: 9 });
     }
-    band(S, -3.5, -3.35, .07); band(S, -4.7, -4.42, .12); band(S, -10.25, -10, .07);
+    band(S, -3.5, -3.35, .07); roll(-4.59, -4.40, .05, .18); band(S, -4.71, -4.625, .07); roll(-10.25, -10, .06, .15);
     if (Q.back) {
-      band(S, -14.17, -13.95, .1);
-      for (const e of [-1, 1]) for (let i = 0; i < 5; i++) loophole(B, F, e * (4.1 + i * 2.05), -6.95);
-      arms(B, F, 0, -6.4, 1);
-      // портал в подвальную часть
-      const G = (u, y, t) => F(u, y, t), pr = .42, ys = -12.72 - .66;
-      slab(B, S, G, -1.66, 1.66, -11.98, -11.8, pr + .06);
-      B.archWall(S, G, 0, 3.2, .72, ys, -11.98, 0, pr, { n: 14, noBack: 1 });
-      for (const e of [-1, 1]) { B.wallQuad(S, G, Math.min(e * .72, e * 1.6), Math.max(e * .72, e * 1.6), -14.17, ys, pr, 1); B.quad(S, G(e * .72, -14.17, 0), G(e * .72, ys, 0), G(e * .72, ys, pr), G(e * .72, -14.17, pr), sub(G(-e, 0, 0), G(0, 0, 0))); B.quad(S, G(e * 1.6, -14.17, 0), G(e * 1.6, -11.98, 0), G(e * 1.6, -11.98, pr), G(e * 1.6, -14.17, pr), sub(G(e, 0, 0), G(0, 0, 0))); }
-      const dr = [[-.72, -14.17], [.72, -14.17]]; for (let i = 0; i <= 12; i++) { const q = Math.PI * i / 12; dr.push([.72 * Math.cos(q), ys + .72 * Math.sin(q)]); } B.plate('door', G, dr, .02, .05, { uv: 1, flat: 1 });
+      arms(B, F);
+      lowPortal(B, F);
     } else {
       // дверь на средней площадке боковой лестницы
-      const uc = 3.2, ys = -5.75, r = .52, fr = [];
+      const uc = 3.2, ys = L.land1 + 1.5, r = .52, fr = [];
       B.archBand(S, F, uc, ys, r, r + .28, 0, .1, { n: 14 });
       for (const e of [-1, 1]) { B.wallQuad(S, F, Math.min(uc + e * r, uc + e * (r + .28)), Math.max(uc + e * r, uc + e * (r + .28)), L.land1, ys, .1, 1); B.quad(S, F(uc + e * (r + .28), L.land1, 0), F(uc + e * (r + .28), ys, 0), F(uc + e * (r + .28), ys, .1), F(uc + e * (r + .28), L.land1, .1), sub(F(e, 0, 0), F(0, 0, 0))); B.quad(S, F(uc + e * r, L.land1, 0), F(uc + e * r, ys, 0), F(uc + e * r, ys, .1), F(uc + e * r, L.land1, .1), sub(F(-e, 0, 0), F(0, 0, 0))); }
       fr.push([uc - r, L.land1], [uc + r, L.land1]); for (let i = 0; i <= 12; i++) { const q = Math.PI * i / 12; fr.push([uc + r * Math.cos(q), ys + r * Math.sin(q)]); } B.plate('door', F, fr, .01, .03, { uv: 1, flat: 1 });
-      for (const u of [6.6, 8.8, 11]) loophole(B, F, u, -6.95);
     }
   }
   for (const e of [-1, 1]) {
-    const k = Math.SQRT1_2, x = e * (lo.x - .1), z = -(lo.z - .1); arms(B, (u, y, t) => [x + e * k * (t + u), y, z - k * (t - u)], 0, -6.4, .8, { t0: -.5, t1: .24, wings: [] });
-    arms(B, (u, y, t) => [e * (lo.x + .02 - u), y, -(lo.z + t)], 0, -6.4, .8, { body: 0, wings: [1] }); arms(B, (u, y, t) => [e * (lo.x + t), y, -(lo.z + .02 - u)], 0, -6.4, .8, { body: 0, wings: [1] });
+    cornerArms(B, e, lo);
   }
   stairs(B);
 }
+
+/* -------- речная стена внизу, по снимку «Заправка в Кремле» 1920 года: кирпич разделён горизонтальными швами, под ним белокаменный цоколь */
+const SEAMS = [-13.143, -12.312, -11.504, -10.636], KP = 1.223, PW = 1.325;       // KP: масштаб снимка по кирпичу, 26,7 см с тонким швом
+function lowWall(B, F, a, b) {
+  const K = 'brick', S = 'sandstone', g = .026, d = .085, base = -13.694, w = PW * KP, o = { seg: 1.5 }, up = (p, q, y0, y1, t = 0) => B.wallQuad(K, F, p, q, y0, y1, t, 1, o), cut = f => { f(a, -w - .2); f(-w - .2, -w); f(w, w + .2); f(w + .2, b); };
+  loopholes(B, F, [0, 1, 2, 3, 4].flatMap(i => [-3.71 - i * 2.055, 3.71 + i * 2.055]), a, b, SEAMS[3] + g, -1.03); up(a, b, SEAMS[2] + g, SEAMS[3] - g); for (const [y0, y1] of [[base, SEAMS[0] - g], [SEAMS[0] + g, SEAMS[1] - g], [SEAMS[1] + g, SEAMS[2] - g]]) cut((p, q) => up(p, q, y0, y1));
+  SEAMS.forEach((y, i) => { const f = (p, q) => { up(p, q, y - g, y + g, -d); for (const h of [-1, 1]) B.quad(K, F(p, y + h * g, -d), F(q, y + h * g, -d), F(q, y + h * g, 0), F(p, y + h * g, 0), [0, -h, 0], o); }; if (i < 2) cut(f); else f(a, b); });
+  for (const [p, q] of [[a - .07, -w + .02], [w - .02, b + .07]]) { B.wallQuad(S, F, p, q, -13.99, -13.90, .055, 1, o); slab(B, S, F, p, q, -15.95, -13.955, .07); slab(B, S, F, p, q, -13.93, -13.76, .07); slab(B, S, F, p - (p < 0 ? .03 : 0), q + (p > 0 ? .03 : 0), -13.76, base, .10); }
+}
+/* -------- нижний вход из сада, по тому же снимку: рама буквой П, круги в углах, арка с профилем и двустворчатая дверь с розетками */
+function lowPortal(B, F) {
+  const S = 'sandstone', Y = L.land3, G = (u, y, t) => F(u * KP, Y + y * KP, t * KP), O = F(0, 0, 0), dir = (u, y, t) => sub(F(u, y, t), O), H = 2.92, ys = 1.65, r = .565, R0 = .825, f = .055, D = -.34;
+  const P = [[0, 0], [0, .12], [.125, .12], [.125, .095], [.14, .095], [.155, .108], [.195, .108], [.205, .098], [.205, .078], [.22, .078], [.235, .09], [.27, .09], [.28, .08], [.28, f]];
+  for (let i = 0; i + 1 < P.length; i++) { const [s0, t0] = P[i], [s1, t1] = P[i + 1], ds = s1 - s0, dt = t1 - t0; for (const e of [-1, 1]) B.quad(S, G(e * (PW - s0), 0, t0), G(e * (PW - s1), 0, t1), G(e * (PW - s1), H - s1, t1), G(e * (PW - s0), H - s0, t0), dir(e * dt, 0, ds), { seg: 1 }); B.quad(S, G(s0 - PW, H - s0, t0), G(PW - s0, H - s0, t0), G(PW - s1, H - s1, t1), G(s1 - PW, H - s1, t1), dir(0, dt, ds), { seg: 1 }); }
+  const q = PW - .28; B.archWall(S, G, 0, q * 2, R0, ys, H - .28, 0, f, { n: 24, noBack: 1, noSoffit: 1 }); for (const e of [-1, 1]) B.wallQuad(S, G, Math.min(e * R0, e * q), Math.max(e * R0, e * q), 0, ys, f, 1);
+  const turn = (cx, cy, A, a0, a1, n, legs) => { for (let i = 0; i + 1 < A.length; i++) { const [r0, t0] = A[i], [r1, t1] = A[i + 1], l = Math.hypot(r1 - r0, t1 - t0), nr = (t1 - t0) / l, nt = (r0 - r1) / l; B.patch(S, n, 1, (p, k) => { const g = a0 + (a1 - a0) * p, c = Math.cos(g), z = Math.sin(g), w = r0 + (r1 - r0) * k; return { p: G(cx + c * w, cy + z * w, t0 + (t1 - t0) * k), n: norm(dir(nr * c, nr * z, nt)) }; }); if (legs) for (const e of [-1, 1]) B.quad(S, G(e * r0, 0, t0), G(e * r1, 0, t1), G(e * r1, cy, t1), G(e * r0, cy, t0), dir(e * nr, 0, nt), { seg: 1 }); } };
+  turn(0, ys, [[R0, f], [R0, .085], [.805, .098], [.785, .098], [.77, .085], [.77, .07], [.755, .07], [.745, .08], [.735, .075], [.735, .062], [r, .062], [r, D]], 0, Math.PI, 24, 1);
+  for (const e of [-1, 1]) turn(e * .79, 2.39, [[.14, f], [.14, .078], [.125, .09], [.108, .078], [.10, .062], [.0001, .07]], 0, Math.PI * 2, 24, 0);
+  // швы между клинчатыми камнями арки и на высоте пяты
+  for (let k = 1; k < 7; k++) { const g = Math.PI * k / 7, c = Math.cos(g), z = Math.sin(g), v = .003, W = (w, m) => G(c * w - z * m, ys + z * w + c * m, .0635); B.quad('seam', W(r, -v), W(.735, -v), W(.735, v), W(r, v), dir(0, 0, 1), { seg: 9 }); }
+  for (const e of [-1, 1]) for (const [u0, u1, t] of [[r, .735, .0635], [R0, q, f + .0015], [PW - .125, PW, .1215]]) B.quad('seam', G(e * u0, ys - .003, t), G(e * u1, ys - .003, t), G(e * u1, ys + .003, t), G(e * u0, ys + .003, t), dir(0, 0, 1), { seg: 9 });
+  const dr = [[-r, .035], [r, .035]]; for (let i = 0; i <= 20; i++) { const g = Math.PI * i / 20; dr.push([r * Math.cos(g), ys + r * Math.sin(g)]); } B.plate('door2', G, dr, D + .01, D + .05, { uv: 1, flat: 1 }); B.wallQuad('brick', G, -.75, .75, -.2, 2.5, D, 1, { seg: 9 });
+  B.quad('greyGranite', G(-r, .035, D), G(r, .035, D), G(r, .035, .03), G(-r, .035, .03), [0, 1, 0]); B.quad('greyGranite', G(-r, 0, .03), G(r, 0, .03), G(r, .035, .03), G(-r, .035, .03), dir(0, 0, 1));
+}
+/* лицо парапета с рядом квадратных ширинок в два уступа. A(u, y, t): t наружу, U: края и середины ширинок */
+function coffers(B, A, u0, u1, y0, y1, C, yc) {
+  const K = 'brick', q = .205, U = [u0, ...C.flatMap(c => [c - q, c + q]), u1], Y = [y0, yc - q, yc + q, y1], n = dirOf(A), g = B.part(K), b = g.p.length / 3, w = U.length;
+  for (const y of Y) for (const u of U) { const p = A(u, y, 0); g.p.push(...p); g.n.push(...n); g.u.push(p[0], p[1]); }
+  for (let j = 0; j < 3; j++) for (let i = 0; i + 1 < w; i++) { if (j === 1 && i % 2) continue; const k = b + j * w + i, t = [[k, k + 1, k + w + 1], [k, k + w + 1, k + w]]; for (const v of t) { const [P0, P1, P2] = v.map(m => g.p.slice(m * 3, m * 3 + 3)); dot(cross(sub(P1, P0), sub(P2, P0)), n) >= 0 ? g.i.push(...v) : g.i.push(v[0], v[2], v[1]); } }
+  for (const c of C) for (const [a, d0, d1, e] of [[q, 0, -.055, .125], [.125, -.055, -.115, 0]]) {
+    for (const h of [-1, 1]) { B.quad(K, A(c + h * a, yc - a, d0), A(c + h * a, yc - a, d1), A(c + h * a, yc + a, d1), A(c + h * a, yc + a, d0), sub(A(-h, 0, 0), A(0, 0, 0)), { seg: 9 }); B.quad(K, A(c - a, yc + h * a, d0), A(c + a, yc + h * a, d0), A(c + a, yc + h * a, d1), A(c - a, yc + h * a, d1), [0, -h, 0], { seg: 9 }); }
+    if (!e) B.quad(K, A(c - a, yc - a, d1), A(c + a, yc - a, d1), A(c + a, yc + a, d1), A(c - a, yc + a, d1), n, { seg: 9 }); else for (const [p, r, s, t] of [[-a, a, -a, -e], [-a, a, e, a], [-a, -e, -e, e], [e, a, -e, e]]) B.quad(K, A(c + p, yc + s, d1), A(c + r, yc + s, d1), A(c + r, yc + t, d1), A(c + p, yc + t, d1), n, { seg: 9 });
+  }
+}
+const dirOf = A => norm(sub(A(0, 0, 1), A(0, 0, 0)));
 
 function slab(B, m, F, u0, u1, y0, y1, t) {   // плита на стене: перёд, верх, низ и торцы
   B.wallQuad(m, F, u0, u1, y0, y1, t, 1, { seg: 2 }); for (const [y, h] of [[y1, 1], [y0, -1]]) B.quad(m, F(u0, y, 0), F(u1, y, 0), F(u1, y, t), F(u0, y, t), [0, h, 0], { seg: 2 });
   for (const [u, e] of [[u0, -1], [u1, 1]]) B.quad(m, F(u, y0, 0), F(u, y1, 0), F(u, y1, t), F(u, y0, t), sub(F(e, 0, 0), F(0, 0, 0)), { seg: 2 });
 }
 
-function loophole(B, F, u, y) {
-  B.plate('dark', F, [[u - .11, y - .5], [u + .11, y - .5], [u + .11, y + .38], [u, y + .56], [u - .11, y + .38]], .004, .012, { flat: 1 });
-  B.plate('sandstone', F, [[u - .2, y - .62], [u + .2, y - .62], [u + .11, y - .5], [u - .11, y - .5]], 0, .06);
+/* бойницы: глубокие окошки уступами, над каждым маленькое гнездо, внизу скошенный белый камень. Места, размер и форма по снимку 1898 года, приведённому к метрам. Стена от yb до yt собирается вокруг них */
+function loopholes(B, F, us, a, b, yb, yt) {
+  const K = 'brick', S = 'sandstone', o = { seg: 1.5 }, D = -.42, O = F(0, 0, 0), dir = (u, y, t) => sub(F(u, y, t), O), Z = us.slice().sort((p, q) => p - q);
+  for (const [y0, y1, h] of [[yb, -7.36, 0], [-7.36, -6.50, .17], [-6.50, -6.32, .11], [-6.32, -6.27, 0], [-6.27, -6.16, .055], [-6.16, yt, 0]]) { let x = a; if (h) for (const u of Z) { B.wallQuad(K, F, x, u - h, y0, y1, 0, 1, o); x = u + h; } B.wallQuad(K, F, x, b, y0, y1, 0, 1, o); }
+  for (const u of Z) {
+    const side = (h, y0, y1) => { for (const e of [-1, 1]) B.quad(K, F(u + e * h, y0, 0), F(u + e * h, y1, 0), F(u + e * h, y1, D), F(u + e * h, y0, D), dir(-e, 0, 0), { seg: 9 }); }, flat = (m, u0, u1, y, s) => B.quad(m, F(u0, y, 0), F(u1, y, 0), F(u1, y, D), F(u0, y, D), [0, s, 0], { seg: 9 });
+    side(.17, -7.36, -6.50); side(.11, -6.50, -6.32); side(.055, -6.27, -6.16); flat(K, u - .17, u - .11, -6.50, -1); flat(K, u + .11, u + .17, -6.50, -1); flat(K, u - .11, u + .11, -6.32, -1); flat(K, u - .055, u + .055, -6.16, -1); flat(K, u - .055, u + .055, -6.27, 1);
+    B.wallQuad('dark', F, u - .17, u + .17, -7.36, -6.16, D, 1, { seg: 9 });
+    B.quad(S, F(u - .17, -7.352, .012), F(u + .17, -7.352, .012), F(u + .17, -7.06, D), F(u - .17, -7.06, D), dir(0, 1, .7), { seg: 9 }); slab(B, S, F, u - .19, u + .19, -7.40, -7.352, .012);
+  }
 }
 
-function arms(B, F, u, y, k, o = {}) {               // щит «конский налобник» с развевающейся лентой
-  const S = 'sandstone', sh = []; const pf = [[0, -1.16], [.3, -1.12], [.36, -.8], [.3, -.45], [.5, .1], [.56, .45], [.44, .8], [.22, .95], [.16, 1.06], [0, 1.1]];
-  pf.forEach(p => sh.push([u + p[0] * k, y + p[1] * k])); pf.slice(1, -1).reverse().forEach(p => sh.push([u - p[0] * k, y + p[1] * k]));
-  const t1 = o.t1 || .16; if (o.body !== 0) { B.plate(S, F, sh, o.t0 || 0, t1); B.plate('ornStone2', F, sh.map(p => [u + (p[0] - u) * .72, y + (p[1] - y) * .78]), t1, t1 + .02, { uv: 1, flat: 1 }); }
-  for (const e of o.wings || [-1, 1]) {
-    const pts = []; for (let i = 0; i <= 22; i++) { const s = i / 22; pts.push([u + e * k * (.12 + 1.28 * s), y + k * (1.05 + .2 * Math.sin(s * 9.4) * (1 - s * .4) - .12 * s)]); }
-    const top = pts.map((p, i) => [p[0], p[1] + .085 * k]), bot = pts.map(p => [p[0], p[1] - .085 * k]).reverse(); B.plate(S, F, top.concat(bot), 0, .12);
+/* щиты с лентами: контур щита, кольцо и ход лент сняты со снимка «Общий вид памятника со стороны Москвы-реки», 1898, приведённого к метрам по поясам и углам стены.
+   Лента: полоса по точкам [u, y, полуширина, вынос лица], по краям рубчик, боковины до стены */
+const HEM = [[-1, -.018], [-.88, 0], [-.72, -.009], [.72, -.009], [.88, 0], [1, -.018]], ROLL = [[-1, -.034], [-.72, -.010], [0, 0], [.72, -.010], [1, -.034]];
+function strand(B, F, P, o = {}) {
+  const S = 'sandstone', C = [], n = o.n || 4, W = o.loop, L = P.length, O = F(0, 0, 0), dir = (u, y, t) => norm(sub(F(u, y, t), O)), G = i => W ? P[(i + L) % L] : P[Math.max(0, Math.min(L - 1, i))], T = o.prof || HEM;
+  for (let i = 0; i < (W ? L : L - 1); i++) { const [a, b, c, d] = [G(i - 1), G(i), G(i + 1), G(i + 2)]; for (let k = 0; k < n; k++) { const t = k / n; C.push([0, 1, 2, 3].map(e => .5 * (2 * b[e] + (c[e] - a[e]) * t + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * t * t + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * t ** 3))); } } C.push(W ? C[0] : P.at(-1));
+  const N = C.length - 1, Q = C.map((_, i) => { const a = i ? C[i - 1] : W ? C[N - 1] : C[0], b = i < N ? C[i + 1] : W ? C[1] : C[N], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; }), bend = Q.map((q, i) => { let z = 0; for (const [a, b] of [[i - 1, i + 1], [i - 2, i + 2]]) { const f = W ? (a + N) % N : Math.max(0, a), g = W ? b % N : Math.min(N, b), l = Math.hypot(C[g][0] - C[f][0], C[g][1] - C[f][1]) || 1; z += Math.asin(Math.max(-1, Math.min(1, Q[f][0] * Q[g][1] - Q[f][1] * Q[g][0]))) / l * C[i][2] / 2; } return W ? 0 : .026 * Math.max(-1, Math.min(1, z * 1.6)); }), at = (i, a, h) => F(C[i][0] + Q[i][0] * a * C[i][2] - (o.mitre && !i ? h : 0), C[i][1] + Q[i][1] * a * C[i][2], h);      // на завитках внутренний край уходит к стене
+  for (let j = 0; j + 1 < T.length; j++) { const [a0, h0] = T[j], [a1, h1] = T[j + 1]; B.patch(S, N, 1, (s, k) => { const i = Math.round(s * N), z = (h1 - h0) / ((a1 - a0) * C[i][2]); const a = a0 + (a1 - a0) * k, v = z - bend[i] / C[i][2]; return { p: at(i, a, C[i][3] + h0 + (h1 - h0) * k - bend[i] * a), n: dir(-Q[i][0] * v, -Q[i][1] * v, 1) }; }); }
+  for (const e of [-1, 1]) B.patch(S, N, 1, (s, k) => { const i = Math.round(s * N); return { p: at(i, e, (C[i][3] + T[0][1] - bend[i] * e) * k), n: dir(Q[i][0] * e, Q[i][1] * e, 0) }; });
+  if (!W) for (const [i, g] of o.mitre ? [[N, 1]] : [[0, -1], [N, 1]]) B.quad(S, at(i, -1, 0), at(i, 1, 0), at(i, 1, C[i][3] - .008 - bend[i]), at(i, -1, C[i][3] - .008 + bend[i]), dir(g * Q[i][1], -g * Q[i][0], 0), { seg: 9 });
+}
+/* сам щит, «конский налобник»: [y, полуширина] сверху вниз, снизу две лапки с выкружкой. e: вынос края, c: выпуклость, wall(u): где стена, neck: докуда поднята шейка, nar: доля ширины, у угловых щитов она меньше */
+export const SHW = [[-5.56, .113], [-5.62, .117], [-5.70, .121], [-5.79, .120], [-5.86, .128], [-5.91, .150], [-5.955, .180], [-6.012, .230], [-6.108, .310], [-6.204, .405], [-6.281, .466], [-6.396, .501], [-6.512, .516], [-6.60, .518], [-6.685, .514], [-6.723, .491], [-6.781, .433], [-6.877, .368], [-6.973, .318], [-7.069, .273], [-7.166, .243], [-7.262, .227], [-7.358, .222]];
+export const SHB = [[0, -7.523], [.07, -7.53], [.145, -7.555], [.212, -7.589], [.235, -7.531]];
+export const NAR = .77;
+function shieldBody(B, F, { m = 'armShield', e, c, wall, neck = 0, flip = 1, nar = 1 }) {
+  const S = 'sandstone', R = (neck ? [[neck, .113]] : []).concat(SHW), M = R.length, X = [-1, -.97, -.902, -.80, -.617, -.298, 0, .298, .617, .80, .902, .97, 1], O = F(0, 0, 0), dir = (u, y, t) => norm(sub(F(u, y, t), O)), low = x => { const a = Math.abs(x); let i = 0; while (i < 3 && a > SHB[i + 1][0]) i++; const [p, q] = [SHB[i], SHB[i + 1]]; return p[1] + (q[1] - p[1]) * Math.min(1, (a - p[0]) / (q[0] - p[0])); };
+  const G = [[-5.56, neck ? .62 : .25], [-5.9, neck ? .72 : .45], [-6.2, .92], [-6.5, 1], [-6.9, .95], [-7.3, .72], [-7.6, .55]], sw = y => { if (y >= G[0][0]) return G[0][1]; for (let i = 0; i + 1 < G.length; i++) if (y >= G[i + 1][0]) return G[i][1] + (G[i + 1][1] - G[i][1]) * (G[i][0] - y) / (G[i][0] - G[i + 1][0]); return G.at(-1)[1]; };
+  const at = (x, j) => { let u, y; if (j < M) { y = R[j][0]; u = x * R[j][1] * nar; } else { const f = (j - M + 1) / 3; u = x * (.222 + .013 * f) * nar; y = -7.358 + (low(x * .235) + 7.358) * f; } const a = Math.abs(x); return [u, y, e + c * sw(y) * (1 - a ** 2.4) - (a > .902 ? .014 * ((a - .902) / .098) ** 2 : 0)]; }, J = M + 2;
+  B.patch(m, X.length - 1, J, (s, t) => { const x = X[Math.round(s * (X.length - 1))], j = Math.round(t * J), p = at(x, j), a = sub(at(Math.min(1, x + .03), j), at(Math.max(-1, x - .03), j)), b = sub(at(x, Math.max(0, j - 1)), at(x, Math.min(J, j + 1))), n = cross(a, b); return { p: F(...p), n: dir(...(n[2] < 0 ? n.map(q => -q) : n)), uv: [.5 + flip * p[0] / nar / 1.10, (p[1] + 7.62) / 2.10] }; });
+  const rim = (P, hint) => { for (let i = 0; i + 1 < P.length; i++) { const [p, q] = [P[i], P[i + 1]]; B.quad(S, F(p[0], p[1], wall(p[0])), F(q[0], q[1], wall(q[0])), F(...q), F(...p), dir(...hint(p, q)), { seg: 9 }); } };
+  for (const g of [-1, 1]) rim(Array.from({ length: J + 1 }, (_, j) => at(g, j)), (p, q) => [g * Math.abs(q[1] - p[1]), (q[0] - p[0]) * g, 0]);
+  rim(X.map(x => at(x, J)), () => [0, -1, 0]); rim(X.map(x => at(x, 0)), () => [0, 1, 0]);
+}
+const mir = (F, g) => (u, y, t) => F(u * g, y, t);
+function arms(B, F) {                               // большой щит посреди стены: кольцо с шишечкой, под ним щит, по сторонам ленты с петлями
+  shieldBody(B, F, { e: .095, c: .085, wall: () => -.01 });
+  for (const g of [-1, 1]) {
+    const W = mir(F, g), wide = P => P.map(([u, y, w, h]) => [u, y, w * 1.07, h]);
+    strand(B, W, wide([[.80, -5.65, .06, .055], [.845, -5.56, .070, .072], [.862, -5.47, .076, .088], [.835, -5.395, .078, .100], [.755, -5.35, .080, .106], [.65, -5.33, .082, .110], [.545, -5.335, .084, .110], [.465, -5.385, .084, .106], [.435, -5.46, .082, .100], [.465, -5.535, .076, .092], [.54, -5.585, .068, .080], [.63, -5.63, .060, .064], [.695, -5.70, .055, .058], [.735, -5.79, .053, .066], [.755, -5.88, .054, .078], [.795, -5.95, .056, .086], [.865, -5.983, .058, .088], [.935, -5.955, .062, .084], [.975, -5.87, .068, .074], [.985, -5.77, .070, .064], [.985, -5.68, .066, .055]]));
+    strand(B, W, wide([[.12, -5.60, .058, .070], [.20, -5.665, .066, .082], [.29, -5.735, .072, .094], [.38, -5.79, .074, .100], [.45, -5.812, .074, .102], [.54, -5.80, .070, .104], [.64, -5.757, .066, .110], [.75, -5.71, .064, .112], [.86, -5.665, .064, .110], [.97, -5.62, .066, .106], [1.06, -5.585, .070, .104], [1.15, -5.578, .076, .106], [1.235, -5.625, .080, .108], [1.268, -5.715, .081, .106], [1.262, -5.81, .080, .100], [1.215, -5.90, .076, .092], [1.14, -5.975, .070, .080], [1.06, -6.04, .066, .066], [.995, -6.08, .06, .055]]));
+    strand(B, W, wide([[.965, -6.075, .046, .075], [1.07, -6.095, .058, .086], [1.155, -6.135, .066, .094], [1.25, -6.19, .076, .102], [1.335, -6.245, .083, .108], [1.405, -6.29, .087, .104]]));
+  }
+  const h = [[.08, -5.585, .055], [.135, -5.535, .050], [.15, -5.465, .047], [.125, -5.395, .055], [.07, -5.345, .068]]; strand(B, F, [[0, -5.595, .06, .135], ...h.map(p => [...p, .135]), [0, -5.325, .076, .135], ...h.slice().reverse().map(p => [-p[0], p[1], p[2], .135])], { loop: 1, prof: ROLL }); { const p = F(0, -5.245, .075); B.ball('sandstone', ...p, .046, 10, 1.15); }
+}
+function cornerArms(B, e, lo) {                     // щиты на углах стены стоят наискось, ленты расходятся по обеим стенам
+  const k = .71, q = Math.SQRT1_2, y0 = -6.87; shieldBody(B, (u, y, t) => [e * (lo.x + (t + u) * k * q), y0 + (y + 7.589) * k, -(lo.z + (t - u) * k * q)], { m: 'armCorner', e: -.055, c: .155, wall: u => -Math.abs(u) - .04, neck: -5.40, flip: e, nar: NAR });
+  for (const F of [(u, y, t) => [e * (lo.x - u), y, -(lo.z + t)], (u, y, t) => [e * (lo.x + t), y, -(lo.z - u)]]) {
+    strand(B, F, [[.76, -5.33, .042, .060], [.86, -5.345, .050, .072], [.93, -5.325, .052, .084], [1.0, -5.285, .055, .092], [1.065, -5.25, .058, .090]]); strand(B, F, [[.77, -5.355, .042, .052], [.87, -5.40, .052, .066], [.94, -5.425, .057, .080], [1.025, -5.45, .062, .086]]);
+    strand(B, F, [[0, -5.285, .085, .090], [.08, -5.285, .085, .090], [.20, -5.30, .086, .092], [.31, -5.335, .084, .094], [.405, -5.375, .074, .090], [.475, -5.365, .060, .086], [.497, -5.29, .053, .088], [.497, -5.22, .055, .094], [.53, -5.155, .060, .100], [.595, -5.13, .062, .102], [.655, -5.165, .056, .098], [.662, -5.24, .050, .088], [.625, -5.315, .048, .078], [.607, -5.39, .048, .074], [.63, -5.455, .050, .078], [.69, -5.495, .052, .084], [.755, -5.485, .050, .084], [.79, -5.43, .047, .078], [.79, -5.36, .045, .074], [.765, -5.295, .045, .076], [.757, -5.23, .046, .082], [.778, -5.165, .052, .090], [.84, -5.13, .056, .094], [.905, -5.137, .054, .090], [.95, -5.175, .046, .078]], { mitre: 1 });
   }
 }
 
@@ -560,9 +627,9 @@ function stairs(B) {
     const X = (a, b) => [Math.min(e * a, e * b), Math.max(e * a, e * b)], [x0, x1] = X(xi, xo);
     const flight = (z0, y0, n, tr) => { for (let i = 0; i < n; i++) { const z = z0 - i * tr, y = y0 - i * r; B.quad(g, V(x0, y - r, z), V(x1, y - r, z), V(x1, y, z), V(x0, y, z), [0, 0, -1], { seg: 2 }); B.quad(g, V(x0, y - r, z), V(x1, y - r, z), V(x1, y - r, z - tr), V(x0, y - r, z - tr), [0, 1, 0], { seg: 2 }); } };
     B.quad(g, V(x0, L.plaza + .006, 10.9), V(x1, L.plaza + .006, 10.9), V(x1, L.plaza + .006, 10.4), V(x0, L.plaza + .006, 10.4), [0, 1, 0]);
-    flight(10.4, L.plaza, 42, 12.22 / 42);
+    flight(10.4, L.plaza, 45, 12.22 / 45);
     B.quad(g, V(x0, L.land1, -1.82), V(x1, L.land1, -1.82), V(x1, L.land1, -4.59), V(x0, L.land1, -4.59), [0, 1, 0]);
-    flight(-4.59, L.land1, 36, 10.38 / 36);
+    flight(-4.59, L.land1, 39, 10.38 / 39);
     // нижняя площадка вдоль фасада, ступени к середине
     const [a, b] = X(10.86, xo); B.quad(g, V(a, L.land2, -14.6), V(b, L.land2, -14.6), V(b, L.land2, -17.55), V(a, L.land2, -17.55), [0, 1, 0]);
     for (let i = 0; i < 9; i++) { const x = 10.86 - i * 2.5 / 9, y = L.land2 - i * r; B.quad(g, V(e * x, y - r, -14.6), V(e * x, y - r, -17.55), V(e * x, y, -17.55), V(e * x, y, -14.6), [-e, 0, 0], { seg: 2 }); B.quad(g, V(e * x, y - r, -14.6), V(e * x, y - r, -17.55), V(e * (x - 2.5 / 9), y - r, -17.55), V(e * (x - 2.5 / 9), y - r, -14.6), [0, 1, 0], { seg: 2 }); }
@@ -572,33 +639,36 @@ function stairs(B) {
       const [z0, y0] = prof[i], [z1, y1] = prof[i + 1], zs = i + 2 === prof.length ? -18.36 : z1, A = (x, dy, z, y) => V(e * x, y + dy, z);
       const side = (m, x, d0, d1, s, ze = zs) => B.quad(m, A(x, d0, z0, y0), A(x, d0, ze, y1), A(x, d1, ze, y1), A(x, d1, z0, y0), [s * e, 0, 0], { seg: 2 });
       const flat = (xa, xb, d, h) => B.quad(S, A(xa, d, z0, y0), A(xb, d, z0, y0), A(xb, d, zs, y1), A(xa, d, zs, y1), [0, h, 0], { seg: 2 });
-      side(K, xo, -.2, .92, -1, z1); side(K, xp, -.05, .92, 1, z1); side(S, xp + .06, -.75, -.05, 1); side(S, xp + .06, -6, -.75, 1);
-      side(S, xo - .06, .92, 1.08, -1); side(S, xp + .06, .92, 1.08, 1); flat(xo - .06, xp + .06, 1.08, 1); flat(xp, xp + .06, -.05, 1); flat(xo - .06, xo, .92, -1); flat(xp, xp + .06, .92, -1);
+      side(K, xo, -.2, .84, -1, z1); side(K, xp, -.05, .84, 1, z1); side(S, xp + .06, -.75, -.05, 1); side(S, xp + .06, -6, -.75, 1);
+      side(S, xo - .06, .84, 1.0, -1); side(S, xp + .06, .84, 1.0, 1); flat(xo - .06, xp + .06, 1.0, 1); flat(xp, xp + .06, -.05, 1); flat(xo - .06, xo, .84, -1); flat(xp, xp + .06, .84, -1);
     }
     const post = (x, z, y, d) => B.ring(S, e * x, z, 0, 0, [[.52, y - d], [.52, y + .02], [.46, y + .08], [.46, y + 1.1], [.52, y + 1.16], [.52, y + 1.32], [0, y + 1.56]]);
     post(18.52, 11.66, L.plaza, 1.6);
-    // парапет вдоль сада: горизонтально, вниз и к средней лестнице
-    const pb = [[18.96, L.land2], [10.86, L.land2], [8.36, L.land3], [4.05, L.land3]];
+    // парапет вдоль сада: горизонтально, вниз и к средней лестнице, на лице ряд ширинок
+    const pb = [[18.96, L.land2], [10.86, L.land2], [8.36, L.land3], [4.05, L.land3]], pt = 1.0, pk = .84, gr = -16.15;
     for (let i = 0; i + 1 < pb.length; i++) {
       const [x0, y0] = pb[i], [x1, y1] = pb[i + 1], xk = i ? x0 : 18.9, A = (x, y, z) => V(e * x, y, z), side = (m, z, d0, d1, s, xa = x0) => B.quad(m, A(xa, y0 + d0, z), A(x1, y1 + d0, z), A(x1, y1 + d1, z), A(xa, y0 + d1, z), [0, 0, s], { seg: 2 });
       const flat = (za, zb, d, h) => B.quad(S, A(x0, y0 + d, za), A(x1, y1 + d, za), A(x1, y1 + d, zb), A(x0, y0 + d, zb), [0, h, 0], { seg: 2 });
-      side(K, -17.55, -.2, .92, 1, xk); side(K, -18.3, -.05, .92, -1, xk); side(S, -17.49, .92, 1.08, 1); side(S, -18.36, .92, 1.08, -1);
-      flat(-17.49, -18.36, 1.08, 1); flat(-17.49, -17.55, .92, -1); flat(-18.3, -18.36, .92, -1); flat(-18.3, -18.36, -.05, 1);
-      B.quad(S, A(x0, y0 - .05, -18.36), A(x1, y1 - .05, -18.36), A(x1, -15.2, -18.62), A(x0, -15.2, -18.62), [0, .1, -1], { seg: 1.5 });
+      side(K, -17.55, -.2, pk, 1, xk); side(S, -17.49, pk, pt, 1); side(S, -18.36, pk, pt, -1);
+      { const x9 = i === 2 ? 4.8 : x1, k = Math.floor((xk - x9 - .14) / .58), c0 = (xk + x9) / 2, m = (y1 - y0) / (x1 - x0); coffers(B, (u, y, t) => V(e * u, y0 + m * (u - x0) + y, -18.3 - t), x9, xk, -.05, pk, Array.from({ length: k }, (_, j) => c0 + (j - (k - 1) / 2) * .58), .50); }
+      flat(-17.49, -18.36, pt, 1); flat(-17.49, -17.55, pk, -1); flat(-18.3, -18.36, pk, -1); flat(-18.3, -18.36, -.05, 1);
+      B.quad(S, A(x0, y0 - .05, -18.36), A(x1, y1 - .05, -18.36), A(x1, gr, -18.62), A(x0, gr, -18.62), [0, .1, -1], { seg: 1.5 });
     }
-    B.quad(S, V(e * 18.96, -15.2, -18.62), V(e * 18.96, L.land2 - .05, -18.36), V(e * 18.96, L.land2 - .05, -17), V(e * 18.96, -15.2, -17), [e, 0, 0]);
-    // у средней лестницы парапет поворачивает к саду и кончается тумбой, как на плане
-    { const y = L.land3, ze = -19.6, X = (m, x, d0, d1, z0, s) => B.quad(m, V(e * x, y + d0, z0), V(e * x, y + d0, ze), V(e * x, y + d1, ze), V(e * x, y + d1, z0), [s * e, 0, 0], { seg: 2 }), Y = (xa, xb, d, z0, h) => B.quad(S, V(e * xa, y + d, z0), V(e * xb, y + d, z0), V(e * xb, y + d, ze), V(e * xa, y + d, ze), [0, h, 0], { seg: 2 });
-      X(K, 4.05, -.9, .92, -17.55, -1); X(K, 4.8, -.05, .92, -18.3, 1); X(S, 4.86, -1.6, -.05, -18.3, 1); X(S, 3.99, .92, 1.08, -17.49, -1); X(S, 4.86, .92, 1.08, -18.36, 1);
-      Y(3.99, 4.86, 1.08, -17.49, 1); Y(3.99, 4.05, .92, -17.49, -1); Y(4.8, 4.86, .92, -18.3, -1); Y(4.8, 4.86, -.05, -18.3, 1);
-      B.quad(S, V(e * 3.99, y + .92, -17.49), V(e * 4.05, y + .92, -17.49), V(e * 4.05, y + 1.08, -17.49), V(e * 3.99, y + 1.08, -17.49), [0, 0, 1]); post(4.42, -19.96, y, 1.6); }
+    B.quad(S, V(e * 18.96, gr, -18.62), V(e * 18.96, L.land2 - .05, -18.36), V(e * 18.96, L.land2 - .05, -17), V(e * 18.96, gr, -17), [e, 0, 0]);
+    // у средней лестницы парапет поворачивает к саду, спускается вдоль ступеней и кончается низкой тумбой под плитой: снимки 1898 и 1905 годов
+    { const y = L.land3, ZZ = [[-17.49, pt], [-18.36, pt], [-19.45, .23], [-20.27, .23]], T = z => { let i = 0; while (i < 2 && z < ZZ[i + 1][0]) i++; const [a, b] = [ZZ[i], ZZ[i + 1]]; return a[1] + (b[1] - a[1]) * (z - a[0]) / (b[0] - a[0]); }, W = (x, d, z) => V(e * x, y + d, z), cut2 = (z0, z1) => [z0, ...ZZ.map(q => q[0]).filter(z => z < z0 - .01 && z > z1 + .01), z1], q = (m, x, lo, hi, z0, z1, s2) => { const Z = cut2(z0, z1); for (let i = 0; i + 1 < Z.length; i++) B.quad(m, W(x, lo(Z[i]), Z[i]), W(x, lo(Z[i + 1]), Z[i + 1]), W(x, hi(Z[i + 1]), Z[i + 1]), W(x, hi(Z[i]), Z[i]), [s2 * e, 0, 0], { seg: 1.2 }); }, deck = (x0, x1, d, z0, z1, h) => { const Z = cut2(z0, z1); for (let i = 0; i + 1 < Z.length; i++) B.quad(S, W(x0, T(Z[i]) - d, Z[i]), W(x1, T(Z[i]) - d, Z[i]), W(x1, T(Z[i + 1]) - d, Z[i + 1]), W(x0, T(Z[i + 1]) - d, Z[i + 1]), [0, h, 0], { seg: 1.2 }); };
+      const th = .16, bot = () => gr - y, line = z => Math.max(gr - y, -.05 + T(z) - pt);
+      q(K, 4.05, bot, z => T(z) - th, -17.55, -20.2, -1); q(K, 4.8, line, z => T(z) - th, -18.3, -20.2, 1); q(S, 4.86, bot, line, -18.3, -20.2, 1); B.quad(K, W(4.05, gr - y, -20.2), W(4.8, gr - y, -20.2), W(4.8, .23 - th, -20.2), W(4.05, .23 - th, -20.2), [0, 0, -1], { seg: 1.2 }); q(S, 4.86, line, z => line(z) + .001, -18.3, -20.2, 1);
+      { const Z = cut2(-18.3, -20.2); for (let i = 0; i + 1 < Z.length; i++) B.quad(S, W(4.8, line(Z[i]), Z[i]), W(4.86, line(Z[i]), Z[i]), W(4.86, line(Z[i + 1]), Z[i + 1]), W(4.8, line(Z[i + 1]), Z[i + 1]), [0, 1, 0], { seg: 1.2 }); } B.quad(S, W(4.8, gr - y, -20.2), W(4.86, gr - y, -20.2), W(4.86, line(-20.2), -20.2), W(4.8, line(-20.2), -20.2), [0, 0, -1]);
+      deck(3.99, 4.86, 0, -17.49, -20.27, 1); deck(3.99, 4.05, th, -17.49, -20.27, -1); deck(4.8, 4.86, th, -18.36, -20.27, -1); q(S, 3.99, z => T(z) - th, T, -17.49, -20.27, -1); q(S, 4.86, z => T(z) - th, T, -18.36, -20.27, 1); B.quad(S, W(3.99, .23 - th, -20.27), W(4.86, .23 - th, -20.27), W(4.86, .23, -20.27), W(3.99, .23, -20.27), [0, 0, -1]); B.quad(S, W(3.99, .23 - th, -20.2), W(4.86, .23 - th, -20.2), W(4.86, .23 - th, -20.27), W(3.99, .23 - th, -20.27), [0, -1, 0]);
+      B.quad(S, W(3.99, pt - th, -17.49), W(4.05, pt - th, -17.49), W(4.05, pt, -17.49), W(3.99, pt, -17.49), [0, 0, 1]); }
   }
   B.quad(g, V(-8.36, L.land3, -14.6), V(8.36, L.land3, -14.6), V(8.36, L.land3, -17.55), V(-8.36, L.land3, -17.55), [0, 1, 0]);
   B.quad(g, V(-4.05, L.land3, -17.55), V(4.05, L.land3, -17.55), V(4.05, L.land3, -18.1), V(-4.05, L.land3, -18.1), [0, 1, 0]);
-  for (let i = 0; i < 5; i++) { const z = -18.1 - i * .32, y = L.land3 - i * r; B.quad(g, V(-4.05, y - r, z), V(4.05, y - r, z), V(4.05, y, z), V(-4.05, y, z), [0, 0, -1], { seg: 2 }); if (i < 4) B.quad(g, V(-4.05, y - r, z), V(4.05, y - r, z), V(4.05, y - r, z - .32), V(-4.05, y - r, z - .32), [0, 1, 0], { seg: 2 }); }
+  for (let i = 0; i < 5; i++) { const z = -18.1 - i * .32, y = L.land3 - i * r; { const lo = i < 4 ? y - r : y - r - .7; B.quad(g, V(-4.05, lo, z), V(4.05, lo, z), V(4.05, y, z), V(-4.05, y, z), [0, 0, -1], { seg: 2 }); } if (i < 4) B.quad(g, V(-4.05, y - r, z), V(4.05, y - r, z), V(4.05, y - r, z - .32), V(-4.05, y - r, z - .32), [0, 1, 0], { seg: 2 }); }
 }
 
-export const TALL = [[-19.36, L.plaza, 11.52], [19.36, L.plaza, 11.35], [-22.5, L.garden, -23], [22.5, L.garden, -23]];      // высокие фонари у памятника, строит их city.js
+export const TALL = [[-19.36, L.plaza, 11.52], [19.36, L.plaza, 11.35], [-27.87, -15.58, -28.77, 1], [27.2, -15.92, -29.1, 1]];      // высокие фонари у памятника, строит их city.js
 
 export function monument() {
   const B = new Builder();
