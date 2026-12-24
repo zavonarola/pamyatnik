@@ -1,7 +1,7 @@
 // Окружение памятника. Места зданий сняты с генерального плана в книге Султанова (рис. 2), сами здания условные: только объём.
 import * as T from './three.module.min.js';
 import { Builder, L, TALL } from './geometry.js';
-import { tallLamp } from './lamps.js';
+import { tallLamp, gardenLamp } from './lamps.js';
 import { np, cathedral, ivan, spasskaya, dome, palace, chudov, convent } from './kremlin.js';
 import { bkd } from './bkd.js';
 import { kremlinTowers, basil, elena } from './towers.js';
@@ -23,24 +23,34 @@ function signed(P, x, z) {                                       // рассто
   return Math.sqrt(b) * s;
 }
 const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+/* у церкви Константина и Елены земля неровная: к северному крыльцу выше на 1,3 м, к алтарю на 0,6 (по чертежам фасадов и снимку 1883 года). x к западу от середины храма */
+export const HILL = [-58.1, -15.52, -41.5]; const HN = [[-36, .9], [-20, 1.2], [-12, 1.3], [-4, 1.38], [4, 1.3], [8, 1.12], [12, .85], [17, .5], [21.7, .12], [27, .02], [38, -.1]], HS = [[-36, .6], [-20, .95], [-12.5, .65], [-7, .28], [-2, .12], [5, .06], [17, .0], [26, -.04], [38, -.15]];
+const on = (T, u) => { let i = 0; while (i < T.length - 2 && u > T[i + 1][0]) i++; const [a, b] = [T[i], T[i + 1]], t = Math.max(0, Math.min(1, (u - a[0]) / (b[0] - a[0]))); return a[1] + (b[1] - a[1]) * t; };
+function lift(x, z, y) { const u = x - HILL[0], v = z - HILL[2]; if (u < -38 || u > 38 || v < -30 || v > 26) return y; const w = sm(-38, -20, u) * (1 - sm(27, 38, u)) * sm(-30, -15, v), t = sm(-6, 6.5, v); return Math.max(y, y + (HILL[1] + on(HS, u) * (1 - t) + on(HN, u) * t - y) * w); }
 export function ground(x, z) {
-  const d = signed(BROW, x, z); let y = d <= 0 ? G0 : d < 29.8 ? G0 - d * .475 : L.garden - (d - 29.8) * .03;
+  const d = signed(BROW, x, z); let y = d <= 0 ? G0 : d < 29.8 ? G0 - d * (G0 - L.garden) / 29.8 : lift(x, z, L.garden - (d - 29.8) * .006); if (d > 0 && d < 30 && z < -17.2 && x > -25 && x < 25) { const q = Math.abs(x); y = L.garden + (y - L.garden) * (q < 18.9 ? (z < -18.2 ? 0 : 1) : Math.max(sm(18.9, 24, q), sm(-19.2, -17.2, z))); }      // перед лицом памятника земля ровная до самого цоколя
   const w = signed(AROUND, x, z);
   if (w > 0) { const out = z < -60 ? -19.6 : -19.6 + Math.min(17, (z + 60) / 230 * 17) * (x < 0 ? 1 : 0); y += (out - y) * sm(0, 3, w); const r = river(x, z); if (r > -26) y = out - 11 * sm(-26, -4, r); if (r > 108) y = -30.5 + 10.8 * sm(108, 132, r) + Math.max(0, r - 140) * .018; }
   return y;
 }
+/* план церкви для карты и для деревьев: к западу и к северу от середины четверика */
+export const ELENA = [[-12.15, -3.22], [-8.83, -4.72], [-5.88, -4.72], [-5.88, -5.91], [-2.08, -5.91], [-2.08, -12.56], [2.54, -12.56], [2.54, -5.91], [5.88, -5.68], [17.4, -5.68], [17.4, -2.66], [21.88, -2.66], [21.88, 6.04], [5.88, 6.04], [2, 5.91], [2, 10.32], [-3.52, 10.32], [-3.52, 5.91], [-5.88, 5.91], [-5.88, 4.72], [-8.83, 4.72], [-12.15, 3.22]].map(([a, b]) => [HILL[0] + a, HILL[2] + b]);
+/* дорожки у церкви и площадка перед западной дверью, от середины храма к западу и к северу: песок рисует elena.js, здесь по ним расставлены деревья */
+export const WAYS = [[[47, -8.4], [40, -9.1], [34.2, -12.3], [29, -15.4], [22, -16.3], [10, -16.2], [-4, -16.1], [-10.2, -13.9], [-15, -10.2], [-17.9, -5.0], [-18.8, 1.6], [-18.9, 7.5], [-20, 12.5], [-22.5, 17]], [[36, 5], [28, 10.6], [20, 11.9], [13, 11.7], [7.6, 12.7], [3, 14.6], [-3, 15.2], [-9, 14.2], [-15, 13.8], [-20.5, 16.4], [-25, 20.6], [-31, 25]]];
+export const APRON = [[21.6, 14], [21.6, -13.4], [28.9, -13.4], [29, -15], [34, -12], [39, -9], [39.6, -5.6], [37.6, -2.8], [40, .2], [44, 3.6], [49, 8], [52, 10.4], [52, 14]];
+const near = (x, z) => { const u = x - HILL[0], v = z - HILL[2]; return u > -21 && u < 40 && v > -29 && v < 17; };
 export const garden = (x, z) => signed(BROW, x, z) > .6 && signed(WALL, x, z) < -5.4;      // внизу, между бровкой и стеной
 function terrain() {
   const ax = (a, b, fine, lim) => { const v = []; for (let q = 0; q <= lim; q += fine) v.push(q); let s = fine; while (v[v.length - 1] < b) { s *= 1.12; v.push(v[v.length - 1] + s); } let w = [0], n = fine; const u = []; for (let q = 0; q <= lim; q += fine) u.push(-q); s = fine; while (u[u.length - 1] > a) { s *= 1.12; u.push(u[u.length - 1] - s); } return [...u.slice(1).reverse(), ...v]; };
-  const uniq = a => [...new Set(a.map(q => +q.toFixed(2)))].sort((p, q) => p - q);
-  const xs = uniq([...ax(-520, 480, 1.6, 40), -18.8, -18.35, 18.35, 18.8, -10.9, 10.9, -14.9, 14.9, -15.3, 15.3]), zs = uniq([...ax(-620, 660, 1.6, 40), -18.5, -17.9, 10.05, 10.35, 14.55, 14.2]);
+  const span = (a, b, st) => Array.from({ length: Math.round((b - a) / st) + 1 }, (_, i) => a + i * st), uniq = a => [...new Set(a.map(q => +q.toFixed(2)))].sort((p, q) => p - q);
+  const xs = uniq([...ax(-520, 480, 1.6, 40), -18.8, -18.35, 18.35, 18.8, -4.5, 4.5, -10.9, 10.9, -14.9, 14.9, -15.3, 15.3, ...span(-90, -42, 2)]), zs = uniq([...ax(-620, 660, 1.6, 40), -18.5, -18.3, -17.9, -19.3, -19.42, 10.05, 10.35, 14.55, 14.2, ...span(-66, -42, 1.6)]);
   const P = [], N = [], C = [], U = [], I = [], W = xs.length, col = new T.Color(), c2 = new T.Color();
-  const hid = (x, z) => (Math.abs(x) < 18.5 && z > -18.1 && z < 10.2) || (Math.abs(x) < 14.95 && z >= 10.2 && z < 14.4);
+  const hid = (x, z) => (Math.abs(x) < 18.5 && z > -18.1 && z < 10.2) || (Math.abs(x) < 14.95 && z >= 10.2 && z < 14.4) || (Math.abs(x) < 4.6 && z > -19.36 && z <= -18.1);
   for (const z of zs) for (const x of xs) {
     const y = ground(x, z) - (hid(x, z) ? 2.6 : 0); P.push(x, y, z); U.push(x, z);
     const e = .6, nx = ground(x - e, z) - ground(x + e, z), nz = ground(x, z - e) - ground(x, z + e), l = Math.hypot(nx, 2 * e, nz); N.push(nx / l, 2 * e / l, nz / l);
-    const d = signed(BROW, x, z), w = signed(AROUND, x, z), r = river(x, z), n = Math.sin(x * .21 + z * .13) * .5 + Math.sin(x * .07 - z * .11) * .5;
-    if (w > 0) col.set(r > 104 ? '#94906c' : '#a89f8c'); else if (d <= .3) { col.set('#c9bea6'); col.lerp(c2.set('#b8ab90'), .3 + .3 * n); } else if (d < 29.6) { col.set('#7a8748'); col.lerp(c2.set('#98955a'), .25 + .25 * n); } else if (d < 43 + n * 1.5) col.set('#cbbd9c'); else { col.set('#7d8b48'); col.lerp(c2.set('#69793f'), .4 + .3 * n); const p = Math.abs(d - 62 - Math.sin(x * .03) * 5); if (p < 2.4) col.set('#c4b694'); }
+    const d9 = signed(BROW, x, z), d = Math.abs(x) < 19.4 && z < -18.2 ? Math.max(d9, 30) : d9, w = signed(AROUND, x, z), r = river(x, z), n = Math.sin(x * .21 + z * .13) * .5 + Math.sin(x * .07 - z * .11) * .5;
+    if (w > 0) col.set(r > 104 ? '#94906c' : '#a89f8c'); else if (d <= .3) { col.set('#c9bea6'); col.lerp(c2.set('#b8ab90'), .3 + .3 * n); } else if (d < 29.6) { col.set('#7a8748'); col.lerp(c2.set('#98955a'), .25 + .25 * n); } else if (x < HILL[0] + 24 ? x < HILL[0] - 19 && d > 33 && d < 41 + n : d < 43 + n * 1.5) col.set('#cbbd9c'); else { col.set('#7d8b48'); col.lerp(c2.set('#69793f'), .4 + .3 * n); const p = Math.abs(d - 62 - Math.sin(x * .03) * 5 - (near(x, z) ? 1e3 : 0)); if (p < 2.4) col.set('#c4b694'); }
     C.push(col.r, col.g, col.b);
   }
   for (let j = 0; j + 1 < zs.length; j++) for (let i = 0; i + 1 < W; i++) { const a = j * W + i; I.push(a, a + W, a + 1, a + 1, a + W, a + W + 1); }
@@ -91,8 +101,17 @@ function houses(B) {                                             // Замоск
 }
 
 /* --------------------------------------------------- деревья и люди */
-export function treeSpots() { const t = []; for (let i = 0; i < 900 && t.length < 120; i++) { const x = -150 + rnd() * 330, z = -150 + rnd() * 190, d = signed(BROW, x, z), w = signed(WALL, x, z); if (d < 46 || w > -6 || Math.abs(d - 62) < 6) continue; if (Math.hypot(x + 66, z + 35) < 26) continue; if (Math.abs(x) < 24 && d < 60) continue; if (t.some(p => Math.hypot(p[0] - x, p[1] - z) < 6)) continue; t.push([x, z, .75 + rnd() * .6, rnd() * 6]); }
-  for (const x of [-34, -27, -12, -4, 5, 13, 28, 36]) t.push([x, -36 - Math.abs(x) * .1, .26 + rnd() * .06, x]); return t; }
+let TREES = null; export const treeSpots = () => TREES ||= plant();       // один и тот же список и для рисунка, и для столкновений
+function plant() { const t = []; for (let i = 0; i < 900 && t.length < 120; i++) { const x = -150 + rnd() * 330, z = -150 + rnd() * 190, d = signed(BROW, x, z), w = signed(WALL, x, z); if (d < 46 || w > -6 || Math.abs(d - 62) < 6) continue; if (Math.hypot(x + 66, z + 35) < 26) continue; if (Math.abs(x) < 24 && d < 60) continue; if (t.some(p => Math.hypot(p[0] - x, p[1] - z) < 6)) continue; t.push([x, z, .75 + rnd() * .6, rnd() * 6]); }
+  for (const x of [-34, -27, -12, -4, 5, 13, 28, 36]) t.push([x, -36 - Math.abs(x) * .1, .33 + rnd() * .06, x]);
+  for (let i = t.length; i--;) if (t[i][0] < HILL[0] + 45 && t[i][0] !== -12) t.splice(i, 1);      // у церкви и восточнее на снимках 1898, 1904 и 1905 годов открытый газон с молодыми саженцами, большие деревья только на склоне к северу от неё
+  let q = 19; const r = () => (q = q * 16807 % 2147483647) / 2147483647, [hx, , hz] = HILL, own = (a, b, s) => t.push([hx + a, hz + b, s, a * 1.7 + b]), W0 = WAYS[0], way = (a, b) => Math.min(...WAYS.map((w, i) => Math.abs(signed(w, a, b)) - i * 1.2));
+  for (const [a, b, s] of [[20.4, -14.7, .42], [16, -14.7, .44], [12, -14.7, .47], [7.2, -14.7, .43], [3.4, -14.8, .48], [-3.2, -14.6, .46], [-8.2, -12.6, .42], [20.7, 18.2, .60], [16.1, 17.7, .56], [10.6, 17.7, .52], [6.9, 18.0, .50], [25.6, 20.6, .62], [31, 21.8, .58]]) own(a, b, s);
+  const L = []; for (let k = 3; k < 12; k++) { const [p, e] = [W0[k], W0[k + 1]], l = Math.hypot(e[0] - p[0], e[1] - p[1]), n = Math.max(1, Math.round(l / 7)); for (let i = 0; i < n; i++) { const f = (i + .5) / n; L.push([p[0] + (e[0] - p[0]) * f + (e[1] - p[1]) / l * 3.5 * -1, p[1] + (e[1] - p[1]) * f + (e[0] - p[0]) / l * 3.5]); } }
+  const row = L.length; for (let b = 8; b > -96; b -= 12.5) for (let a = 41; a > -84; a -= 12.5) L.push([a + r() * 6 - 3, b + r() * 6 - 3]);
+  const done = []; for (const [i, [a, b]] of L.entries()) { const x = hx + a, z = hz + b, d = signed(BROW, x, z), s = (i < row ? .34 : .28) + r() * .09; if (d < 45 || signed(WALL, x, z) > -6 || way(a, b) < 3 || inside(APRON, a, b) || (a > -18 && a < 31 && b > -15.6) || Math.abs(d - 62 - Math.sin(x * .03) * 5) < 3.6 || done.some(p => Math.hypot(p[0] - a, p[1] - b) < 5.6) || t.some(p => Math.hypot(p[0] - x, p[1] - z) < 5)) continue; done.push([a, b]); own(a, b, s); }
+  return t; }
+const inside = (P, a, b) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > b) !== (P[j][1] > b) && a < (P[j][0] - P[i][0]) * (b - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
 export function treeGeometry(n1 = 10, n2 = 7) {
   const B = new Builder(); np(B, 'trunk', 0, 0, [[.24, -.5], [.16, 3.2], [.1, 5]], 6, 0);
   const b = [[0, 6.2, 0, 2.5], [1.5, 5.2, .6, 1.8], [-1.4, 5.4, -.6, 1.9], [.2, 5, 1.5, 1.7], [-.3, 4.9, -1.5, 1.7], [.4, 7.9, .1, 1.6]]; const w = (a, q, r) => 1 + .13 * Math.sin(a * 5 + r) * Math.cos(q * 6 + r * 2);
@@ -127,9 +146,9 @@ export function surroundings() {
   const ax = 200.8, az = 110, aa = .43; block(B, W, rect(ax, az, 21, 25, aa), G0, G0 + 8.4, 'cGreen', 1.6); block(B, W, rect(ax, az, 15, 15, aa), G0 + 8, G0 + 14, 'cGold', 1.4); for (const [u, v, r, h] of [[0, 0, 2.5, 6], [-5, -5, 1.6, 3.8], [5, -5, 1.6, 3.8], [5, 5, 1.6, 3.8], [-5, 5, 1.6, 3.8], [-10, -9.6, 1.5, 4.2], [10, -9.6, 1.5, 4.2], [10, 9.6, 1.5, 4.2], [-10, 9.6, 1.5, 4.2]]) { const c = Math.cos(aa), s = Math.sin(aa), X = ax + u * c - v * s, Z = az + u * s + v * c, y = G0 + (Math.abs(u) > 8 ? 9.4 : Math.abs(u) > 1 ? 14.4 : 15.2); B.lathe(W, X, Z, [[r * .8, y], [r * .8, y + h], [r, y + h + .15]], 14, { seg: 40 }); dome(B, 'cGold', X, y + h, Z, r, aa + Math.PI / 2, 16); }
   block(B, 'cPalace', rect(181, 163, 22, 26, .63), G0, G0 + 13.5, 'cGreen', 4);
   B.lathe('oldStone', 70, 122.8, [[4.6, G0], [4.6, G0 + 1.1], [3.4, G0 + 1.2]], 8, { seg: 40 }); B.lathe('oldBell', 70, 122.8, [[3.3, G0 + 1.2], [3, G0 + 2.4], [2.3, G0 + 4.4], [1.9, G0 + 5.8], [1.2, G0 + 6.7], [.3, G0 + 7]], 20, { smooth: 1, seg: 40 }); B.ball('oldGold', 70, G0 + 7.5, 122.8, .6, 10);   // простой колокол, пока не загрузился подробный
-  tag('nik', () => palace(B, FOOT)); tag('chudov', () => chudov(B, FOOT)); tag('convent', () => convent(B, FOOT)); senateSquare(B, FOOT, tag); post(B); pylons(B); for (const p of TALL) tallLamp(B, ...p);
+  tag('nik', () => palace(B, FOOT)); tag('chudov', () => chudov(B, FOOT)); tag('convent', () => convent(B, FOOT)); senateSquare(B, FOOT, tag); post(B); pylons(B); for (const p of TALL) (p[3] ? gardenLamp : tallLamp)(B, ...p);
   bkd(B, FOOT);
-  elena(B);
+  elena(B, ...HILL);
   basil(B, -281, 109); walls(B); banks(B); houses(B); fence(B); people(B);
   return { geos: B.geometries(), simple: B2.geometries(), terrain: terrain() };
 }
