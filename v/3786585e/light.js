@@ -1,7 +1,7 @@
 // Свет сайта: тени солнца и луны по всему Кремлю, тени облаков, огни фонарей с тенями, затенение углов, сглаживание по кадрам, свечение и лучи.
 // На компьютере картинка сначала рисуется в память, потом собирается; на телефоне идёт сразу на экран, без последних шагов.
 import * as T from './three.module.min.js';
-const V4 = () => new T.Vector4(), CSN = 4, LPN = 24;
+const V4 = () => new T.Vector4(), CSN = 4, LPN = 25;
 /* общие для всех материалов числа и карты: один объект на всех, поэтому меняются сразу везде */
 export const U = {
   csT: { value: null }, csM: { value: new Float32Array(16 * CSN) }, csB: { value: new Float32Array(4 * CSN) }, uCam: { value: new T.Matrix4() }, uMisc: { value: V4() }, uSun: { value: new T.Vector3(0, 1, 0) },
