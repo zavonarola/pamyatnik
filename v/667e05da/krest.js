@@ -2,7 +2,7 @@
 // Место и поворот по снимкам PastVu 98065 и 9240 (обе камеры решены по контурам Арсенала, казарм и Ивана Великого) и по современной карте: лицом почти к Никольским воротам
 import * as T from './three.module.min.js';
 import { L } from './geometry.js';
-import { inflate, part, skin } from './sobor.js';
+import { inflate, part, skin } from './raz.js';
 import { KRP, KRA } from './senat.js';
 
 const rest = () => new Promise(r => setTimeout(r, 10));
