@@ -23,7 +23,7 @@ const half = q => q === 'g' ? RG : q === 'p' ? RP : 0;
 export const GATES = RUNS.map(r => { const g = r.s.filter(q => q[1] === 'g').map(q => q[0]); return { r, c: (g[0] + g[1]) / 2, w: (g[1] - g[0]) / 2 - RG }; });
 const PIER = [.50, .635], BASE = [.675, .84];                            // половины каменных подножий вдоль и поперёк, по плану
 /* фонари парами у ворот (1882, 1897, 1898), у Архангельского собора один (1890); каменные тумбы снаружи (1890, 1906) */
-export const GLAMPS = GATES.flatMap(({ r, c }) => (r.k === 'A' ? [[5.6, 1.75]] : [[-4.75, 1.7], [4.75, 1.7]]).map(([s, t]) => at(r, c + s, -r.in * t)));
+export const GLAMPS = GATES.flatMap(({ r, c }) => (r.k === 'A' ? [[5.6, 1.75]] : [[-4.75, 1.7], [4.75, 1.7]]).map(([s, t]) => [...at(r, c + s, -r.in * t), .16, Math.atan2(r.d[1], r.d[0])]));      // место, радиус, поворот: перекладина вдоль ограды
 export const GTUMBY = GATES.flatMap(({ r, c }) => (r.k === 'C' ? [-3.95, 3.95] : r.k === 'A' ? [-12.6, -8.2, -3.9, 3.9, 8.4, 12.2] : [-13, -8.4, -3.8, 3.8, 8.4, 12.4]).map(s => at(r, c + s, -r.in * 1.35)));
 
 /* ------------------------------------------------ камень, столбы, столбы ворот */
@@ -33,18 +33,27 @@ function block(B, m, r, s, a, c, y0, y1, e = .045) {                       // т
   B.quad(m, P(-1, -1, y1, e), P(1, -1, y1, e), P(1, 1, y1, e), P(-1, 1, y1, e), [0, 1, 0], Q);
 }
 const POST = [[.35, PL - .02], [.35, 1.0], [.305, 1.03], [.305, 1.10], [.24, 1.19], [RP, 1.22], [RP, 5.90], [.25, 5.93], [.25, 5.98], [.30, 6.01], [.37, 6.06], [.37, 6.125], [.275, 6.155], [.252, 6.21], [.232, 6.28], [.180, 6.37], [.125, 6.43], [.098, 6.46], [.098, 6.50], [.150, 6.525], [.155, 6.565], [.120, 6.60], [.02, 6.61]];
-const TOP = [[.505, 6.86], [.66, 6.885], [.685, 6.92], [.685, 7.06], [.64, 7.095], [.465, 7.10], [.465, 7.17], [.425, 7.20], [.415, 7.31], [.375, 7.45], [.305, 7.57], [.225, 7.66], [.165, 7.70], [.150, 7.74], [.02, 7.75]];
+const TOP = [[RG + .10, 6.872], [.655, 6.885], [.655, 6.905], [.672, 6.915], [.672, 7.085], [.655, 7.10], [.40, 7.10]], DRUM = [[.485, 7.10], [.485, 7.215], [.468, 7.24], [.30, 7.242]];
+const BUD = [[.318, 7.235], [.334, 7.285], [.333, 7.34], [.318, 7.40], [.288, 7.45], [.236, 7.495], [.165, 7.53], [.103, 7.555], [.064, 7.585], [.043, 7.62], [.036, 7.665]], ORY = 7.86;      // бутон под шаром и верх шара
+function bud(B, x, z, a0) {                                                 // бутон из листьев: у подножия венок острых, над ним восемь длинных, концы сходятся к шару
+  const R = y => { let i = 0; while (i < BUD.length - 2 && y > BUD[i + 1][1]) i++; const [p, q] = [BUD[i], BUD[i + 1]]; return p[0] + (q[0] - p[0]) * Math.min(1, Math.max(0, (y - p[1]) / (q[1] - p[1]))); }, Y0 = BUD[0][1], Y1 = BUD[BUD.length - 1][1];
+  const face = F => (s, t) => { const e = 1e-3, d = (f, g) => f.map((v, i) => v - g[i]), p = F(s, t), u = d(F(s + e, t), F(s - e, t)), v = d(F(s, t + e), F(s, t - e)); let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = Math.hypot(...n) || 1, k = n[0] * (p[0] - x) + n[2] * (p[2] - z) + n[1] * .1 < 0 ? -1 : 1; n = n.map(q => q * k / l); return { p, n }; };
+  const at3 = (a, r, y) => [x + r * Math.cos(a), G + y, z + r * Math.sin(a)];
+  B.patch('ogI', 56, 12, face((s, t) => { const y = Y0 + (Y1 - Y0) * t, a = a0 + s * TAU, w = Math.sin(Math.min(1, Math.max(0, t)) * PI) ** .7; return at3(a, R(y) * (1 + .055 * w * (Math.abs(Math.cos(a * 4 - a0 * 4)) ** .6 - .5)), y); }));
+  for (const [n, h, o, k] of [[12, .125, .5, .024], [12, .095, 0, .034]]) for (let i = 0; i < n; i++) { const c = a0 + (i + o) * TAU / n, W = PI / n * 1.02; B.patch('ogI', 4, 5, face((s, t) => { const u = s * 2 - 1, y = Y0 + h * t, w = W * Math.max(.02, 1 - t) ** .85; return at3(c + u * w, R(y) + k * (1 - u * u) * (1 - .45 * t) - .003, y); })); }
+}
 function pylon(B, r, s, side) {                                            // восьмигранный столб ворот; side сторона, где висит створка
   const [x, z] = at(r, s), a0 = Math.atan2(r.d[1], r.d[0]), P = (a, q, w, y) => [x + q * Math.cos(a) - w * Math.sin(a), G + y, z + q * Math.sin(a) + w * Math.cos(a)], hw = RG * Math.tan(PI / 8), h1 = .505 * Math.tan(PI / 8);
   np(B, 'ogI', x, z, [[.62, PL - .02], [.62, 1.0], [.57, 1.03], [.57, 1.09], [.50, 1.18], [RG, 1.2]].map(([q, y]) => [q, G + y]), 8, a0);
   for (let i = 0; i < 8; i++) {
-    const a = a0 + i * TAU / 8, n = [Math.cos(a), 0, Math.sin(a)]; B.quad('ogP', P(a, RG, -hw, 1.2), P(a, RG, hw, 1.2), P(a, RG, hw, 6.9), P(a, RG, -hw, 6.9), n, { seg: 60, uv: 1 });
+    const a = a0 + i * TAU / 8, n = [Math.cos(a), 0, Math.sin(a)]; const V = y => (y - 1.2) / 5.7, tg = Math.tan(PI / 8); B.quad('ogP', P(a, RG, -hw, 1.2), P(a, RG, hw, 1.2), P(a, RG, hw, 6.47), P(a, RG, -hw, 6.47), n, { seg: 60, uv: [[0, 0], [1, 0], [1, V(6.47)], [0, V(6.47)]] });
+    B.patch('ogP', 1, 6, (s, t) => { const c = .108 * t ** 2.2, m = .108 * 2.2 * t ** 1.2 / .405, y = 6.47 + .405 * t, l = Math.hypot(1, m); return { p: P(a, RG + c, (s * 2 - 1) * (RG + c) * tg, y), n: [n[0] / l, -m / l, n[2] / l], uv: [s, V(y)] }; });      // выкружка под плитой
     const e = a + TAU / 16, k = RG / Math.cos(PI / 8), m = [Math.cos(e), 0, Math.sin(e)], w = .036;                  // кронштейны под карнизом по рёбрам
-    const F = (q, u, y) => P(e, q, u, y); B.quad('ogI', F(k + .125, -w, 6.60), F(k + .125, w, 6.60), F(k + .125, w, 6.89), F(k + .125, -w, 6.89), m, Q); B.quad('ogI', F(k - .01, -w, 6.45), F(k - .01, w, 6.45), F(k + .125, w, 6.60), F(k + .125, -w, 6.60), [m[0], -1, m[2]], Q);
-    for (const g of [-1, 1]) B.quad('ogI', F(k - .02, g * w, 6.45), F(k + .125, g * w, 6.60), F(k + .125, g * w, 6.89), F(k - .02, g * w, 6.89), [-Math.sin(e) * g, 0, Math.cos(e) * g], Q);
+    const F = (q, u, y) => P(e, q, u, y), k1 = k + .148, y0 = 6.735; B.quad('ogI', F(k1, -w, y0), F(k1, w, y0), F(k1, w, 6.89), F(k1, -w, 6.89), m, Q); B.quad('ogI', F(k, -w, y0), F(k, w, y0), F(k1, w, y0), F(k1, -w, y0), [0, -1, 0], Q);
+    for (const g of [-1, 1]) B.quad('ogI', F(k, g * w, y0), F(k1, g * w, y0), F(k1, g * w, 6.89), F(k, g * w, 6.89), [-Math.sin(e) * g, 0, Math.cos(e) * g], Q);
   }
   np(B, 'ogI', x, z, [[RG, 6.41], [.515, 6.425], [.515, 6.455], [RG, 6.47]].map(([q, y]) => [q, G + y]), 8, a0); np(B, 'ogI', x, z, [[RG, 5.955], [.50, 5.965], [.50, 5.99], [RG, 6.0]].map(([q, y]) => [q, G + y]), 8, a0);
-  np(B, 'ogI', x, z, TOP.map(([q, y]) => [q, G + y]), 8, a0); B.ball('ogI', x, G + 7.81, z, .085, 10);
+  np(B, 'ogI', x, z, TOP.map(([q, y]) => [q, G + y]), 8, a0); np(B, 'ogI', x, z, DRUM.map(([q, y]) => [q, G + y]), 28, a0); bud(B, x, z, a0);
   // плоская пилястра с круглым верхом, на ней петли
   { const a = side > 0 ? a0 : a0 + PI, n = [Math.cos(a), 0, Math.sin(a)], w = .10, q = RG + .075, y1 = HI + 1.36, R = (u, y, t) => P(a, t, u, y), pts = [[-w, PL], [w, PL], ...Array.from({ length: 9 }, (_, i) => [w * Math.cos(i / 8 * PI), y1 + w * Math.sin(i / 8 * PI)])];
     B.plate('ogI', R, pts, RG - .02, q, { flat: 1 }); for (const y of [1.5, 3.15, 4.6]) B.box('ogI', ...(() => { const c = R(0, y, q); return [c[0] - .06, c[0] + .06, c[1] - .05, c[1] + .05, c[2] - .06, c[2] + .06]; })(), Q); }
@@ -175,6 +184,11 @@ export function lattice({ touch, mats, own = m => m, canvas, texture, eagle, ani
   }
   const Ln = mk(leaf, 0), Lf = mk(leaf, 1); root.info.leaf = [Ln.index.count / 3, Lf.index.count / 3];
   for (const { r, c, w } of GATES) { const o = at(r, c), two = LEAVES.filter(q => q.r === r), M = two.map(q => { const p = leafAt(q, 0), e = leafAt(q, 1), l = Math.hypot(e[0] - p[0], e[1] - p[1]), x = [(e[0] - p[0]) / l, (e[1] - p[1]) / l]; return M4.clone().makeBasis(X.set(x[0] * q.k, 0, x[1] * q.k), Y, Z.set(-x[1], 0, x[0])).setPosition(p[0] - o[0], 0, p[1] - o[1]); }); const a = inst(Ln, iron, M), e = inst(Lf, iron, M); a.name = e.name = 'og-leaf'; e.userData.cast = true; lod(root, o, [[a, 0], [e, touch ? 20 : 46]]); }
-  if (eagle) { const P = GATES.flatMap(({ r }) => r.s.filter(q => q[1] === 'g').map(q => [r, q[0]])), k = .36, c = [0, 0]; const m = inst(eagle, mats.gold, P.map(([r, s]) => { const p = at(r, s), f = -r.in, n = [-r.d[1] * f, r.d[0] * f]; return M4.clone().makeBasis(X.set(n[1] * k, 0, -n[0] * k), new T.Vector3(0, k, 0), Z.set(n[0] * k, 0, n[1] * k)).setPosition(p[0] - c[0], G + 7.90, p[1] - c[1]); })); m.name = 'og-eagles'; m.userData.cast = true; root.add(m); }      // орлы смотрят наружу, как на снимках
+  if (eagle) {                                                              // орлы смотрят наружу, парой: скипетры у обоих с дальней от проезда стороны, державы с ближней (снимок 1896–1904 годов)
+    const mirror = e => { const g = e.clone(), p = g.attributes.position, q = g.attributes.normal, I = g.index; for (let i = 0; i < p.count; i++) { p.setX(i, -p.getX(i)); q.setX(i, -q.getX(i)); } for (let i = 0; i < I.count; i += 3) { const v = I.getX(i + 1); I.setX(i + 1, I.getX(i + 2)); I.setX(i + 2, v); } return g; };
+    const A = [[], []]; for (const { r } of GATES) { const n = [r.d[1] * r.in, -r.d[0] * r.in], R = [n[1], -n[0]], two = r.s.filter(q => q[1] === 'g').map(q => at(r, q[0])).sort((a, c) => a[0] * R[0] + a[1] * R[1] - c[0] * R[0] - c[1] * R[1]); two.forEach((o, i) => A[i].push(M4.clone().makeBasis(X.set(R[0], 0, R[1]), Y, Z.set(n[0], 0, n[1])).setPosition(o[0], G + ORY, o[1]))); }
+    const two = [eagle, mirror(eagle)].map((g, i) => { const m = inst(g, mats.gold, A[i]); m.name = 'og-eagles'; m.userData.cast = true; root.add(m); return m; });
+    root.eagles = e => [e, mirror(e)].forEach((g, i) => { two[i].geometry.dispose(); two[i].geometry = g; two[i].computeBoundingSphere(); });      // подробная лепка приходит позже
+  }
   root.updateMatrixWorld(true); return root;
 }
