@@ -131,8 +131,8 @@ export function krSolids() {
   return [{ attributes: { position: { array: Float32Array.from(P) } }, index: { array: Uint32Array.from(I) } }];
 }
 /* ----------------------------------------------- фонари: столбы и стёкла */
-export const LAMPS = [[-190.6, -146], [-171.5, -146.5], [-179, -176], [-190, -221], [-226, -197.8], [-262, -201.5], [-300, -204.8], [-256, -233]].map(p => W2(...p)).concat(GLAMPS, [[89.89, 163.66], [96.39, 139.93]]);      // и фонари у ворот Соборной площади, два последних у галереи звонницы по снимку 1890 года
-const lamp = (B, x, z, g = 'lampG') => streetLamp(B, x, y, z, g);
+export const LAMPS = [[-190.6, -146], [-171.5, -146.5], [-179, -176], [-190, -221], [-226, -197.8], [-262, -201.5], [-300, -204.8], [-256, -233]].map(p => [...W2(...p), .16, .631]).concat(GLAMPS, [[89.89, 163.66, .16, 1.838], [96.39, 139.93, .16, 1.838]]);      // и фонари у ворот Соборной площади, два последних у галереи звонницы по снимку 1890 года
+const lamp = (B, x, z, g = 'lampG', rot = .631) => streetLamp(B, x, y, z, g, rot);
 /* ---- место у угла казарм: каменная площадка, полосатая будка часового, фонарь. На площадку app.js ставит модель, которую владелец сайта кладёт в папку models */
 export const GUNP = [47.34, 268.71], RISE = .7;                          // место модели и высота площадки: на открытке верх камня между третьим и четвёртым рядом ядер
 const gp = (a, b) => [48.07 - a, 268.71 - b];                            // a вперёд от угла казарм, b вправо
@@ -195,5 +195,5 @@ export function senateSquare(B, FOOT, tag) {
   tag('kaz', () => kazarmy(B, FOOT)); tag('arsenal', () => arsenal(B, FOOT)); tag('senate', () => senat(B, FOOT)); tag('chudov', () => chudov2(B, FOOT)); tag('apostles', () => apostles(B, FOOT)); tag('grille', () => ograda(B, FOOT));
   tag('tower', () => spasskaya(B, FOOT, ...TRO, { a: 2.571, clock: 0 })); nikolskaya(B, ...NIK); round(B, ...UGL);
   { const e = [[-369.5, -207], [-356.5, -199], [-370, -138], [-388, -146]].map(p => W2(...p)), m = mid(e); FOOT.push(e); e.forEach((p, i) => front(B, wall(p, e[(i + 1) % 4], m, y), { H: 9.6, m: 'hYeb', step: 4.4, rows: [[1.6, 1.1, 1.8, 0], [5.6, 1.1, 1.8, 0]], belts: [[0, .8, .12], [4.4, 4.7, .14]], corn: [[8.8, .6]] })); hip(B, 'roofK', e, y + 9.6, 2.6, .5); }
-  for (const p of LAMPS) lamp(B, ...p);
+  for (const p of LAMPS) lamp(B, p[0], p[1], 'lampG', p[3]);
 }

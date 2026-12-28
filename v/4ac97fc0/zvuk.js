@@ -4,7 +4,7 @@ import { ground } from './city.js';
 import { L } from './geometry.js';
 
 const IVB = [86, 32, 140], SPB = [-195, 42, 172], ROAD = [[-30, 226], [66, 232]];      // звон, часы, где едет пролётка
-const FILES = { day: 'zv-day.mp3', sad: 'zv-sad.mp3', noch: 'zv-noch.mp3', ivan: 'zv-ivan.mp3', zvon: 'zv-zvon.mp3', chas: 'zv-chas.mp3', kon: 'zv-kon.mp3', shag: 'zv-shag.mp3', beg: 'zv-beg.mp3', gol: 'zv-gol.mp3' };
+const FILES = { day: 'zv-day.mp3', sad: 'zv-sad.mp3', noch: 'zv-noch.mp3', ivan: 'zv-ivan.mp3', zvon: 'zv-zvon.mp3', chas: 'zv-chas.mp3', kon: 'zv-kon.mp3', shag: 'zv-shag.mp3', gol: 'zv-gol.mp3' };
 const sm = (v, a, b) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /* s() отдаёт { cam, me, walk, hour, deg, run, fast }: где посетитель, идёт ли он сам, который час, высота солнца, идёт ли время, зажат ли бег */
@@ -14,7 +14,7 @@ export function sounds({ touch, on, s }) {
   const now = () => C.currentTime, gain = v => { const g = C.createGain(); g.gain.value = v; return g; };
   function start() {
     const A = window.AudioContext || window.webkitAudioContext; if (!A || bad) return; try { C = new A({ latencyHint: 'interactive' }); } catch (_) { bad = true; return; }
-    out = gain(0); const k = C.createDynamicsCompressor(); k.threshold.value = -14; k.ratio.value = 5; out.connect(k); k.connect(C.destination); t0 = now(); nextBell = t0 + 55; nextKon = t0 + 95; nextGol = t0 + 40 + Math.random() * 50; clock = t0 + 14; was = s().hour; get('shag').then(() => get(kind()[0])).then(() => touch || get('beg')); setInterval(tick, 200); tick();
+    out = gain(0); const k = C.createDynamicsCompressor(); k.threshold.value = -14; k.ratio.value = 5; out.connect(k); k.connect(C.destination); t0 = now(); nextBell = t0 + 55; nextKon = t0 + 95; nextGol = t0 + 40 + Math.random() * 50; clock = t0 + 14; was = s().hour; get('shag').then(() => get(kind()[0])); setInterval(tick, 200); tick();
   }
   /* включить можно только после нажатия посетителя: так требуют браузеры */
   function wake() { if (!want || bad) return; if (!C) start(); if (!C) return; C.resume?.(); out.gain.cancelScheduledValues(now()); out.gain.setTargetAtTime(.9, now(), .5); }
@@ -45,13 +45,10 @@ export function sounds({ touch, on, s }) {
   }
 
   /* шаги: в саду песок, на мостовой булыжник, на ступенях и плитах построек камень. Длина шага растёт со скоростью */
-  const BEG = 21;                                                           // сколько шагов в zv-beg.mp3
-  /* бег: шаги одной записи подряд и в её же темпе, поэтому звучит как целая пробежка; на любой поверхности */
-  function pace() { const a = C.createBufferSource(), k = gain(.34 * (.92 + Math.random() * .16)), p = C.createStereoPanner?.(); P.b = ((P.b ?? Math.random() * BEG | 0) + 1) % BEG; P.n = (P.n || 0) + 1; P.s = 'бег'; a.buffer = buf.beg; a.playbackRate.value = .985 + Math.random() * .03; a.connect(k); if (p) { p.pan.value = side * .12; k.connect(p); p.connect(out); } else k.connect(out); side = -side; a.start(0, P.b * .5 + .02, .48); }
   function tread(v) { const b = buf.shag; if (!b) return; const { me } = s(), g = ground(me.x, me.z), set0 = me.y > g + .035 || g < -100 ? 1 : g < L.plaza - 3 ? 2 : 0; P.n = (P.n || 0) + 1; P.s = set0; let i; do i = Math.random() * 8 | 0; while (i === last); last = i; const a = C.createBufferSource(), k = gain(v * (.85 + Math.random() * .3)), p = C.createStereoPanner?.(); a.buffer = b; a.playbackRate.value = .94 + Math.random() * .12; a.connect(k); if (p) { p.pan.value = side * .12; k.connect(p); p.connect(out); } else k.connect(out); side = -side; a.start(0, (set0 * 8 + i) * .5 + .02, .46); }
   function step(dt) {
     const { me, walk, fast } = s(), d = Math.hypot(me.x - px, me.z - pz); px = me.x; pz = me.z; if (!C || !want || C.state !== 'running') return; if (!walk || d > 1.5) { foot = .6; air = false; return; }
-    if (me.air) { air = true; return; } if (air) { air = false; tread(.62); foot = 0; return; } const v = d / Math.max(dt, .004); if (v < .25) { foot = .55; return; } const go = fast && v > 1.5 && buf.beg; foot += go ? dt * 2.75 : d / (.92 + Math.min(8, v) * .17); if (foot >= 1) { foot = Math.min(foot - 1, .9); if (go) pace(); else tread(Math.min(.5, .30 + v * .03)); }
+    if (me.air) { air = true; return; } if (air) { air = false; tread(.62); foot = 0; return; } const v = d / Math.max(dt, .004); if (v < .25) { foot = .55; return; } if (fast) { foot = .55; return; } foot += d / (.92 + Math.min(8, v) * .17); if (foot >= 1) { foot -= 1; tread(Math.min(.5, .30 + v * .03)); }      // на бегу шагов не слышно: так попросил владелец сайта
   }
   return { step, get on() { return want; }, set(v) { want = v; v ? wake() : sleep(); }, get state() { return { ctx: C?.state, buf: Object.keys(buf), bed: Object.fromEntries(Object.entries(bed).map(([k, g]) => [k, +g.gain.value.toFixed(3)])), last, n: P.n || 0, s: P.s }; }, strike, ring };
 }
