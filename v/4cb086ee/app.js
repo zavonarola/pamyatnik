@@ -1,5 +1,6 @@
 // Сцена, свет, прогулка и подписи
 import * as T from './three.module.min.js';
+import { sounds } from './zvuk.js';
 import { monument, L, Builder, TALL, PED } from './geometry.js';
 import { materials, canvas, texture, speckle, blot, rnd, std, leaf } from './textures.js';
 import { surroundings, treeSpots, treeGeometry, ground, WATER, SOBOR, HILL, FOOT } from './city.js';
@@ -489,6 +490,7 @@ addEventListener('resize', size);
 function frame(t) {
   requestAnimationFrame(frame); if (mode === 'test') { last = t; return; } const dt = Math.min(.05, (t - last) / 1000 || .016), raw = t - last; last = t; let act = false;
   if (mode === 'walk') { if (walk(dt)) { act = true; still = 0; if (who.pin) { who.pin = false; clearTimeout(who.t); who.t = setTimeout(() => name(-1), 500); } } else if ((still += raw) > 1100 && who.i >= 0 && !who.pin && !fly) { who.pin = true; name(who.i, tr('портрет N из 33').replace('N', who.i + 1)); } if (free && over && !fly) { const k = v => v < .1 ? (.1 - v) * 10 : v > .9 ? (.9 - v) * 10 : 0, a = k(over[0] / W), b = k(over[1] / H); if (a || b) { turn(a * dt * 2.1, b * dt * 1.1); act = true; } } const e = me.y + 1.65; if (Math.abs(me.eye - e) > .002) { me.eye += (e - me.eye) * (1 - Math.exp(-dt * 11)); act = true; } if (fly) { fly.t = Math.min(1, fly.t + Math.min(.3, raw / 1000) / 1.2); act = true; } } else { const k = c => keys.has(c); const a = (k('KeyA') || k('ArrowLeft') ? 1 : 0) - (k('KeyD') || k('ArrowRight') ? 1 : 0) + -joy.x, z = (k('KeyS') || k('ArrowDown') ? 1 : 0) - (k('KeyW') || k('ArrowUp') ? 1 : 0) + joy.y; if (a || z) { orb.a -= a * dt; orb.r = Math.max(24, Math.min(170, orb.r * (1 + z * dt))); act = true; } }
+  SND.step(dt);
   /* облака плывут, пламя дрожит, время идёт. Когда посетитель замер, кадров вдвое меньше, а через полторы минуты картинка останавливается совсем */
   if (act || dirty) idle = 0; else idle += raw; if (!run && !act && !dirty && (idle > 700 && (touch || calm || idle > 9e4))) { ran = false; return; } if (!run && idle > 2500 && (skip = !skip)) { ran = false; return; }
   if (!calm) { wind += dt; SKY.u.dr.value.set(wind * .00055 + .21, wind * .00034 + .07); U.clO.value.x = wind * .0036 + CLOUD0[0]; U.clO.value.y = wind * .0023 + CLOUD0[1]; if (halo.visible) flames(t / 1000); }
@@ -544,6 +546,8 @@ const runText = () => { $('runB').textContent = tr(run ? 'Остановить �
 function flow(on) { if (on === run) return; run = on; runText(); $('runB').setAttribute('aria-pressed', on); if (!on) { LIGHT.due(); LIGHT.fresh(); } dirty = true; }
 const when = h => { flow(false); $('sun').value = h < 4 ? h + 24 : h; setSun(h % 24); }; $('runB').onclick = e => { flow(!run); e.currentTarget.blur(); }; document.querySelectorAll('#hours [data-h]').forEach(b => { b.onclick = () => { when(+b.dataset.h); b.blur(); }; });
 $('sun').oninput = e => { flow(false); setSun(+e.target.value % 24); }; $('sun').addEventListener('pointerup', e => e.target.blur());  $('sunB').onclick = () => { sunPage($('sunbox').hidden); $('menuB').scrollTop = 0; };
+/* звук: включён сразу, но слышен после первого нажатия, раньше браузеры не разрешают */
+const SND = sounds({ touch, on: keep.get('snd', true), s: () => ({ cam, me, walk: mode === 'walk' && !fly && !pilot?.on, hour, deg: now.deg, run }) }), sndText = () => $('sndB').setAttribute('aria-pressed', SND.on); $('sndB').onclick = e => { SND.set(!SND.on); keep.set('snd', SND.on); sndText(); e.currentTarget.blur(); }; sndText(); if (window.__test) window.snd = SND;
 $('marksB').onclick = e => { showMarks = !showMarks; e.currentTarget.setAttribute('aria-pressed', showMarks); dirty = true; };
 function panel(on) { $('info').hidden = !on; $('infoB').setAttribute('aria-expanded', on); if (on) { menu(false); release(); $('info').scrollTop = 0; $('infoX').focus(); } } $('infoB').onclick = () => panel($('info').hidden); $('infoX').onclick = () => panel(false);
 document.querySelectorAll('#info .rulers').forEach((e, o) => { e.innerHTML = RULERS.map((r, i) => `<li>${nb(o ? r[4] : KINGS[i])}</li>`).join(''); }); document.querySelectorAll('#info .srcs').forEach((e, o) => { e.innerHTML = Object.entries(SRC).map(([k, [t, u]]) => `<li><a href="${u}" target="_blank" rel="noopener">${nb(o ? t : SRCO[k])}</a></li>`).join(''); });      // первой в разметке стоит дореформенная версия
