@@ -464,12 +464,7 @@ function pavilion(B, sx) {                   // шатровые входы
   B.patch('mosaicVault', 10, 10, (s, t) => { const u = (s * 2 - 1) * o, v = (t * 2 - 1) * o, m = Math.max(Math.abs(u), Math.abs(v)) / o, y = 5.5 + .75 * (1 - m * m); return { p: [cx + u, y, cz + v], n: norm([-u * .4, -1, -v * .4]), uv: [(u + o) / 1.93, (v + o) / 2.68] }; });
   lampadary(B, cx, 6.26, cz, 3.89);
   B.quad('paveGal', V(cx - H, .014, cz - H), V(cx + H, .014, cz - H), V(cx + H, .014, cz + H), V(cx - H, .014, cz + H), [0, 1, 0]);
-  B.lathe('gold', cx, cz, [[.1, 12.94], [.12, 13.04], [.05, 13.12], [.05, 13.3], [.13, 13.4], [.06, 13.5], [.045, 13.72], [.09, 13.8], [.03, 13.9]], 10);
-  const E = (u, y, t) => [cx + u, 14.55 + y, cz + t]; // герб в сиянии: слева св. Георгий, справа грифон
-  B.rod('gold', [cx, 13.85, cz], [cx, 14.05, cz], .03);
-  for (let i = 0; i < 28; i++) { const a = i / 28 * 6.28319, d = .055, R = i % 2 ? .68 : .6; B.plate('gold', E, [[.42 * Math.cos(a - d), .42 * Math.sin(a - d)], [.42 * Math.cos(a + d), .42 * Math.sin(a + d)], [R * Math.cos(a), R * Math.sin(a)]], -.012, .012); }
-  B.patch('gold', 28, 6, (s, t) => { const a = s * 6.28319, b = t * 6.28319, q = .41 + .035 * Math.cos(b); return { p: E(q * Math.cos(a), q * Math.sin(a), .035 * Math.sin(b)), n: [Math.cos(b) * Math.cos(a), Math.cos(b) * Math.sin(a), Math.sin(b)] }; });
-  for (const s of [1, -1]) B.quad(sx < 0 ? 'armsGeorge' : 'armsGriffin', E(-.4, -.4, 0), E(.4, -.4, 0), E(.4, .4, 0), E(-.4, .4, 0), [0, 0, s], { uv: 1, seg: 9 });
+  // навершие с кольцом, лучами и гербом стоит отдельно: seni.js
   // цоколь: сплошной гранит до земли, сверху плита с выносом; ступени к плацу
   const q = 'greyGranite', w = 2.47, zk = 10.4, zf = cz + w;
   B.box(q, cx - w, cx + w, -3.2, -.13, zk, zf, { skip: 'tb' }); B.box(q, cx - w - .06, cx + w + .06, -.13, .004, zk, zf + .06, { seg: 1.3 });

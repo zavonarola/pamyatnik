@@ -23,7 +23,7 @@ const half = q => q === 'g' ? RG : q === 'p' ? RP : 0;
 export const GATES = RUNS.map(r => { const g = r.s.filter(q => q[1] === 'g').map(q => q[0]); return { r, c: (g[0] + g[1]) / 2, w: (g[1] - g[0]) / 2 - RG }; });
 const PIER = [.50, .635], BASE = [.675, .84];                            // половины каменных подножий вдоль и поперёк, по плану
 /* фонари парами у ворот (1882, 1897, 1898), у Архангельского собора один (1890); каменные тумбы снаружи (1890, 1906) */
-export const GLAMPS = GATES.flatMap(({ r, c }) => (r.k === 'A' ? [[5.6, 1.75]] : [[-4.75, 1.7], [4.75, 1.7]]).map(([s, t]) => at(r, c + s, -r.in * t)));
+export const GLAMPS = GATES.flatMap(({ r, c }) => (r.k === 'A' ? [[5.6, 1.75]] : [[-4.75, 1.7], [4.75, 1.7]]).map(([s, t]) => [...at(r, c + s, -r.in * t), .16, Math.atan2(r.d[1], r.d[0])]));      // место, радиус, поворот: перекладина вдоль ограды
 export const GTUMBY = GATES.flatMap(({ r, c }) => (r.k === 'C' ? [-3.95, 3.95] : r.k === 'A' ? [-12.6, -8.2, -3.9, 3.9, 8.4, 12.2] : [-13, -8.4, -3.8, 3.8, 8.4, 12.4]).map(s => at(r, c + s, -r.in * 1.35)));
 
 /* ------------------------------------------------ камень, столбы, столбы ворот */
@@ -184,7 +184,7 @@ export function lattice({ touch, mats, own = m => m, canvas, texture, eagle, ani
   }
   const Ln = mk(leaf, 0), Lf = mk(leaf, 1); root.info.leaf = [Ln.index.count / 3, Lf.index.count / 3];
   for (const { r, c, w } of GATES) { const o = at(r, c), two = LEAVES.filter(q => q.r === r), M = two.map(q => { const p = leafAt(q, 0), e = leafAt(q, 1), l = Math.hypot(e[0] - p[0], e[1] - p[1]), x = [(e[0] - p[0]) / l, (e[1] - p[1]) / l]; return M4.clone().makeBasis(X.set(x[0] * q.k, 0, x[1] * q.k), Y, Z.set(-x[1], 0, x[0])).setPosition(p[0] - o[0], 0, p[1] - o[1]); }); const a = inst(Ln, iron, M), e = inst(Lf, iron, M); a.name = e.name = 'og-leaf'; e.userData.cast = true; lod(root, o, [[a, 0], [e, touch ? 20 : 46]]); }
-  if (eagle) {                                                              // орлы смотрят наружу, парой: скипетры у обоих с дальней от проезда стороны, державы с ближней (снимок 1896 года)
+  if (eagle) {                                                              // орлы смотрят наружу, парой: скипетры у обоих с дальней от проезда стороны, державы с ближней (снимок 1896–1904 годов)
     const mirror = e => { const g = e.clone(), p = g.attributes.position, q = g.attributes.normal, I = g.index; for (let i = 0; i < p.count; i++) { p.setX(i, -p.getX(i)); q.setX(i, -q.getX(i)); } for (let i = 0; i < I.count; i += 3) { const v = I.getX(i + 1); I.setX(i + 1, I.getX(i + 2)); I.setX(i + 2, v); } return g; };
     const A = [[], []]; for (const { r } of GATES) { const n = [r.d[1] * r.in, -r.d[0] * r.in], R = [n[1], -n[0]], two = r.s.filter(q => q[1] === 'g').map(q => at(r, q[0])).sort((a, c) => a[0] * R[0] + a[1] * R[1] - c[0] * R[0] - c[1] * R[1]); two.forEach((o, i) => A[i].push(M4.clone().makeBasis(X.set(R[0], 0, R[1]), Y, Z.set(n[0], 0, n[1])).setPosition(o[0], G + ORY, o[1]))); }
     const two = [eagle, mirror(eagle)].map((g, i) => { const m = inst(g, mats.gold, A[i]); m.name = 'og-eagles'; m.userData.cast = true; root.add(m); return m; });
