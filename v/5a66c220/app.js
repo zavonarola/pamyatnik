@@ -22,6 +22,7 @@ import { EAGLE } from './eagle-data.js';
 import { OREL } from './orel-data.js';
 import { fenceSkins, lattice } from './ograda.js';
 import { finials } from './seni.js';
+import { flags, FLAG } from './plity.js';
 import { AO } from './ao-data.js';
 
 const $ = id => document.getElementById(id), touch = matchMedia('(pointer:coarse)').matches, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -144,7 +145,7 @@ let GRO = null, grP = null; const wantGran = () => grP ||= chamber().catch(e => 
 async function chamber() {
   const s = await (await import('./gran.js')).gran({ touch, aniso: Math.min(touch ? 4 : 8, R.capabilities.getMaxAnisotropy()), ao: withAO }); for (const t of s.maps) { R.initTexture(t); await s.rest(); }
   litGlass(s.root); scene.add(s.root); await compile(); settle(s.root); for (const m of scene.children.filter(m => /^gr0/.test(m.name))) { scene.remove(m); LIGHT.drop(m); m.geometry.dispose(); }
-  FOOT.filter(p => p.free1).forEach(openFoot); solidAt(7, s.solids, s.center.x, s.center.z, 24, 8.6); GRO = s; relight(); window.granReady = 1;
+  FOOT.filter(p => p.free1).forEach(openFoot); solidAt(7, s.solids, s.center.x, s.center.z, 29, 8.6); GRO = s; relight(); window.granReady = 1;
 }
 /* Благовещенский собор: на компьютере грузится вслед за Грановитой палатой, на телефоне когда к нему подходят */
 let BLO = null, blP = null; const wantBlag = () => blP ||= annunciation().catch(e => { blP = null; console.warn('Благовещенский собор остался простым:', e); });
@@ -256,9 +257,10 @@ const glow = 'uniform float uWin;float hsh(vec3 p){return fract(sin(dot(p,vec3(1
 /* Свет в окнах построек, у которых стекло без картинки: Иван Великий, Грановитая палата, Благовещенский и Архангельский соборы. У каждого окна своё число: по нему решается, до какого часа оно горит, и яркость, внизу она выше.
    Правила в осях постройки: s и w в плане, a и b низ и верх окна над площадью, r случайное число окна. 9 значит, что окно тёмное */
 const PANES = {
-  'gr-egl': [168.7, 145.4, -.3446, (s, w, a, b, r) => a < 3 ? w > 9 ? .14 : s < 5 ? .004 : .008 : a > 16 || (a > 12.6 && b < 13.6) ? 9 : a > 12.6 ? r * .30 : a < 6.7 ? .20 + r * .08 : .11],      // внизу караульня, она не спит всю ночь; наверху зал горит весь сразу
+  'gr-egl': [169.426, 143.376, -.3446, (s, w, a, b, r) => a < 3 ? w > 9 ? .14 : s < 5 ? .004 : .008 : a > 16 || (a > 12.6 && b < 13.6) ? 9 : a > 12.6 ? r * .30 : a < 6.7 ? .20 + r * .08 : .11],      // внизу караульня, она не спит всю ночь; наверху зал горит весь сразу
   'iv-egl': [90.74, 125.32, -.26704, (s, w, a, b, r) => s > 24 && w > 8 ? .008 : s < 1 && w > 6 && a < 4 ? .05 : r < .58 ? .02 + r * .55 : 9],                                                    // сторожка звонарей и двери горят дольше всех
-  'bl-egl': [200.5, 111.3, -.3368, (s, w, a, b, r) => a > 16 ? .15 : r < (a < 3 ? .4 : a < 9 ? .78 : .62) ? .03 + r * .40 : 9],
+  'bl-egl': [200.5, 111.3, -.3368, (s, w, a, b, r) => a > 16 || (s > 7.4 && s < 8.4 && a > 9 && a < 10) ? .15 : r < (a < 3 ? .4 : a < 9 ? .78 : .62) ? .03 + r * .40 : 9],
+  'bl-eq': [200.5, 111.3, -.3368, () => .17],      // северная паперть освещена вся сразу
   'ar-egl': [145.597, 96.681, -.459, (s, w, a, b, r) => a > 20 ? .15 : r < (a < 4.5 ? .6 : a < 9 ? .78 : .7) ? .03 + r * .40 : 9] };
 function litGlass(root) {
   every(root, m => { const Q = PANES[m.name]; if (!Q) return; const g = m.geometry, P = g.attributes.position.array, I = g.index.array, n = P.length / 3, up = Int32Array.from({ length: n }, (_, i) => i), top = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, at = new Map(), B = new Map(), A = new Float32Array(n * 2), S = Math.sin(Q[2]), C = Math.cos(Q[2]);
@@ -292,11 +294,16 @@ const COBS = 3.2; function cobbles() {
 }
 /* песок у церкви Константина и Елены: картинка приходит вместе с церковью (yardMap в elena.js), до этого чёрная точка */
 const YARDT = { value: (() => { const t = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; return t; })() }, SANDC = new T.Color('#cbbd9c');
+/* Соборная площадь внутри ограды вымощена плитами, снаружи булыжник: так на снимках PastVu 2418772 и 1015229 и на открытке № 28. Граница идёт под цоколем ограды и под стенами зданий, ряды плит лежат вдоль южной стены Успенского собора */
+const SQR = [[193.64, 98.3], [166.12, 85.73], [150, 96], [123.97, 94.39], [97.17, 120.85], [91, 126], [89.5, 134], [81.5, 162], [82.11, 168.73], [84.16, 204.52], [84.2, 212], [140, 214], [178, 190], [189, 176], [203, 150], [206, 126]], SQO = [78, 80, 134];
+function squareMask() {
+  const n = 512, k = n / SQO[2], c = canvas(n, n, x => { x.fillStyle = '#000'; x.fillRect(0, 0, n, n); x.fillStyle = '#fff'; x.beginPath(); SQR.forEach(([a, b], i) => i ? x.lineTo((a - SQO[0]) * k, (b - SQO[1]) * k) : x.moveTo((a - SQO[0]) * k, (b - SQO[1]) * k)); x.fill(); }, 1), t = new T.CanvasTexture(c); t.flipY = false; t.generateMipmaps = false; t.minFilter = t.magFilter = T.LinearFilter; return t;
+}
 function cobbled(m) {
-  const t = { value: cobbles() }; m.onBeforeCompile = s => { warm(s); s.uniforms.tCob = t; s.uniforms.tYard = YARDT;
+  const t = { value: cobbles() }, sq = { value: squareMask() }, fg = { value: flags(touch) }; m.onBeforeCompile = s => { warm(s); s.uniforms.tCob = t; s.uniforms.tYard = YARDT; s.uniforms.tSq = sq; s.uniforms.tFlag = fg;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGr;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGr = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vGr; uniform sampler2D tCob, tYard; float cobH = 0., cobS = 0.;
+varying vec3 vGr; uniform sampler2D tCob, tYard, tSq, tFlag; float cobH = 0., cobS = 0.;
 float cHs(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float cNs(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(cHs(i), cHs(i + vec2(1., 0.)), f.x), mix(cHs(i + vec2(0., 1.)), cHs(i + 1.), f.x), f.y); }`)
       .replace('#include <color_fragment>', `vec3 grit = diffuseColor.rgb;
@@ -311,7 +318,10 @@ float cNs(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); 
     float strip = (1. - smoothstep(36., 45., p.y + (a - .5) * 9. + (d - .5) * 4.)) * (1. - smoothstep(44., 78., abs(p.x) + (b - .5) * 26.)) * smoothstep(-8., 4., p.y);
     float sand = mix(.10 + .42 * smoothstep(.40, .80, b * .40 + a * .35 + d * .25), .40 + .44 * (a * .6 + d * .4), strip), cv = 1. - smoothstep(sand - .10, sand + .13, k.a);
     vec3 dust = diffuseColor.rgb * mix(.46, .70, strip) * (.84 + .32 * d), stone = k.rgb * (.76 + .30 * b) * vec3(1.03, 1., .96); float worn = strip * .35;
-    cobS = on * (1. - cv); cobH = mix(max(k.a, sand), sand, cv); diffuseColor.rgb = mix(diffuseColor.rgb, mix(mix(stone, dust, worn), dust, cv), on); } }`)
+    cobS = on * (1. - cv); cobH = mix(max(k.a, sand), sand, cv); diffuseColor.rgb = mix(diffuseColor.rgb, mix(mix(stone, dust, worn), dust, cv), on);
+    float sq = smoothstep(.42, .58, texture2D(tSq, (p - vec2(${SQO[0]}., ${SQO[1]}.)) / ${SQO[2]}.).r) * on;
+    if (sq > .002) { vec4 f = texture2D(tFlag, vec2(dot(p, vec2(.957, .290)), dot(p, vec2(-.290, .957))) / ${FLAG.toFixed(2)}); vec3 fl = f.rgb * (.80 + .22 * b + .16 * a + .12 * d) * vec3(1.02, 1., .97);
+      diffuseColor.rgb = mix(diffuseColor.rgb, fl, sq); cobS = mix(cobS, .6, sq); cobH = mix(cobH, f.a * .42, sq); } } }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor -= .16 * cobS;')
       .replace('#include <normal_fragment_maps>', full ? `#include <normal_fragment_maps>
 { vec3 q = -vViewPosition, sx = dFdx(q), sy = dFdy(q), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1), hx = dFdx(cobH) * .030, hy = dFdy(cobH) * .030; vec3 gr = sign(dt) * (hx * r1 + hy * r2); normal = normalize(abs(dt) * normal - gr * faceDirection); }` : '#include <normal_fragment_maps>'); };
@@ -367,6 +377,7 @@ function city() {
   D.boothR = std({ roughness: .92, map: texture(canvas(768, 448, (x, w, h) => { const J = [0, .285, .518, .776, .937, 1]; for (let i = 1; i < J.length; i++) { const a = J[i - 1] * w, b = J[i] * w, v = rnd() * 22 - 11; x.fillStyle = `rgb(${168 + v | 0},${143 + v | 0},${112 + v | 0})`; x.fillRect(a, 0, b - a + 1, h); for (let q = 0; q < (b - a) * 2.6; q++) { x.fillStyle = q % 2 ? 'rgba(52,40,28,.13)' : 'rgba(226,212,188,.13)'; x.fillRect(a + rnd() * (b - a), rnd() * h, 1 + rnd() * .8, 24 + rnd() * 120); } if (b - a > 90) for (const g of [a + 17, b - 17]) { x.fillStyle = 'rgba(40,30,20,.42)'; x.fillRect(g, 0, 2.2, h); x.fillStyle = 'rgba(238,226,204,.22)'; x.fillRect(g + 2.2, 0, 1.3, h); } for (const Y of [h * .12, h * .9]) for (const e of [.2, .8]) { x.fillStyle = 'rgba(30,20,14,.7)'; x.beginPath(); x.arc(a + (b - a) * e, Y, 2, 0, 7); x.fill(); } }
     for (const v of J) { x.fillStyle = 'rgba(20,14,10,.88)'; x.fillRect(v * w - 1.8, 0, 3.6, h); } const g = x.createLinearGradient(0, h - 40, 0, h); g.addColorStop(0, 'rgba(50,40,28,0)'); g.addColorStop(1, 'rgba(50,40,28,.35)'); x.fillStyle = g; x.fillRect(0, h - 40, w, 40); }, 1), true, false) });
   D.boothI = std({ roughness: .95, map: texture(canvas(256, 256, (x, w, h) => { for (let i = 0; i < 5; i++) { const v = rnd() * 12 - 6; x.fillStyle = `rgb(${66 + v | 0},${54 + v | 0},${42 + v | 0})`; x.fillRect(i * w / 5, 0, w / 5 + 1, h); } for (let i = 0; i < 420; i++) { x.fillStyle = i % 2 ? 'rgba(18,12,8,.20)' : 'rgba(150,126,98,.10)'; x.fillRect(rnd() * w, rnd() * h, 1, 12 + rnd() * 60); } for (let i = 0; i < 5; i++) { x.fillStyle = 'rgba(8,5,3,.85)'; x.fillRect(i * w / 5, 0, 1.8, h); } }, 1)) });
+  D.boothN = D.boothI.clone();
   postMaterials(D, { canvas, texture, std }); D.ornStoneRos = M.ornStoneRos;
   D.lampI = std({ color: '#303734', metalness: .35, roughness: .40 }); D.lampA = std({ color: '#303734', metalness: .35, roughness: .40 }); D.lampO = std({ color: '#f0ede4', roughness: .28, emissive: '#ffe2b4', emissiveIntensity: 2.6 }); D.lampB = std({ color: '#b08a3e', metalness: .85, roughness: .35 }); D.flame = std({ color: '#fff0cf', emissive: '#ffb45a', emissiveIntensity: .25, roughness: .6 });
   for (const [k, c, o] of [['lampG', '#f3ead2', .30], ['lampR', '#a8301f', .62]]) D[k] = std({ color: c, roughness: .08, transparent: true, opacity: o, depthWrite: false, side: T.DoubleSide, emissive: k === 'lampR' ? '#ff5a2a' : '#ffc46e' });

@@ -405,7 +405,9 @@ const pics = u => new Promise(ok => new T.TextureLoader().load(new URL(u, import
 /* те же приёмы и картинки нужны колокольне Ивана Великого (ivan.js): каждая картинка рисуется один раз на обе постройки */
 const made = {}, once = (k, f) => q => made[k] ||= f(q);
 export const skins = { plaster: once('p', plaster), sheets: once('r', sheets), slabs: once('s', slabs), fence: once('f', fenceT) };
-export { holed, flat, bar, mold, band, half, plate, slope, wood, spots, grain };
+/* накладные части чуть ближе к глазу, чем стена: где они лежат с ней в одной плоскости, поверхности не мерцают */
+const BIAS = { ed: 4, ek: 5, ea: 6, es: 6, en: 6, ei: 8, eo: 8, ep: 8 }, bias = (k, m) => { if (BIAS[k]) { m.polygonOffset = true; m.polygonOffsetUnits = -BIAS[k]; } };
+export { holed, flat, bar, mold, band, half, plate, slope, wood, spots, grain, bias };
 
 /* -------------------------------------------------------------- сборка */
 export async function elena({ touch = false, aniso = 8, ao = m => m } = {}) {
@@ -417,7 +419,7 @@ export async function elena({ touch = false, aniso = 8, ao = m => m } = {}) {
     const n = g.attributes.position.count, p = g.attributes.position.array, v = g.attributes.normal.array, a = EAO[k] ? dec(EAO[k]) : null, m = M[k]; g.setAttribute('ao', new T.BufferAttribute(a && a.length === n ? a : new Uint8Array(n).fill(225), 1, true));
     if (/^(ew|es|er|et|eo)$/.test(k)) {                                 // пыль на полочках, сырость у земли: в цвет вершин
       const c = new Float32Array(n * 3), white = k === 'ew'; for (let i = 0; i < n; i++) { const y = p[i * 3 + 1] - ground(p[i * 3], p[i * 3 + 2]), up = Math.max(0, v[i * 3 + 1]), w = white ? .20 * Math.exp(-Math.max(0, y) / .42) : 0, d = k === 'er' || k === 'et' ? 0 : up > .6 ? .14 * up : 0, z = 1 - w - d; c[i * 3] = z * (1 + .02 * up); c[i * 3 + 1] = z * (1 - .02 * w * 5 - .02 * up); c[i * 3 + 2] = z * (1 - .06 * w * 5 - .16 * up * (white || k === 'et' ? 1 : .4)); } g.setAttribute('color', new T.BufferAttribute(c, 3)); m.vertexColors = true; }
-    if (!/^(egl|ef|eh|eg|en)$/.test(k)) ao(m); const o = new T.Mesh(g, m); o.name = 'el-' + k; o.receiveShadow = true; o.castShadow = !/^(egl|en|ic|el|et)$/.test(k); o.matrixAutoUpdate = false; r0.add(o); if (m.map) maps.add(m.map); if (m.bumpMap) maps.add(m.bumpMap); if (/^(ew|es|et|ek|eo|ef)$/.test(k)) solids.push(low(g)); await rest();
+    if (!/^(egl|ef|eh|eg|en)$/.test(k)) ao(m); bias(k, m); const o = new T.Mesh(g, m); o.name = 'el-' + k; o.receiveShadow = true; o.castShadow = !/^(egl|en|ic|el|et)$/.test(k); o.matrixAutoUpdate = false; r0.add(o); if (m.map) maps.add(m.map); if (m.bumpMap) maps.add(m.bumpMap); if (/^(ew|es|et|ek|eo|ef)$/.test(k)) solids.push(low(g)); await rest();
   }
   root.updateMatrixWorld(true); return { root, solids, maps, rest, yard, center: new T.Vector3(X0, Y0, Z0) };
 }

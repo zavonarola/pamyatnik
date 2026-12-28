@@ -48,7 +48,7 @@ export function gardenLamp(B, x, y, z) {
   B.rod('lampI', [x - .70, y + 6.14, z], [x + .70, y + 6.14, z], .024, 6); for (const g of [-1, 1]) B.ball('lampI', x + g * .71, y + 6.14, z, .042, 8); lantern(B, x, y + 7.06, z, 'lampG', 1.35, 0, true);
 }
 /* дуговой фонарь на фасаде Грановитой палаты по снимку PastVu 2418772: кованая розетка, штанга вверх и наружу, две растяжки к стене, гусёк и белый шар. Оси палаты: s вдоль фасада к северу, w от стены (к площади минус) */
-const GA = [168.7, 145.4], GS = Math.sin(-.3446), GC = Math.cos(-.3446), GP = (s, w, h) => [GA[0] + s * GS + w * GC, h, GA[1] + s * GC - w * GS];
+const GA = [169.050, 144.426], GS = Math.sin(-.3446), GC = Math.cos(-.3446), GP = (s, w, h) => [GA[0] + s * GS + w * GC, h, GA[1] + s * GC - w * GS];
 export const ARC = GP(10.68, -2.88, 12.45);      // середина шара, высота от земли
 export function arcLamp(B, y) {      // железо отдельным материалом lampA: своя тонкая штанга не рисует на стене чёрную полосу
   const I = 'lampA', P = (s, w, h) => { const p = GP(s, w, h); return [p[0], y + p[1], p[2]]; }, rod = (a, b, r, n = 8) => B.rod(I, P(...a), P(...b), r, n), ball = (s, w, h, r, n = 12, m = I) => B.ball(m, ...P(s, w, h), r, n), turn = (V, n = 14) => { const c = P(10.68, -2.88, 0); B.lathe(I, c[0], c[2], V.map(([r, h]) => [r, y + h]), n, { seg: 9 }); };
