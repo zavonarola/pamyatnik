@@ -16,7 +16,7 @@ export function pilot(A) {                           // A: то, чем упра
 
   const free = (x, z) => {                           // место, где можно стоять под этой точкой: не в стене и не внутри закрытого дома
     const f = floor(x, z, me.y + .6); if (f < -100) return null; const q = stand(x, z, f); if (!q || Math.hypot(q.x - x, q.z - z) > .5 || Math.abs(q.y - f) > .6) return null;
-    if (q.y > -6 && FOOT.some(p => !p.free0 && inPoly(q.x, q.z, p)) && !A.hall(q.x, q.y, q.z)) return null; return q;
+    if (q.y > -6 && FOOT.some(p => !p.free0 && inPoly(q.x, q.z, p))) return null; return q;
   };
   const land = () => { let q = free(me.x, me.z); for (let r = .6; !q && r < 26; r += .6) for (let i = 0; i < 20 && !q; i++) q = free(me.x + Math.cos(i * Math.PI / 10) * r, me.z + Math.sin(i * Math.PI / 10) * r); return q || home; };
 
