@@ -1,20 +1,17 @@
-// Звуки прогулки: площадь, сад у реки и ночь по месту и часу, шаги по тому, что под ногами, колокола Ивана Великого, часы Спасской башни, далёкая пролётка, изредка голубь.
+// Звуки прогулки: площадь, сад у реки и ночь по месту и часу, колокола Ивана Великого, часы Спасской башни, далёкая пролётка, изредка голубь.
 // Файлы грузятся по одному, когда звук включён и до него дошла очередь.
-import { ground } from './city.js';
-import { L } from './geometry.js';
-
 const IVB = [86, 32, 140], SPB = [-195, 42, 172], ROAD = [[-30, 226], [66, 232]];      // звон, часы, где едет пролётка
-const FILES = { day: 'zv-day.mp3', sad: 'zv-sad.mp3', noch: 'zv-noch.mp3', ivan: 'zv-ivan.mp3', zvon: 'zv-zvon.mp3', chas: 'zv-chas.mp3', kon: 'zv-kon.mp3', shag: 'zv-shag.mp3', gol: 'zv-gol.mp3' };
+const FILES = { day: 'zv-day.mp3', sad: 'zv-sad.mp3', noch: 'zv-noch.mp3', ivan: 'zv-ivan.mp3', zvon: 'zv-zvon.mp3', chas: 'zv-chas.mp3', kon: 'zv-kon.mp3', gol: 'zv-gol.mp3' };
 const sm = (v, a, b) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-/* s() отдаёт { cam, me, walk, hour, deg, run, fast }: где посетитель, идёт ли он сам, который час, высота солнца, идёт ли время, зажат ли бег */
+/* s() отдаёт { cam, hour, deg, run }: где посетитель, который час, высота солнца, идёт ли время. Шагов и бега нет: так попросил владелец сайта */
 export function sounds({ touch, on, s }) {
-  let C = null, out = null, wet = null, bad = false; const buf = {}, bed = {}, P = {}; let want = on, last = -1, foot = 0, side = 1, px = 0, pz = 0, air = false, t0 = 0, nextBell = 0, turn = 0, nextKon = 0, nextGol = 0, was = 0, clock = 0;
+  let C = null, out = null, wet = null, bad = false; const buf = {}, bed = {}, P = {}; let want = on, t0 = 0, nextBell = 0, turn = 0, nextKon = 0, nextGol = 0, was = 0, clock = 0;
   const get = k => P[k] ||= fetch(new URL('./' + FILES[k], import.meta.url)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => new Promise((y, n) => C.decodeAudioData(b, y, n))).then(b => { buf[k] = b; return b; }).catch(e => { console.warn('звук', k, e); return null; });
   const now = () => C.currentTime, gain = v => { const g = C.createGain(); g.gain.value = v; return g; };
   function start() {
     const A = window.AudioContext || window.webkitAudioContext; if (!A || bad) return; try { C = new A({ latencyHint: 'interactive' }); } catch (_) { bad = true; return; }
-    out = gain(0); const k = C.createDynamicsCompressor(); k.threshold.value = -14; k.ratio.value = 5; out.connect(k); k.connect(C.destination); t0 = now(); nextBell = t0 + 55; nextKon = t0 + 95; nextGol = t0 + 40 + Math.random() * 50; clock = t0 + 14; was = s().hour; get('shag').then(() => get(kind()[0])); setInterval(tick, 200); tick();
+    out = gain(0); const k = C.createDynamicsCompressor(); k.threshold.value = -14; k.ratio.value = 5; out.connect(k); k.connect(C.destination); t0 = now(); nextBell = t0 + 55; nextKon = t0 + 95; nextGol = t0 + 40 + Math.random() * 50; clock = t0 + 14; was = s().hour; get(kind()[0]); setInterval(tick, 200); tick();
   }
   /* включить можно только после нажатия посетителя: так требуют браузеры */
   function wake() { if (!want || bad) return; if (!C) start(); if (!C) return; C.resume?.(); out.gain.cancelScheduledValues(now()); out.gain.setTargetAtTime(.9, now(), .5); }
@@ -43,12 +40,5 @@ export function sounds({ touch, on, s }) {
     if (t > nextGol) { nextGol = t + 100 + Math.random() * 110; const { cam } = s(); if (deg > 2 && cam.position.y > -6) get('gol').then(() => { const a = Math.random() * 6.28, d = 14 + Math.random() * 12, p = cam.position; at('gol', [p.x + Math.cos(a) * d, p.y + 3 + Math.random() * 4, p.z + Math.sin(a) * d], .2, 12, 0, .97 + Math.random() * .06, (Math.random() * 3 | 0) * 6 + .02, 5.9); }); }      // голубь: два-три раза поворкует и минуты две-три молчит, каждый раз с другой стороны
     if (t > nextKon) { nextKon = t + 150 + Math.random() * 120; if (deg > -4) get('kon').then(() => { const p = at('kon', [ROAD[0][0], 1, ROAD[0][1]], .8, 26); if (p?.positionX) { p.positionX.linearRampToValueAtTime(ROAD[1][0], now() + 24); p.positionZ.linearRampToValueAtTime(ROAD[1][1], now() + 24); } }); }
   }
-
-  /* шаги: в саду песок, на мостовой булыжник, на ступенях и плитах построек камень. Длина шага растёт со скоростью */
-  function tread(v) { const b = buf.shag; if (!b) return; const { me } = s(), g = ground(me.x, me.z), set0 = me.y > g + .035 || g < -100 ? 1 : g < L.plaza - 3 ? 2 : 0; P.n = (P.n || 0) + 1; P.s = set0; let i; do i = Math.random() * 8 | 0; while (i === last); last = i; const a = C.createBufferSource(), k = gain(v * (.85 + Math.random() * .3)), p = C.createStereoPanner?.(); a.buffer = b; a.playbackRate.value = .94 + Math.random() * .12; a.connect(k); if (p) { p.pan.value = side * .12; k.connect(p); p.connect(out); } else k.connect(out); side = -side; a.start(0, (set0 * 8 + i) * .5 + .02, .46); }
-  function step(dt) {
-    const { me, walk, fast } = s(), d = Math.hypot(me.x - px, me.z - pz); px = me.x; pz = me.z; if (!C || !want || C.state !== 'running') return; if (!walk || d > 1.5) { foot = .6; air = false; return; }
-    if (me.air) { air = true; return; } if (air) { air = false; tread(.62); foot = 0; return; } const v = d / Math.max(dt, .004); if (v < .25) { foot = .55; return; } if (fast) { foot = .55; return; } foot += d / (.92 + Math.min(8, v) * .17); if (foot >= 1) { foot -= 1; tread(Math.min(.5, .30 + v * .03)); }      // на бегу шагов не слышно: так попросил владелец сайта
-  }
-  return { step, get on() { return want; }, set(v) { want = v; v ? wake() : sleep(); }, get state() { return { ctx: C?.state, buf: Object.keys(buf), bed: Object.fromEntries(Object.entries(bed).map(([k, g]) => [k, +g.gain.value.toFixed(3)])), last, n: P.n || 0, s: P.s }; }, strike, ring };
+  return { get on() { return want; }, set(v) { want = v; v ? wake() : sleep(); }, get state() { return { ctx: C?.state, buf: Object.keys(buf), bed: Object.fromEntries(Object.entries(bed).map(([k, g]) => [k, +g.gain.value.toFixed(3)])) }; }, strike, ring };
 }

@@ -1,7 +1,7 @@
 // Пост дворцовых гренадер у памятника Александру II: две полосатые будки и каменные плиты у входов. Место и размеры западной сняты с двух фотографий около 1900 года, совмещённых с моделью входа. Восточная стоит зеркально, как на открытке № 13. Сам часовой лежит в post-d.js и post-m.js
 import { L } from './geometry.js';
 const y = L.plaza, Q = { seg: 60 }, C = [15.64, 16.12], HD = .36, HW = .43, E = 2.0, UP = .335, HT = 2.4;      // середина, половины глубины и ширины, карниз, щипец, высота холста
-export const POSTP = [16.12, 15.12], POSTC = [[C[0], C[1], .5], [-C[0], C[1], .5], [...POSTP, .3], [164.99, 149.38, .5]];                                              // где стоит часовой; круглые преграды
+export const POSTP = [16.12, 15.12], POSTC = [[C[0], C[1], .5], [-C[0], C[1], .5], [...POSTP, .3], [162.02, 148.54, .5]];                                              // где стоит часовой; круглые преграды
 
 export function postMaterials(D, { canvas, texture, std }) {
   let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
@@ -22,21 +22,22 @@ export function postMaterials(D, { canvas, texture, std }) {
 }
 
 export function post(B) {
-  for (const g of [1, -1]) { B.plate('slabM', (a, b, t) => [g * a, y + t, b], [[15.42, 15.6], [17.3, 15.6], [18.05, 14.72], [18.05, 12.2], [17.92, 12.2], [17.92, 10.42], [15.42, 10.42]], 0, .012, { flat: 1 }); booth(B, g); } booth(moved(B, 164.99, 149.38, .3446), 1);
+  for (const g of [1, -1]) { B.plate('slabM', (a, b, t) => [g * a, y + t, b], [[15.42, 15.6], [17.3, 15.6], [18.05, 14.72], [18.05, 12.2], [17.92, 12.2], [17.92, 10.42], [15.42, 10.42]], 0, .012, { flat: 1 }); booth(B, g); } booth(moved(B, 162.02, 148.54, .3446), 1);
 }
 /* будка: g 1 западная, -1 восточная. Глухой щипец смотрит наружу (он виден на снимках с часовым), вход под щипцом со стороны лестниц: на открытке № 13 у восточной будки открыт как раз этот торец */
 const J = .3, AP = E + UP - .15, JT = AP - J * UP / HW, TH = .03;      // половина проёма, его вершина и плечо, толщина досок
-/* такая же будка у фасада Грановитой палаты: на снимках 1891 и 1910 годов она стоит за полосатым канатом, входом к площади */
+/* такая же будка во дворе караула у Грановитой палаты, входом к площади: место по снимкам PastVu 2418772 и 296330 */
 function moved(B, X, Z, a) { const c = Math.cos(a), s = Math.sin(a), T = p => { const u = p[0] - C[0], v = p[2] - C[1]; return [X + u * c - v * s, p[1], Z + u * s + v * c]; }, R = n => [n[0] * c - n[2] * s, n[1], n[0] * s + n[2] * c]; return { quad: (m, p, q, r, t, n, o) => B.quad(m, T(p), T(q), T(r), T(t), R(n), o) }; }
+/* внутренние доски зовутся boothN: имя boothI занято будкой у Царь-пушки, а та сдвигается вместе с пушкой */
 function booth(B, g) {
   const c = [g * C[0], C[1]], at = (n, u, h, t) => { const d = n[0] ? HD : HW; return [c[0] + n[0] * (d + t) + n[1] * u, y + h, c[1] + n[1] * (d + t) - n[0] * u]; }, W = n => n[0] ? HW : HD, o3 = (n, k = 1) => [n[0] * k, 0, n[1] * k], R = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]];
   const q = (m, n, P, t, k = 1) => B.quad(m, ...P.map(p => at(n, p[0], p[1], t)), o3(n, k), { uv: P.map(p => m === 'boothM' ? [(p[0] + W(n)) / (2 * W(n)), p[1] / HT] : [p[0], p[1]]), seg: 60 }), back = [g, 0], door = [-g, 0], gable = [[-HW, E], [HW, E], [0, E + UP], [0, E + UP]];
-  for (const n of [back, [0, 1], [0, -1]]) { const w = W(n); q('boothM', n, R(-w, w, 0, E), 0); q('boothI', n, R(-w + TH, w - TH, 0, E), -TH, -1); if (n[0]) { q('boothM', n, gable, 0); q('boothI', n, gable, -TH, -1); } }
+  for (const n of [back, [0, 1], [0, -1]]) { const w = W(n); q('boothM', n, R(-w, w, 0, E), 0); q('boothN', n, R(-w + TH, w - TH, 0, E), -TH, -1); if (n[0]) { q('boothM', n, gable, 0); q('boothN', n, gable, -TH, -1); } }
   for (const s of [-1, 1]) {                                          // торец со входом: два косяка и доски под щипцом, та же «ёлка»
-    const a = [[s * HW, 0], [s * J, 0], [s * J, JT], [s * HW, E]], b = [[s * HW, E], [s * J, JT], [0, AP], [0, E + UP]]; for (const P of [a, b]) { q('boothM', door, P, 0); q('boothI', door, P, -TH, -1); }
-    B.quad('boothI', at(door, s * J, 0, 0), at(door, s * J, JT, 0), at(door, s * J, JT, -TH), at(door, s * J, 0, -TH), [0, 0, -s * g], Q); B.quad('boothI', at(door, s * J, JT, 0), at(door, 0, AP, 0), at(door, 0, AP, -TH), at(door, s * J, JT, -TH), [0, -1, -s * g * UP / HW], Q);
+    const a = [[s * HW, 0], [s * J, 0], [s * J, JT], [s * HW, E]], b = [[s * HW, E], [s * J, JT], [0, AP], [0, E + UP]]; for (const P of [a, b]) { q('boothM', door, P, 0); q('boothN', door, P, -TH, -1); }
+    B.quad('boothN', at(door, s * J, 0, 0), at(door, s * J, JT, 0), at(door, s * J, JT, -TH), at(door, s * J, 0, -TH), [0, 0, -s * g], Q); B.quad('boothN', at(door, s * J, JT, 0), at(door, 0, AP, 0), at(door, 0, AP, -TH), at(door, s * J, JT, -TH), [0, -1, -s * g * UP / HW], Q);
   }
-  B.quad('boothI', at(door, -HW, .1, 0), at(door, HW, .1, 0), at(door, HW, .1, -2 * HD), at(door, -HW, .1, -2 * HD), [0, 1, 0], Q);      // пол
+  B.quad('boothN', at(door, -HW, .1, 0), at(door, HW, .1, 0), at(door, HW, .1, -2 * HD), at(door, -HW, .1, -2 * HD), [0, 1, 0], Q);      // пол
   for (const n of [back, door, [0, 1], [0, -1]]) { const w = W(n); q('boothK', n, R(-w - .03, w + .03, -.02, .1), .03); B.quad('boothK', at(n, -w - .03, .1, .03), at(n, w + .03, .1, .03), at(n, w, .1, 0), at(n, -w, .1, 0), [0, 1, 0], Q); }
   { const u = v => (v - .5) * 2 * HW, l = .0022; for (const v of [.12, .556, .9]) q('boothK', back, R(u(v) - l, u(v) + l, .1, E + UP * (1 - Math.abs(v - .5) * 2) - .02), .0018); }      // стыки досок на глухом щипце
   // крыша: два ската вдоль будки, по торцам тёмные ветровые доски
