@@ -7,6 +7,17 @@
 <script>try{if(JSON.parse(localStorage.getItem("a2-orf"))==="old"){document.documentElement.dataset.or="old";document.documentElement.lang="ru-petr1708";document.title="Кремль до революціи"}}catch(e){}
 /* пока грузятся остальные файлы, выбор на заставке работает отсюда, потом его берёт orf.js */
 function orfo(b){document.documentElement.dataset.or=b.dataset.or;try{localStorage.setItem("a2-orf",JSON.stringify(b.dataset.or))}catch(e){}}</script>
+<script>
+/* Загрузка. S: файлы и их вес в пути, вписывает sizes.py; A нужно всем сразу, C компьютер берёт до входа, T телефон, M свои модели владельца сайта (их дописывает deploy.py).
+   Компьютер ждёт всё на заставке и считает мегабайты, телефон остальное догружает по дороге. mp3 и модели складываются в buf, откуда их берут zvuk.js и app.js */
+(()=>{const S=/*S*/{"A":{"fonts.css":129773,"ao-data.js":185986,"app.js":47744,"bkd.js":5957,"city.js":13397,"data.js":2505,"facts.js":14822,"geometry.js":27152,"kremlin.js":18048,"statue-data.js":367190,"textures.js":24636,"three.module.min.js":172163,"walk.js":6160,"towers.js":9728,"map.js":6447,"senat.js":13471,"lamps.js":4915,"light.js":11617,"sky.js":4261,"post.js":5990,"eagle-data.js":177884,"ograda.js":13161,"orel-data.js":29158,"nikol.js":5883,"old.js":13389,"orf.js":1614,"zvuk.js":3500,"raz.js":1932,"seni.js":1932,"plity.js":1839},"C":{"bell-data.js":96639,"bell-l.jpg":458381,"bell-n.jpg":2046710,"bell-p.jpg":93048,"bell.js":15301,"spas-data.js":1124026,"spas.js":4732,"guard.js":1717,"guard-data.js":310925,"post-d.js":1007584,"elena.js":32743,"elena-ao.js":54409,"elena-i.jpg":210730,"orel-full.js":235947,"ivan.js":31842,"ivan-ao.js":79920,"krest.js":1600,"krest-d.js":1364332,"krest-metal.jpg":46899,"krest-labr.jpg":127686,"krest-slab.jpg":88789,"krest-let.jpg":461571,"krest-bord.jpg":27042,"krest-sky.jpg":48023,"krest-chain.jpg":22339,"krest-porc.jpg":139331,"krest-feat.jpg":114045,"gran.js":26804,"gran-ao.js":39190,"lev-data.js":114030,"orl-data.js":203653,"blag.js":36032,"blag-ao.js":85009,"blag-i.jpg":472832,"zv-day.mp3":344493,"zv-sad.mp3":344493,"zv-noch.mp3":344493,"zv-ivan.mp3":124461,"zv-zvon.mp3":307917,"zv-chas.mp3":40077,"zv-kon.mp3":171153,"arh.js":40371,"arh-ao.js":98126,"arh-i.jpg":374189,"zv-gol.mp3":108261,"seni-full.js":292409,"kit.js":7112,"chud.js":58264,"chud-ao.js":189930,"chud-i.jpg":130577},"T":{"seni-lite.js":149630},"M":{"gltf.js":24294,"models/chasovoy.glb":3870792,"models/pushka.glb":8832836}}/*E*/,B='v/22016e73/',touch=matchMedia('(pointer:coarse)').matches,pc=!touch&&(!window.__test||!!window.__full),L=window.LOAD={pc,mb:0,all:0,work:0,f:.02,at:performance.now(),buf:{},keep:[]};
+const mega=v=>(v/1e6).toFixed(1).replace('.',',');let due=0;
+L.show=()=>{due=0;const b=document.getElementById('bar');if(!pc||!b)return;L.f=Math.max(L.f,.4*Math.min(1,L.mb/L.all)+.6*L.work);b.style.transform=`scaleX(${L.f})`;document.querySelectorAll('#loadM b').forEach((e,i)=>{e.textContent=mega(i%2?L.all:Math.min(L.mb,L.all))})};
+const add=v=>{L.mb+=v;L.at=performance.now();due||=setTimeout(L.show,60)},each=(o,f)=>{for(const k in o){if(o!==S.T)L.all+=o[k];f(k,o[k])}},able=document.createElement('link').relList?.supports?.('modulepreload');
+const js=(k,v)=>{if(!able){fetch(B+k).then(r=>r.arrayBuffer()).catch(()=>0).then(()=>add(v));return}const l=document.createElement('link');l.rel='modulepreload';l.href=B+k;l.onload=l.onerror=()=>add(v);document.head.append(l)},img=(k,v)=>{const i=new Image;i.crossOrigin='anonymous';i.onload=i.onerror=()=>add(v);i.src=B+k;L.keep.push(i)};
+const bin=(k,v,u=B+k,o={})=>{let c=0;L.buf[k]=(async()=>{const r=await fetch(u,{priority:'low',...o});if(!r.ok)throw new Error(r.status);const a=[],t=r.body.getReader();for(;;){const q=await t.read();if(q.done)break;a.push(q.value);const g=Math.min(q.value.length,v-c);c+=g;add(g)}return new Blob(a).arrayBuffer()})().catch(e=>{console.info('не загрузилось заранее:',k,e.message);return null}).finally(()=>add(v-c))};
+const any=(k,v)=>/\.js$/.test(k)?js(k,v):/\.css$/.test(k)?add(v):/\.mp3$/.test(k)?bin(k,v):img(k,v);
+each(S.A,any);if(pc){each(S.C,any);each(S.M,(k,v)=>/\.glb$/.test(k)?bin(k,v,k,{cache:'no-cache'}):js(k,v))}else if(touch)each(S.T,any);document.addEventListener('DOMContentLoaded',()=>{const m=document.getElementById('loadM');if(m)m.hidden=!pc;L.show()})})()</script>
 <meta name="description" content="Трёхмерный Московский Кремль, каким он был до боёв 1917 года: памятник Александру II, Царь-колокол, Царь-пушка, Иван Великий, Грановитая палата с Красным крыльцом, Благовещенский собор, Спас на Бору, церковь Константина и Елены, крест Великого Князя и Архангельский собор. Современная и дореформенная орфография.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Кремль до революции">
@@ -19,48 +30,7 @@ function orfo(b){document.documentElement.dataset.or=b.dataset.or;try{localStora
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="modulepreload" href="v/2e781d04/ao-data.js">
-<link rel="modulepreload" href="v/2e781d04/app.js">
-<link rel="modulepreload" href="v/2e781d04/bkd.js">
-<link rel="modulepreload" href="v/2e781d04/chud-ao.js">
-<link rel="modulepreload" href="v/2e781d04/chud.js">
-<link rel="modulepreload" href="v/2e781d04/city.js">
-<link rel="modulepreload" href="v/2e781d04/data.js">
-<link rel="modulepreload" href="v/2e781d04/dev.js">
-<link rel="modulepreload" href="v/2e781d04/eagle-data.js">
-<link rel="modulepreload" href="v/2e781d04/facts.js">
-<link rel="modulepreload" href="v/2e781d04/geometry.js">
-<link rel="modulepreload" href="v/2e781d04/ivan-ao.js">
-<link rel="modulepreload" href="v/2e781d04/ivan.js">
-<link rel="modulepreload" href="v/2e781d04/kit.js">
-<link rel="modulepreload" href="v/2e781d04/kremlin.js">
-<link rel="modulepreload" href="v/2e781d04/krest-d.js">
-<link rel="modulepreload" href="v/2e781d04/krest-m.js">
-<link rel="modulepreload" href="v/2e781d04/krest.js">
-<link rel="modulepreload" href="v/2e781d04/lamps.js">
-<link rel="modulepreload" href="v/2e781d04/light.js">
-<link rel="modulepreload" href="v/2e781d04/map.js">
-<link rel="modulepreload" href="v/2e781d04/nikol.js">
-<link rel="modulepreload" href="v/2e781d04/ograda.js">
-<link rel="modulepreload" href="v/2e781d04/old.js">
-<link rel="modulepreload" href="v/2e781d04/orel-data.js">
-<link rel="modulepreload" href="v/2e781d04/orel-full.js">
-<link rel="modulepreload" href="v/2e781d04/orf.js">
-<link rel="modulepreload" href="v/2e781d04/plity.js">
-<link rel="modulepreload" href="v/2e781d04/post.js">
-<link rel="modulepreload" href="v/2e781d04/raz.js">
-<link rel="modulepreload" href="v/2e781d04/senat.js">
-<link rel="modulepreload" href="v/2e781d04/seni-full.js">
-<link rel="modulepreload" href="v/2e781d04/seni-lite.js">
-<link rel="modulepreload" href="v/2e781d04/seni.js">
-<link rel="modulepreload" href="v/2e781d04/sky.js">
-<link rel="modulepreload" href="v/2e781d04/statue-data.js">
-<link rel="modulepreload" href="v/2e781d04/textures.js">
-<link rel="modulepreload" href="v/2e781d04/three.module.min.js">
-<link rel="modulepreload" href="v/2e781d04/towers.js">
-<link rel="modulepreload" href="v/2e781d04/walk.js">
-<link rel="modulepreload" href="v/2e781d04/zvuk.js">
-<link rel="stylesheet" href="v/2e781d04/fonts.css">
+<link rel="stylesheet" href="v/22016e73/fonts.css">
 <style>
 /* Светлая бумага и тёмно-красный, как страница старого альбома с сургучом. Одна палитра для любой темы; у карты свои цвета в map.js. */
 :root{color-scheme:light;--paper:#fbf5e8;--sand:#efe3cc;--sand2:#e5d6ba;--sand3:#dac8a7;--line:#e0d2b7;--wine:#8c1f22;--on:#fff7e8;--ink:#2e1a15;--dim:#6d5948;--rim:#fffaf0;--lift:0 2px 22px rgba(50,34,20,.22);--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
@@ -110,14 +80,14 @@ input[type=range]{width:100%;height:44px;accent-color:var(--wine);margin:0}#hour
 @media (hover:hover) and (pointer:fine) and (max-width:960px){#hint{max-width:calc(100vw - 372px)}}
 @media (hover:hover) and (pointer:fine) and (max-width:760px){#hint{max-width:min(560px,calc(100vw - 40px));bottom:calc(228px + var(--sab))}}
 #joy{display:none;position:fixed;left:calc(18px + var(--sal));bottom:calc(66px + var(--sab));width:118px;height:118px;border-radius:50%;background:rgba(251,245,232,.42);border:2px solid rgba(255,255,255,.55);touch-action:none}
-#knob{position:absolute;inset:31px;border-radius:50%;background:rgba(140,31,34,.92)}
+#knob{position:absolute;inset:31px;border-radius:50%;background:rgba(140,31,34,.92);display:grid;place-items:center;color:#fff;font:600 15px/1 system-ui,-apple-system,"Segoe UI",Roboto,Yat,sans-serif}#knob span{opacity:0;transition:opacity .15s}#joy::before{content:"";position:absolute;inset:-32px;border-radius:50%;border:2px dashed rgba(255,255,255,.75);opacity:0;transform:scale(.8);transition:opacity .2s,transform .2s;pointer-events:none}#joy.on::before{opacity:1;transform:none}#joy.run::before{border:3px solid var(--wine);box-shadow:0 0 0 2px rgba(251,245,232,.7),inset 0 0 0 2px rgba(251,245,232,.7)}#joy.run #knob span{opacity:1}
 [data-mode=orbit] #joy{display:none!important}
 #aim{display:none;position:fixed;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.4);pointer-events:none}.locked #aim{display:block}#aim.on{width:36px;height:36px;margin:-18px;border:3px solid var(--wine);box-shadow:0 0 0 2px var(--rim),inset 0 0 0 2px var(--rim)}#aim span{position:absolute;left:50%;top:calc(100% + 9px);transform:translateX(-50%);white-space:nowrap;background:rgba(251,245,232,.92);border-radius:8px;padding:4px 12px;font-size:15px}#aim span:empty{display:none}
 #esc{display:none;position:fixed;left:calc(20px + var(--sal));bottom:calc(62px + var(--sab));background:rgba(251,245,232,.8);border-radius:8px;padding:6px 12px;font-size:14px;pointer-events:none}.locked #esc,.free #esc{display:block}.free #c{cursor:crosshair}
 #load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;background:var(--paper);text-align:center;padding:24px;transition:opacity .6s}#load.gone{opacity:0;pointer-events:none}
-#load h2{font-size:clamp(28px,5vw,44px);max-width:14ch}#load p{margin:0;color:var(--dim)}#load .orf{width:min(470px,86vw);margin-top:14px}#load i{display:block;width:min(320px,70vw);height:12px;border-radius:6px;background:var(--sand);overflow:hidden}#bar{display:block;height:100%;width:2%;background:var(--wine)}
+#load h2{font-size:clamp(28px,5vw,44px);max-width:14ch}#load p{margin:0;color:var(--dim)}#load .orf{width:min(470px,86vw);margin-top:14px}#load i{display:block;width:min(320px,70vw);height:12px;border-radius:6px;background:var(--sand);overflow:hidden}#bar{display:block;height:100%;background:var(--wine);transform:scaleX(.02);transform-origin:0 50%;transition:transform .35s ease-out}#load #loadM{color:var(--ink);font-variant-numeric:tabular-nums;margin-bottom:-12px}#load #loadM b{font-weight:600}
 @media (min-width:1080px) and (pointer:fine){#plan,#esc{bottom:16px}#card{bottom:20px}}
-@media (pointer:coarse){#pull kbd{display:none}#joy{display:block}#hint{bottom:calc(200px + var(--sab))}#card{bottom:calc(198px + var(--sab));max-height:min(50vh,calc(100vh - 372px))}#plan{width:112px;height:105px}#who{left:calc(14px + var(--sal));transform:none;bottom:auto;top:calc(76px + var(--sat));padding:3px 14px 3px 3px;gap:9px;background:rgba(251,245,232,.78);max-width:min(270px,calc(100vw - 28px))}#who canvas{width:40px;height:40px}#who b{font-size:15px}#who span{display:block;font-size:12px;line-height:1.25}}
+@media (pointer:coarse){#pull kbd{display:none}#joy{display:block}#hint{bottom:calc(226px + var(--sab))}#card{bottom:calc(198px + var(--sab));max-height:min(50vh,calc(100vh - 372px))}#plan{width:112px;height:105px}#who{left:calc(14px + var(--sal));transform:none;bottom:auto;top:calc(76px + var(--sat));padding:3px 14px 3px 3px;gap:9px;background:rgba(251,245,232,.78);max-width:min(270px,calc(100vw - 28px))}#who canvas{width:40px;height:40px}#who b{font-size:15px}#who span{display:block;font-size:12px;line-height:1.25}}
 @media (max-width:640px){#top{max-width:none;right:16px;left:16px}#top h1{font-size:22px}#top h1.long{font-size:18px}#card h2.long{font-size:18px}#top p{font-size:14px}#who{top:calc(104px + var(--sat));width:max-content}.lost{--p:9px;font-size:13px;margin-top:5px;padding:2px var(--p) 3px}
 #pull{width:100%}#menuB{border-radius:0;padding:10px calc(12px + var(--sar)) calc(14px + var(--sab)) calc(12px + var(--sal))}#views h2{margin:14px 0 7px}#views div{grid-template-columns:repeat(3,1fr)}#views button,#tools button,#hours button,.orf button{font-size:14px}#views button{padding:3px 5px}#sunbox{grid-template-columns:1fr;gap:2px}#sunT{flex-direction:row;justify-content:space-between;align-items:baseline;gap:9px}#sunbox>small,#hours{grid-column:1}#hours{flex-wrap:wrap}#hours button{padding:0 2px}#hours #runB{flex:1 0 100%}}
 @media (max-width:380px){#views button{font-size:13px;padding:3px 2px}#mapL li b{font-size:14.5px!important}:root:not([data-or=old]) #mapL li .lost{font-size:10.5px;--p:5px}}
@@ -138,7 +108,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--wine);margin:0}#hour
 <button id="plan" type="button" data-a="Карта: где вы стоите. Нажмите, чтобы открыть большую"><canvas id="planC" aria-hidden="true"></canvas><span id="planMe"></span></button>
 <div id="who" hidden><canvas id="whoC" width="112" height="112"></canvas><div><b id="whoN"></b><span id="whoY"></span></div></div>
 <section id="card" hidden aria-live="polite"><button class="x" id="cardX" type="button" data-a="Закрыть">×</button><h2 id="cardT"></h2><b id="cardL" class="lost" hidden></b><p id="cardB"></p><div id="cardS"></div></section>
-<div id="hint"></div><div id="joy" aria-hidden="true"><div id="knob"></div></div><div id="aim"><span id="aimT"></span></div><div id="esc"><span class="o">Esc вернетъ курсоръ</span><span class="n">Esc вернёт курсор</span></div>
+<div id="hint"></div><div id="joy" aria-hidden="true"><div id="knob"><span class="o">бѣгъ</span><span class="n">бег</span></div></div><div id="aim"><span id="aimT"></span></div><div id="esc"><span class="o">Esc вернетъ курсоръ</span><span class="n">Esc вернёт курсор</span></div>
 <div id="menu"><button id="pull" type="button" aria-expanded="false" aria-controls="menuB"><span class="o">Меню</span><span class="n">Меню</span><kbd aria-hidden="true">E</kbd></button><div id="menuB" inert>
 <div id="tools"><button id="mapB" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.2 9 4l6 2.2L21 4v13.8L15 20l-6-2.200L3 20zM9 4v13.8M15 6.200V20"/></svg><span class="o">Карта</span><span class="n">Карта</span></button><button id="infoB" type="button" aria-expanded="false" aria-controls="info"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10.200 5 7.500 4.500 3.500 4.500V18c4 0 6.700.500 8.500 2 1.800-1.500 4.500-2 8.500-2V4.500c-4 0-6.700.500-8.500 2zM12 6.500V20"/></svg><span class="o">Свѣдѣнія</span><span class="n">Сведения</span></button><button id="sunB" type="button" aria-expanded="false" aria-controls="sunbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.200"/><path d="M12 2.500v2.200M12 19.300v2.200M2.500 12h2.200M19.300 12h2.200M5.300 5.300l1.550 1.550M17.150 17.150l1.550 1.550M5.300 18.700l1.550-1.550M17.150 6.850l1.550-1.550"/></svg><span class="o">Солнце</span><span class="n">Солнце</span></button><button id="marksB" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.800"/><path d="M12 11v5.500M12 7.600v.1"/><path class="off" d="M4 20 20 4"/></svg><span class="o">Мѣтки</span><span class="n">Метки</span></button><button id="sndB" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="off" d="M15.500 9.500l5 5M20.500 9.500l-5 5"/></svg><span class="o">Звукъ</span><span class="n">Звук</span></button></div>
 <div class="orf" role="group" data-a="Орфография"><button type="button" data-or="old" lang="ru-petr1708">Дореформенная орѳографія</button><button type="button" data-or="new" lang="ru">Современная орфография</button></div>
@@ -233,8 +203,8 @@ input[type=range]{width:100%;height:44px;accent-color:var(--wine);margin:0}#hour
 <section id="map" hidden role="dialog" aria-modal="true" data-a="Карта Кремля">
 <div id="mapP"><div id="mapW"><canvas id="mapC"></canvas><span id="mapMe"></span></div>
 <div id="mapL"><h2><span class="o">Карта Кремля</span><span class="n">Карта Кремля</span></h2><ol></ol><p id="mapN"></p><p><span class="sw"></span><span class="o">снесено послѣ революціи</span><span class="n">снесено после революции</span></p></div><button class="x" id="mapX" type="button" data-a="Закрыть">×</button></div></section>
-<div id="load"><h2><span class="o">Кремль до&nbsp;революціи</span><span class="n">Кремль до&nbsp;революции</span></h2><i><b id="bar"></b></i><p id="loadT"><span class="o">Собираю мозаики, гранитъ и бронзу</span><span class="n">Собираю мозаики, гранит и бронзу</span></p><div class="orf" role="group" data-a="Орфография"><button type="button" onclick="orfo(this)" data-or="old" lang="ru-petr1708">Дореформенная орѳографія</button><button type="button" onclick="orfo(this)" data-or="new" lang="ru">Современная орфография</button></div></div>
-<script>addEventListener('error',e=>{const t=document.getElementById('loadT');if(t)t.textContent=document.documentElement.dataset.or=='new'?'Не получилось запустить 3D. Обновите страницу или откройте её в другом браузере.':'Трехмѣрный видъ не открылся. Обновите страницу либо откройте ее въ другомъ браузерѣ.'},true)</script>
-<script type="module" src="v/2e781d04/app.js"></script>
+<div id="load"><h2><span class="o">Кремль до&nbsp;революціи</span><span class="n">Кремль до&nbsp;революции</span></h2><i><b id="bar"></b></i><p id="loadM" hidden><span class="o">Загружено <b>0,0</b> изъ <b>0,0</b> МБ</span><span class="n">Загружено <b>0,0</b> из <b>0,0</b> МБ</span></p><p id="loadT"><span class="o">Собираю мозаики, гранитъ и бронзу</span><span class="n">Собираю мозаики, гранит и бронзу</span></p><div class="orf" role="group" data-a="Орфография"><button type="button" onclick="orfo(this)" data-or="old" lang="ru-petr1708">Дореформенная орѳографія</button><button type="button" onclick="orfo(this)" data-or="new" lang="ru">Современная орфография</button></div></div>
+<script>addEventListener('error',e=>{if(/^(LINK|IMG)$/.test(e.target?.tagName))return;const t=document.getElementById('loadT');if(t)t.textContent=document.documentElement.dataset.or=='new'?'Не получилось запустить 3D. Обновите страницу или откройте её в другом браузере.':'Трехмѣрный видъ не открылся. Обновите страницу либо откройте ее въ другомъ браузерѣ.'},true)</script>
+<script type="module" src="v/22016e73/app.js"></script>
 </body>
 </html>

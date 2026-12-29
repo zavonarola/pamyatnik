@@ -5,8 +5,8 @@ import { L } from './geometry.js';
 import { inflate, part, skin } from './raz.js';
 import { KRP, KRA } from './senat.js';
 
-const rest = () => new Promise(r => setTimeout(r, 10));
-const tex = (f, aniso, rep) => new Promise((ok, no) => { const im = new Image(); im.decoding = 'async'; im.onload = () => { const t = new T.Texture(im); t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = aniso; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(...rep); t.needsUpdate = true; ok(t); }; im.onerror = () => no(new Error('картинка ' + f)); im.src = new URL(f, import.meta.url).href; });
+const rest = () => globalThis.rush ? globalThis.rush() : new Promise(r => setTimeout(r, 10));
+const tex = (f, aniso, rep) => new Promise((ok, no) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async'; im.onload = () => { const t = new T.Texture(im); t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = aniso; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(...rep); t.needsUpdate = true; ok(t); }; im.onerror = () => no(new Error('картинка ' + f)); im.src = new URL(f, import.meta.url).href; });
 const FLAT = /^(let|bord|sky|chain|porc|glass)$/;                        // тонкие пластины поверх бронзы: своей тени им не нужно
 
 export async function krest({ lite = false, aniso = 8 } = {}) {

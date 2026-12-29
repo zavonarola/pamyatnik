@@ -34,7 +34,7 @@ export function pilot(A) {                           // A: то, чем упра
   P.step = dt => {                                   // W и джойстик ведут туда, куда смотришь; пробел вверх, C вниз, Shift вчетверо быстрее
     const k = c => keys.has(c) ? 1 : 0; let f = Math.max(k('KeyW'), k('ArrowUp')) - Math.max(k('KeyS'), k('ArrowDown')) - joy.y, s = k('KeyD') - k('KeyA') + joy.x; const u = k('Space') - k('KeyC'), t = k('ArrowLeft') - k('ArrowRight');
     if (t) me.yaw += t * dt * 1.7; if (Math.hypot(f, s) < .06) f = s = 0;
-    const q = pace * (k('Shift') ? 4 : 1) / Math.max(1, Math.hypot(f, s, u)), cp = Math.cos(me.pitch), sp = Math.sin(me.pitch), sn = Math.sin(me.yaw), cs = Math.cos(me.yaw), e = 1 - Math.exp(-dt * 7);
+    const q = pace * (k('Shift') || joy.run ? 4 : 1) / Math.max(1, Math.hypot(f, s, u)), cp = Math.cos(me.pitch), sp = Math.sin(me.pitch), sn = Math.sin(me.yaw), cs = Math.cos(me.yaw), e = 1 - Math.exp(-dt * 7);
     v.x += ((-sn * cp * f + cs * s) * q - v.x) * e; v.y += ((sp * f + u) * q - v.y) * e; v.z += ((-cs * cp * f - sn * s) * q - v.z) * e;
     if (!f && !s && !u && Math.hypot(v.x, v.y, v.z) < .03) { v.x = v.y = v.z = 0; return !!t; }
     me.x = Math.max(-900, Math.min(900, me.x + v.x * dt)); me.z = Math.max(-900, Math.min(900, me.z + v.z * dt)); me.eye += v.y * dt; const g = ground(me.x, me.z) + .35; if (me.eye < g) { me.eye = g; v.y = Math.max(0, v.y); } if (me.eye > 420) { me.eye = 420; v.y = 0; } me.y = me.eye - 1.65; return true;

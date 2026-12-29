@@ -7,7 +7,8 @@ const sm = (v, a, b) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
 /* s() отдаёт { cam, hour, deg, run }: где посетитель, который час, высота солнца, идёт ли время. Шагов и бега нет: так попросил владелец сайта */
 export function sounds({ touch, on, s }) {
   let C = null, out = null, wet = null, bad = false; const buf = {}, bed = {}, P = {}; let want = on, t0 = 0, nextBell = 0, turn = 0, nextKon = 0, nextGol = 0, was = 0, clock = 0;
-  const get = k => P[k] ||= fetch(new URL('./' + FILES[k], import.meta.url)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => new Promise((y, n) => C.decodeAudioData(b, y, n))).then(b => { buf[k] = b; return b; }).catch(e => { console.warn('звук', k, e); return null; });
+  const load = f => fetch(new URL('./' + f, import.meta.url)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+  const get = k => P[k] ||= Promise.resolve(globalThis.LOAD?.buf?.[FILES[k]]).then(b => { if (b) delete globalThis.LOAD.buf[FILES[k]]; return b || load(FILES[k]); }).then(b => new Promise((y, n) => C.decodeAudioData(b, y, n))).then(b => { buf[k] = b; return b; }).catch(e => { console.warn('звук', k, e); return null; });
   const now = () => C.currentTime, gain = v => { const g = C.createGain(); g.gain.value = v; return g; };
   function start() {
     const A = window.AudioContext || window.webkitAudioContext; if (!A || bad) return; try { C = new A({ latencyHint: 'interactive' }); } catch (_) { bad = true; return; }
