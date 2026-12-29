@@ -1,7 +1,7 @@
 // Свет сайта: тени солнца и луны по всему Кремлю, тени облаков, огни фонарей с тенями, затенение углов, сглаживание по кадрам, свечение и лучи.
 // На компьютере картинка сначала рисуется в память, потом собирается; на телефоне идёт сразу на экран, без последних шагов.
 import * as T from './three.module.min.js';
-const V4 = () => new T.Vector4(), CSN = 4, LPN = 26;
+const V4 = () => new T.Vector4(), CSN = 4, LPN = 29;
 /* общие для всех материалов числа и карты: один объект на всех, поэтому меняются сразу везде */
 export const U = {
   csT: { value: null }, csM: { value: new Float32Array(16 * CSN) }, csB: { value: new Float32Array(4 * CSN) }, uCam: { value: new T.Matrix4() }, uMisc: { value: V4() }, uSun: { value: new T.Vector3(0, 1, 0) },
@@ -43,8 +43,8 @@ ${full ? `float lampShade( int k, vec3 d, float nl ) {                       // 
   else { m = a.z; f = d.z > 0. ? 4. : 5.; u = vec2( d.z > 0. ? - d.x : d.x, d.y ); }
   vec2 no = ( vec2( ign( gl_FragCoord.xy + uMisc.x * 5.588238 ), ign( gl_FragCoord.yx + 17. + uMisc.x * 3.77 ) ) - .5 ) * .011;
   vec2 q = clamp( u / m * .4921875 + .5 + no, .006, .994 ); float n = .43, r = lpP[ k ].w + 2., z = ( ( r + n ) - 2. * r * n / ( m * ( 1. - .012 / max( nl, .2 ) ) - .015 ) ) / ( r - n ) * .5 + .5;
-  vec2 c = k > 24 ? vec2( 15., f ) : vec2( mod( float( k ), 5. ) * 3. + mod( f, 3. ), floor( float( k ) / 5. ) * 2. + floor( f / 3. ) );      // последнему фонарю достался свободный столбец
-  return textureLod( lpT, vec3( ( c + q ) * vec2( .0625, .1 ), z ), 0. );
+  float kf = float( k > 25 ? k - 1 : k ); vec2 c = k == 25 ? vec2( 15., f ) : vec2( mod( kf, 5. ) * 3. + mod( f, 3. ), floor( kf / 5. ) * 2. + floor( f / 3. ) );      // двадцать шестому фонарю достался свободный столбец
+  return textureLod( lpT, vec3( ( c + q ) * vec2( .0625, .0833333 ), z ), 0. );
 }` : ''}
 `;
   const f = C.lights_fragment_begin, a = f.indexOf('getDirectionalLightInfo( directionalLight, directLight );'), b = f.indexOf('#pragma unroll_loop_end', a), e = f.indexOf('#endif', b) + 6;
@@ -115,10 +115,10 @@ export function rig(R, scene, cam, { full, touch, lamps }) {
   /* -------------------------------------------------------------- фонари */
   let lampDue = [], lampT = null; const pc = new T.PerspectiveCamera(), FACE = [[[1, 0, 0], [0, 1, 0]], [[-1, 0, 0], [0, 1, 0]], [[0, 1, 0], [0, 0, 1]], [[0, -1, 0], [0, 0, -1]], [[0, 0, 1], [0, 1, 0]], [[0, 0, -1], [0, 1, 0]]], v3 = new T.Vector3();
   lampGrid(lamps); lamps.forEach((l, k) => U.lpP.value.set([l.x, l.y, l.z, l.R], k * 4));
-  const blank = t => { R.setRenderTarget(t); R.clear(true, true, false); R.setRenderTarget(null); }; blank(atlas); if (full) { lampT = deep(4096, 2560, T.UnsignedIntType); U.lpT.value = lampT.depthTexture; blank(lampT); }      // пустая карта: пока теней нет, всё освещено
+  const blank = t => { R.setRenderTarget(t); R.clear(true, true, false); R.setRenderTarget(null); }; blank(atlas); if (full) { lampT = deep(4096, 3072, T.UnsignedIntType); U.lpT.value = lampT.depthTexture; blank(lampT); }      // пустая карта: пока теней нет, всё освещено
   function lampShadow(n) {                                                   // одна сторона одного фонаря за раз, чтобы кадр не дёргался
     const k = Math.floor(n / 6), i = n % 6, [f, u] = FACE[i], l = lamps[k]; pc.fov = 2 * Math.atan(1 / (2 * .4921875)) * 57.29578; pc.aspect = 1; pc.near = .43; pc.far = l.R + 2; pc.updateProjectionMatrix(); pc.layers.enable(1); pc.layers.enable(3); pc.position.set(l.x, l.y, l.z);
-    pc.up.set(...u); pc.lookAt(v3.set(l.x + f[0], l.y + f[1], l.z + f[2])); pc.updateMatrixWorld(true); tile(lampT, (k > 24 ? 15 : (k % 5) * 3 + i % 3) * 256, (k > 24 ? i : Math.floor(k / 5) * 2 + Math.floor(i / 3)) * 256, 256, 256); R.render(sh, pc);
+    pc.up.set(...u); pc.lookAt(v3.set(l.x + f[0], l.y + f[1], l.z + f[2])); pc.updateMatrixWorld(true); const e = k > 25 ? k - 1 : k; tile(lampT, (k === 25 ? 15 : (e % 5) * 3 + i % 3) * 256, (k === 25 ? i : Math.floor(e / 5) * 2 + Math.floor(i / 3)) * 256, 256, 256); R.render(sh, pc);
   }
   const relight = () => { for (const q of cs) q.due = true; if (full) lampDue = lamps.flatMap((_, k) => [0, 1, 2, 3, 4, 5].map(i => k * 6 + i)); fresh(); };
   /* ------------------------------------------------------------- проходы */

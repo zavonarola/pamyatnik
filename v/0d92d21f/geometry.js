@@ -135,6 +135,16 @@ export class Builder {
     const d = norm(sub(b, a)), h = Math.abs(d[1]) > .9 ? [1, 0, 0] : [0, 1, 0], e = norm(cross(d, h)), f = cross(d, e);
     this.patch(m, seg, 1, (s, t) => { const q = s * 6.28319, n = [0, 1, 2].map(i => e[i] * Math.cos(q) + f[i] * Math.sin(q)), c = mix(a, b, t); return { p: c.map((w, i) => w + n[i] * r), n, uv: [s, t * Math.hypot(...sub(b, a))] }; });
   }
+  /* труба по ломаной: звенья сходятся в ус, у свободного конца ободок и тёмное нутро */
+  tube(m, V, r, seg = 10, o = {}) {
+    const n = V.length, D = []; for (let i = 0; i + 1 < n; i++) D.push(norm(sub(V[i + 1], V[i]))); let e = norm(cross(D[0], Math.abs(D[0][1]) > .9 ? [1, 0, 0] : [0, 1, 0])), f = cross(D[0], e), L = 0;
+    for (let i = 0; i + 1 < n; i++) {
+      const d = D[i]; if (i) { const k = cross(D[i - 1], d), s = Math.hypot(...k), c = dot(D[i - 1], d); if (s > 1e-6) { const q = k.map(v => v / s), t = v => { const x = cross(q, v), y = dot(q, v) * (1 - c); return v.map((w, j) => w * c + x[j] * s + q[j] * y); }; e = t(e); f = t(f); } }
+      const cut = j => j === 0 || j === n - 1 ? d : norm(D[j - 1].map((v, q) => v + D[j][q])), T0 = cut(i), T1 = cut(i + 1), E = e, F = f, l = Math.hypot(...sub(V[i + 1], V[i])), l0 = L, at = (N, c, t) => { const k = -dot(N, t) / dot(d, t); return c.map((v, q) => v + r * (N[q] + d[q] * k)); }; L += l;
+      this.patch(m, seg, Math.max(1, Math.ceil(l / 1.6)), (s, t) => { const a = s * 6.28319, N = E.map((v, q) => v * Math.cos(a) + F[q] * Math.sin(a)); return { p: mix(at(N, V[i], T0), at(N, V[i + 1], T1), t), n: N, uv: [s, l0 + l * t] }; });
+    }
+    if (o.mouth) { const q = V[n - 1], d = D[n - 2], N = s => e.map((v, i) => v * Math.cos(s * 6.28319) + f[i] * Math.sin(s * 6.28319)), k = r * .84, h = r * 1.6; this.patch(m, seg, 1, (s, t) => { const a = N(s); return { p: q.map((v, i) => v + a[i] * (r + (k - r) * t)), n: d }; }); this.patch(m, seg, 1, (s, t) => { const a = N(s); return { p: q.map((v, i) => v + a[i] * k - d[i] * h * t), n: a.map(v => -v) }; }); this.patch(o.mouth, seg, 1, (s, t) => { const a = N(s); return { p: q.map((v, i) => v + a[i] * k * t - d[i] * h), n: d }; }); }
+  }
   ball(m, x, y, z, r, seg = 12, sy = 1) {
     this.patch(m, seg, Math.ceil(seg / 2), (s, t) => { const a = s * 6.28319, b = Math.PI * (t - .5), n = [Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)]; return { p: [x + n[0] * r, y + n[1] * r * sy, z + n[2] * r], n, uv: [s, t] }; });
   }

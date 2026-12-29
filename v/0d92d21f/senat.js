@@ -1,7 +1,7 @@
-// Сенатская площадь и дорога к ней: Кремлёвские казармы (старая Оружейная палата), Арсенал, Сенат, крылья Чудова монастыря, церковь Двенадцати апостолов,
+// Сенатская площадь и дорога к ней: Кремлёвские казармы (старая Оружейная палата), Арсенал, Сенат, церковь Двенадцати апостолов,
 // Троицкая и Никольская башни. Контуры сняты с исторического плана Кремля 1910-х годов, вид по фотографиям 1880–1900-х. Общие формы, без мелочей.
 import { L } from './geometry.js';
-import { wall, np, rectF, bar, cornice, arc, fill, archPts, front, hip, quadBox, chimney, cross8, dome, cathedral, spasskaya, win } from './kremlin.js';
+import { wall, np, rectF, bar, cornice, arc, fill, archPts, front, hip, chAt, quadBox, chimney, cross8, dome, cathedral, spasskaya, win } from './kremlin.js';
 import { ograda, GLAMPS, GTUMBY } from './ograda.js';
 import { streetLamp, arcLamp } from './lamps.js';
 import { arsFront, portal, PORT, EAVE, gateTower } from './nikol.js';
@@ -75,20 +75,6 @@ function senat(B, FOOT) {
   B.lathe(W, x, z, [[1.5, y + H + 18.6], [1.5, y + H + 19.4], [.75, y + H + 19.7], [.62, y + H + 23.6], [.95, y + H + 24]], 14, { seg: 60 }); B.ball('cGold', x, y + H + 24.7, z, .75, 12); cross8(B, x, y + H + 25.3, z, 1.2, .5);
 }
 
-/* ------------------------- Чудов монастырь: западное и северное крыло */
-const keel = (r, h) => [[-r, 0], [r, 0], [r, h * .30], [r * .92, h * .52], [r * .64, h * .72], [r * .26, h * .86], [0, h], [-r * .26, h * .86], [-r * .64, h * .72], [-r * .92, h * .52], [-r, h * .30]];
-function chudov2(B, FOOT) {
-  const M = 'chRed', H = 13.4, a = [-158.95, -134.05], b = [-176, -212.8], c = [-90.2, -267.8], d = [-146.6, -135.65], nS = [.130, .991], wW = [.977, -.212], nN = [.540, .842];
-  const P = [d, a, b, add(b, wW, 12.4)].map(p => W2(...p)), R = [b, c, add(c, nN, 12), add(b, nN, 12)].map(p => W2(...p)); FOOT.push(P, R);
-  const up = (w, u, y0) => { apane(B, w, u, y0, .95, 2.75, .05, 6); for (const g of [-1, 1]) { bar(B, W, w, u + g * .66 - .1, u + g * .66 + .1, y0 - .1, y0 + 3.15, .10, NS); bar(B, W, w, u + g * .98 - .15, u + g * .98 + .15, y0 - .15, y0 + 3.15, .24, NS); bar(B, W, w, u + g * .98 - .19, u + g * .98 + .19, y0 - .5, y0 - .15, .32); bar(B, W, w, u + g * .98 - .2, u + g * .98 + .2, y0 + 1.4, y0 + 1.62, .32); } bar(B, W, w, u - 1.25, u + 1.25, y0 + 3.15, y0 + 3.5, .34);
-    for (const [r, h, k, t] of [[1.25, 2.1, .34, .3], [.78, 1.2, .24, .18]]) for (const g of [-1, 1]) B.plate(W, (p, v, q) => w.F(u + p, y0 + 3.5 + v, q), [[g * r, 0], [0, h], [0, h - k * 1.5], [g * (r - k), 0]], 0, t, { flat: 1 }); };      // верхнее окно: колонки и острый щипец
-  const lo = (w, u, y0) => { pane(B, 'winS', w, u, y0, .8, 2.0, .05); for (const g of [-1, 1]) { bar(B, W, w, u + g * .68 - .15, u + g * .68 + .15, y0 - .2, y0 + 2.2, .22, NS); bar(B, W, w, u + g * .68 - .2, u + g * .68 + .2, y0 + .9, y0 + 1.15, .3); } bar(B, W, w, u - 1.0, u + 1.0, y0 + 2.2, y0 + 2.5, .3); bar(B, W, w, u - .95, u + .95, y0 - .5, y0 - .2, .28); B.plate(W, (p, v, q) => w.F(u + p, y0 + 2.5 + v, q), keel(.88, 1.55), 0, .16, { flat: 1 }); B.plate(M, (p, v, q) => w.F(u + p, y0 + 2.55 + v, q), keel(.62, 1.1), 0, .19, { flat: 1 }); };      // нижнее: килевидный кокошник
-  const dress = (w, k, step) => { const h = w.l / 2, n = Math.round((w.l - 1.4) / step), st = (w.l - 1.4) / n; face(B, M, w, -h, h, 0, H); bar(B, 'plinth', w, -h, h, 0, .95, .14, { bot: false }); for (const [y0, y1, t] of [[6.15, 6.45, .16], [6.45, 6.85, .30], [6.85, 7.05, .42], [12.7, 13.4, .22]]) bar(B, W, w, -h - (y1 > 8 ? 0 : t), h + (y1 > 8 ? 0 : t), y0, y1, t); for (let i = 0; i < n; i++) { const u = -h + .7 + (i + .5) * st; lo(w, u, 1.9); up(w, u, 7.95); if (k && i % k === k - 1 && i < n - 1) bar(B, W, w, u + st / 2 - .38, u + st / 2 + .38, .95, 12.8, .2, NS); } for (const g of [-1, 1]) bar(B, W, w, g > 0 ? h - .55 : -h, g > 0 ? h : -h + .55, .95, 12.8, .2, NS); };
-  const cP = mid(P), cR = mid(R); dress(wall(P[0], P[1], cP, y), 0, 4.2); dress(wall(P[1], P[2], cP, y), 3, 3.9); dress(wall(R[0], R[1], cR, y), 4, 4.3); for (const [p, q, e] of [[P[3], P[0], cP], [R[1], R[2], cR], [R[2], R[3], cR]]) { const w = wall(p, q, e, y); face(B, M, w, -w.l / 2, w.l / 2, 0, H); }
-  const p = out(P, .9), r = out(R, .9); hip(B, 'roofD', [p[1], p[2], p[3], p[0]], y + H, 4.4, .55); hip(B, 'roofD', [r[0], r[1], r[2], r[3]], y + H, 4.4, .55); for (const q of [p, r]) B.prism('roofD', q, y + H - .18, y + H, { seg: 60 });
-  for (const [s, t] of [[.18, .5], [.45, .45], [.75, .5]]) { const q = [P[1][0] + (P[2][0] - P[1][0]) * s, P[1][1] + (P[2][1] - P[1][1]) * s], g = [q[0] + (P[3][0] - P[2][0]) * t, q[1] + (P[3][1] - P[2][1]) * t]; np(B, M, g[0], g[1], [[.85, y + H + 2], [.85, y + H + 6.2], [1.0, y + H + 6.3], [1.0, y + H + 6.6]], 4, .4); np(B, 'roofD', g[0], g[1], [[.8, y + H + 6.6], [.72, y + H + 7.7], [.05, y + H + 8.7]], 8, .4); }
-}
-
 /* ---------------- церковь Двенадцати апостолов и Патриаршие палаты: южный фасад по съёмке Соборной площади (Музеи Кремля, Гр-2732) */
 function apostles(B, FOOT) {
   const a = .17, ctr = W2(-200.18, -118.28), c = Math.cos(a), s = Math.sin(a), X = (u, v) => [ctr[0] + u * c - v * s, ctr[1] + u * s + v * c];      // u к западу вдоль церкви, v к северу
@@ -131,7 +117,7 @@ export function krSolids() {
   return [{ attributes: { position: { array: Float32Array.from(P) } }, index: { array: Uint32Array.from(I) } }];
 }
 /* ----------------------------------------------- фонари: столбы и стёкла */
-export const LAMPS = [[-190.6, -146], [-171.5, -146.5], [-179, -176], [-190, -221], [-226, -197.8], [-262, -201.5], [-300, -204.8], [-256, -233]].map(p => [...W2(...p), .16, .631]).concat(GLAMPS, [[89.89, 163.66, .16, 1.838], [96.39, 139.93, .16, 1.838]]);      // и фонари у ворот Соборной площади, два последних у галереи звонницы по снимку 1890 года
+export const LAMPS = [[-190.6, -146], [-171.5, -146.5], [-179, -176], [-190, -221], [-226, -197.8], [-262, -201.5], [-300, -204.8], [-256, -233]].map(p => [...W2(...p), .16, .631]).concat([[38, -2.2], [55.9, -5.9], [56.3, -12.6]].map(p => [...chAt(...p), .16, -.24]), GLAMPS, [[89.89, 163.66, .16, 1.838], [96.39, 139.93, .16, 1.838]]);      // и фонари у ворот Соборной площади, два последних у галереи звонницы по снимку 1890 года, три у Чудова монастыря по снимкам около 1900 и 1909 годов
 const lamp = (B, x, z, g = 'lampG', rot = .631) => streetLamp(B, x, y, z, g, rot);
 /* ---- место у угла казарм: каменная площадка, полосатая будка часового, фонарь. На площадку app.js ставит модель, которую владелец сайта кладёт в папку models */
 export const GUNP = [47.34, 268.71], RISE = .7;                          // место модели и высота площадки: на открытке верх камня между третьим и четвёртым рядом ядер
@@ -184,15 +170,16 @@ function booth(B) {
 const fp = (e, s, a, o = {}) => [...W2(e, s), a, o];
 export const FOLK = [[...gp(6.3, 2.7), .9, {}], [...gp(6.9, 3.5), 1.1, { c: 'pBrown', cap: 1 }], [...gp(-1.6, -6.4), PI, { w: 1, c: 'pBlue', c2: 'pLight', u: 1 }], [...gp(-.8, -6.8), 2.9, {}], fp(-172, -168, .4, { c: 'pBrown' }), fp(-171.3, -168.5, .5, { w: 1, c: 'pRose', c2: 'pLight' }), fp(-184, -112, 3.6, { cap: 1 }), fp(-205, -232, 5.2, { c: 'pBrown' }), fp(-181, -262, 1.1, { w: 1, c: 'pBrown', c2: 'pBlue', u: 1 }), fp(-240, -226, 4.4, { c: 'pGreen', cap: 1 })];
 /* вдоль Чудова монастыря и к воротам плитяные дорожки, тумбы. Булыжник лежит на всём плацу, он в материале земли, app.js */
-export const TUMBY = Array.from({ length: 10 }, (_, i) => { const t = (i + .5) / 10, n = [-.977, .212]; return W2(-158.95 - 17.05 * t + n[0] * 2.75, -134.05 - 78.75 * t + n[1] * 2.75); }).concat(GTUMBY);
+const CHW = [[-3.9, -1.2], [-4.0, 28.8], [10.1, 73.2], [19.4, 90.2]], along = (d, k) => { let l = k; for (let i = 0; i < 3; i++) { const [a, b] = [CHW[i], CHW[i + 1]], x = b[0] - a[0], z = b[1] - a[1], n = Math.hypot(x, z); if (l <= n || i === 2) return chAt(a[0] + x / n * l - z / n * d, a[1] + z / n * l + x / n * d); l -= n; } };      // линия западного фасада, d наружу
+export const TUMBY = Array.from({ length: 11 }, (_, i) => along(1.2, 3 + i * 8.6)).concat(GTUMBY);
 function paving(B) {
   const F = (e, s, t) => { const p = W2(e, s); return [p[0], y + t, p[1]]; }, strip = (P, w) => { for (let i = 0; i + 1 < P.length; i++) { const [a, b] = [P[i], P[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [-(b[1] - a[1]) / l * w / 2, (b[0] - a[0]) / l * w / 2]; B.quad('slab', F(a[0] - n[0], a[1] - n[1], .03), F(b[0] - n[0], b[1] - n[1], .03), F(b[0] + n[0], b[1] + n[1], .03), F(a[0] + n[0], a[1] + n[1], .03), [0, 1, 0], Q); } };
-  strip([[-160.2, -133.8], [-177.2, -212.4]], 2.4); strip([[-157.2, -95.8], [-159.4, -134.2]], 1.8); strip([[-189.5, -186], [-187.5, -160], [-176.6, -103]], 1.9);
+  { const q = CHW.map(p => chAt(...p)), k = q.map(([x, z]) => [-.80754 * x - .59037 * z, .59037 * x - .80754 * z]); strip(k, 2.2); strip([[-157.2, -95.8], [-152.6, -124]], 1.8); } strip([[-189.5, -186], [-187.5, -160], [-176.6, -103]], 1.9);
   for (const p of TUMBY) np(B, 'cStone', p[0], p[1], [[.17, y - .05], [.14, y + .62], [.09, y + .74], [.01, y + .78]], 8, .2);
 }
 export function senateSquare(B, FOOT, tag) {
   paving(B); stage(B); cross0(B); booth(B); lamp(B, ...gp(4.4, -4.7), 'lampR');
-  tag('kaz', () => kazarmy(B, FOOT)); tag('arsenal', () => arsenal(B, FOOT)); tag('senate', () => senat(B, FOOT)); tag('chudov', () => chudov2(B, FOOT)); tag('apostles', () => apostles(B, FOOT)); tag('grille', () => ograda(B, FOOT));
+  tag('kaz', () => kazarmy(B, FOOT)); tag('arsenal', () => arsenal(B, FOOT)); tag('senate', () => senat(B, FOOT)); tag('apostles', () => apostles(B, FOOT)); tag('grille', () => ograda(B, FOOT));
   tag('tower', () => spasskaya(B, FOOT, ...TRO, { a: 2.571, clock: 0 })); nikolskaya(B, ...NIK); round(B, ...UGL);
   { const e = [[-369.5, -207], [-356.5, -199], [-370, -138], [-388, -146]].map(p => W2(...p)), m = mid(e); FOOT.push(e); e.forEach((p, i) => front(B, wall(p, e[(i + 1) % 4], m, y), { H: 9.6, m: 'hYeb', step: 4.4, rows: [[1.6, 1.1, 1.8, 0], [5.6, 1.1, 1.8, 0]], belts: [[0, .8, .12], [4.4, 4.7, .14]], corn: [[8.8, .6]] })); hip(B, 'roofK', e, y + 9.6, 2.6, .5); }
   for (const p of LAMPS) lamp(B, p[0], p[1], 'lampG', p[3]); arcLamp(B, y);

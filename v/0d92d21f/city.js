@@ -2,7 +2,7 @@
 import * as T from './three.module.min.js';
 import { Builder, L, TALL } from './geometry.js';
 import { tallLamp, gardenLamp } from './lamps.js';
-import { np, cathedral, ivan, spasskaya, dome, palace, chudov, convent } from './kremlin.js';
+import { np, cathedral, ivan, spasskaya, dome, palace, chudov, chAt, convent } from './kremlin.js';
 import { bkd } from './bkd.js';
 import { kremlinTowers, basil, elena } from './towers.js';
 import { senateSquare, NIK, UGL, TRO, KOM, FOLK } from './senat.js';
@@ -112,6 +112,7 @@ function plant() { const t = []; for (let i = 0; i < 900 && t.length < 120; i++)
   const L = []; for (let k = 3; k < 12; k++) { const [p, e] = [W0[k], W0[k + 1]], l = Math.hypot(e[0] - p[0], e[1] - p[1]), n = Math.max(1, Math.round(l / 7)); for (let i = 0; i < n; i++) { const f = (i + .5) / n; L.push([p[0] + (e[0] - p[0]) * f + (e[1] - p[1]) / l * 3.5 * -1, p[1] + (e[1] - p[1]) * f + (e[0] - p[0]) / l * 3.5]); } }
   const row = L.length; for (let b = 8; b > -96; b -= 12.5) for (let a = 41; a > -84; a -= 12.5) L.push([a + r() * 6 - 3, b + r() * 6 - 3]);
   const done = []; for (const [i, [a, b]] of L.entries()) { const x = hx + a, z = hz + b, d = signed(BROW, x, z), s = (i < row ? .34 : .28) + r() * .09; if (d < 45 || signed(WALL, x, z) > -6 || way(a, b) < 3 || inside(APRON, a, b) || (a > -18 && a < 31 && b > -15.6) || Math.abs(d - 62 - Math.sin(x * .03) * 5) < 3.6 || done.some(p => Math.hypot(p[0] - a, p[1] - b) < 5.6) || t.some(p => Math.hypot(p[0] - x, p[1] - z) < 5)) continue; done.push([a, b]); own(a, b, s); }
+  for (const [u, v, k] of [[27, 46, .92], [33, 55, .85], [40, 59, .7], [24, 38, .75], [79, 18, .8], [84, 29, .72], [78, 37, .62], [93, 45.5, .40], [96.5, 43, .44], [100.5, 45.5, .40], [97.5, 48, .37], [91.5, 74, .5], [95.5, 78, .46]]) t.push([...chAt(u, v), k, u]);      // двор Чудова монастыря: на снимках 1897 и 1900-х годов у келий большие деревья, у собора молодой палисадник
   return t; }
 const inside = (P, a, b) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > b) !== (P[j][1] > b) && a < (P[j][0] - P[i][0]) * (b - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
 export function treeGeometry(n1 = 10, n2 = 7) {
@@ -148,7 +149,7 @@ function archangel(B) {
   for (const [s, w, r, h, t] of [[7.5, -17.3, 3.15, 5.7, 9.1], [-8.1, -17, 3.6, 6.1, 7.6]]) { const p = arAt(s, w); B.lathe(W, p[0], p[1], [[r, G0], [r, G0 + h]], 18, o); B.lathe(K, p[0], p[1], [[r + .25, G0 + h], [.1, G0 + t]], 18, o); }
 }
 /* Грановитая палата с Красным крыльцом простыми объёмами; подробная в gran.js, числа те же */
-const grAt = (s, w) => [168.7 - .33782 * s + .94121 * w, 145.4 + .94121 * s + .33782 * w];
+const grAt = (s, w) => [169.426 - .37207 * s + .94121 * w, 143.376 + 1.03665 * s + .33782 * w];      // вдоль фасада всё растянуто в 1,1014 раза, см. gran.js
 function chamber(B) {
   const V = (s, w, h) => { const p = grAt(s, w); return [p[0], G0 + h, p[1]]; }, R = (s0, s1, w0, w1) => [grAt(s0, w0), grAt(s0, w1), grAt(s1, w1), grAt(s1, w0)], o = { seg: 60 }, E = [-.94121, 0, -.33782], S = [.33782, 0, -.94121], up = [0, 1, 0]; FOOT.push(R(0, 22.2, 0, 40)); const P = R(-7.25, 0, -.3, 29.9); P.free1 = P.lost = true; FOOT.push(P);
   B.prism('gr0w', R(0, 22.2, 0, 40), G0, G0 + 16.6, { seg: 60 }); const e = .8, y = 16.6, z = 20.9, m = 11.1; B.quad('gr0r', V(-e, -e, y), V(23, -e, y), V(m, 11, z), V(m, 11, z), [E[0], 2.4, E[2]], o); B.quad('gr0r', V(-e, 42.8, y), V(-e, -e, y), V(m, 11, z), V(m, 31, z), [S[0], 2.4, S[2]], o); B.quad('gr0r', V(23, -e, y), V(23, 42.8, y), V(m, 31, z), V(m, 11, z), [-S[0], 2.4, -S[2]], o); B.quad('gr0r', V(23, 42.8, y), V(-e, 42.8, y), V(m, 31, z), V(m, 31, z), [-E[0], 2.4, -E[2]], o); B.quad('gr0r', V(-e, -e, y - .02), V(23, -e, y - .02), V(23, 42.8, y - .02), V(-e, 42.8, y - .02), [0, -1, 0], o);
@@ -173,13 +174,13 @@ export function surroundings() {
   const B2 = new Builder(); tag('arch', () => archangel(B2));                  // Архангельский собор: простой, пока не загрузился подробный
   cathedral(B, FOOT, 137.4, 186.5, .31, { u: 36, v: 28, h: 19.5, tiers: 1, helmet: 1, bays: [9, 9, 9, 9], ends: [9.3, 9.4, 9.3], rise: 2.2, roof: 'cGrey', small: 'cGold', apses: [[-10.8, 2.6, 14.5], [-5.5, 2.6, 14.5], [0, 3.0, 15.5], [5.5, 2.6, 14.5], [10.8, 2.6, 14.5]], domes: [[-2, 0, 4.8, 9.4, 1], [-10, -8.3, 3.8, 7.6], [-10, 8.3, 3.8, 7.6], [6.4, -8.3, 3.8, 7.6], [6.4, 8.3, 3.8, 7.6]] });   // Успенский. Поворот и место всех домов вокруг площади по съёмке Гр-2732
   const B5 = new Builder(); tag('blag', () => annunciation(B5));               // Благовещенский собор: простой, пока не загрузился подробный
-  const B4 = new Builder(); tag('gran', () => chamber(B4));
+  const B4 = new Builder(); tag('gran', () => chamber(B4)); const B6 = new Builder();      // Чудов монастырь: простой, пока не загрузился chud.js
   // церковь Ризоположения и стена теремов за ней закрывают площадь с запада
   block(B, 'cPalace', rect(190.2, 184.5, 12, 15, .35), G0, G0 + 15.5, 'cGreen', 3); block(B, W, rect(172.35, 189, 15.4, 17.9, .35), G0, G0 + 10.5, 'cGreen', 2.4); B.lathe(W, 172.9, 189.2, [[1.9, G0 + 11.5], [1.9, G0 + 17.2], [2.15, G0 + 17.4]], 16, { seg: 40 }); dome(B, 'cGold', 172.9, G0 + 17.4, 189.2, 2.3, .35 + Math.PI / 2, 16);
   B.lathe('oldStone', 75.81, 121.55, [[4.6, G0], [4.6, G0 + 1.1], [3.4, G0 + 1.2]], 8, { seg: 40 }); B.lathe('oldBell', 75.81, 121.55, [[3.3, G0 + 1.2], [3, G0 + 2.4], [2.3, G0 + 4.4], [1.9, G0 + 5.8], [1.2, G0 + 6.7], [.3, G0 + 7]], 20, { smooth: 1, seg: 40 }); B.ball('oldGold', 75.81, G0 + 7.5, 121.55, .6, 10);   // простой колокол, пока не загрузился подробный
-  tag('nik', () => palace(B, FOOT)); tag('chudov', () => chudov(B, FOOT)); tag('convent', () => convent(B, FOOT)); senateSquare(B, FOOT, tag); post(B); pylons(B); for (const p of TALL) (p[3] ? gardenLamp : tallLamp)(B, ...p);
+  tag('nik', () => palace(B, FOOT)); tag('chudov', () => chudov(B6, FOOT)); tag('convent', () => convent(B, FOOT)); senateSquare(B, FOOT, tag); post(B); pylons(B); for (const p of TALL) (p[3] ? gardenLamp : tallLamp)(B, ...p);
   bkd(B, FOOT);
   elena(B, ...HILL);
   basil(B, -281, 109); walls(B); banks(B); houses(B); fence(B); people(B);
-  return { geos: B.geometries(), simple: { sob0: B2.geometries(), iv0: B3.geometries(), gr0: B4.geometries(), bl0: B5.geometries() }, terrain: terrain() };
+  return { geos: B.geometries(), simple: { sob0: B2.geometries(), iv0: B3.geometries(), gr0: B4.geometries(), bl0: B5.geometries(), ch0: B6.geometries() }, terrain: terrain() };
 }
