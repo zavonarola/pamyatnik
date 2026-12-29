@@ -5,7 +5,7 @@ import * as T from './three.module.min.js';
 import { Builder, L } from './geometry.js';
 import { canvas, texture, std } from './textures.js';
 import { IVAN } from './kremlin.js';
-import { holed, flat, bar, mold, band, half, slope, skins, wood, spots } from './elena.js';
+import { holed, flat, bar, mold, band, half, slope, skins, wood, spots, bias } from './elena.js';
 
 const G = L.plaza, PI = Math.PI, TAU = PI * 2, T8 = Math.tan(PI / 8), Q = { seg: 60 };
 export const AT = [IVAN.x, IVAN.z], TH = IVAN.a;                          // ось столпа и поворот к северу
@@ -366,7 +366,7 @@ export async function ivan({ touch = false, aniso = 8, ao = m => m } = {}) {
   for (const [k, g] of Object.entries(B.geometries())) {
     const n = g.attributes.position.count, p = g.attributes.position.array, v = g.attributes.normal.array, m = M[k]; let a = IAO[k] ? dec(IAO[k]) : null; if (a && a.length === (n + 1 >> 1) && n > 1) { const b = new Uint8Array(n); for (let i = 0; i < n; i++) b[i] = (i & 1 ? a[i >> 1] >> 4 : a[i >> 1] & 15) * 17; a = b; } g.setAttribute('ao', new T.BufferAttribute(a && a.length === n ? a : new Uint8Array(n).fill(218), 1, true));      // мелочь хранится по полбайта на вершину
     if (/^(ew|ed|es|er|eo)$/.test(k)) { const c = new Float32Array(n * 3), white = k === 'ew' || k === 'ed'; for (let i = 0; i < n; i++) { const y = p[i * 3 + 1] - G, up = Math.max(0, v[i * 3 + 1]), w = white ? .17 * Math.exp(-Math.max(0, y) / .5) : 0, d = k === 'er' || k === 'es' ? 0 : up > .6 ? .16 * up : 0, f = white && a && a.length === n ? 1 - a[i] / 255 : 0, z = (1 - w - d) * (white ? .965 - .30 * f : k === 'es' ? .80 + .20 * up : 1); c[i * 3] = z * (1 + .02 * up); c[i * 3 + 1] = z * (1 - .02 * w * 5 - .02 * up - .015 * f); c[i * 3 + 2] = z * (1 - .06 * w * 5 - .14 * up * (white ? 1 : .4) - .06 * f); } g.setAttribute('color', new T.BufferAttribute(c, 3)); m.vertexColors = true; }      // пыль на полочках, сырость у земли, копоть в углах
-    if (k !== 'ef' && k !== 'en') ao(m); const o = new T.Mesh(g, m); o.name = 'iv-' + k; o.receiveShadow = true; o.castShadow = !/^(egl|en|eu|is|iv)$/.test(k) && !(touch && k === 'ed'); o.matrixAutoUpdate = false; root.add(o); if (m.map) maps.add(m.map); if (m.bumpMap) maps.add(m.bumpMap); if (/^(ew|es|ek|eo|er|egl)$/.test(k)) solids.push(low(g)); await rest();
+    if (k !== 'ef' && k !== 'en') ao(m); bias(k, m); const o = new T.Mesh(g, m); o.name = 'iv-' + k; o.receiveShadow = true; o.castShadow = !/^(egl|en|eu|is|iv)$/.test(k) && !(touch && k === 'ed'); o.matrixAutoUpdate = false; root.add(o); if (m.map) maps.add(m.map); if (m.bumpMap) maps.add(m.bumpMap); if (/^(ew|es|ek|eo|er|egl)$/.test(k)) solids.push(low(g)); await rest();
   }
   root.updateMatrixWorld(true); return { root, solids, maps, rest, center: new T.Vector3(...P(20, 0, 0)) };
 }

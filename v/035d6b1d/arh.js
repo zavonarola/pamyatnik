@@ -4,7 +4,7 @@
 import * as T from './three.module.min.js';
 import { Builder, L } from './geometry.js';
 import { canvas, texture, std } from './textures.js';
-import { flat, bar, mold, band, skins, wood, spots, grain } from './elena.js';
+import { flat, bar, mold, band, skins, wood, spots, grain, bias } from './elena.js';
 
 const G = L.plaza, PI = Math.PI, TAU = PI * 2, Q = { seg: 60 };
 export const AT = [145.597, 96.681], TH = -.459;                           // середина собора и поворот к северу
@@ -85,7 +85,7 @@ const box = (B, m, s0, s1, w0, w1, h0, h1, no = '', o = Q) => {          // бр
 const turn = (B, m, s, w, V, seg, o = Q) => { const c = P(s, w, 0); B.lathe(m, c[0], c[2], V.map(([r, h]) => [r, G + h]), seg, o); };
 const rod = (B, m, a, b, r, n = 6) => B.rod(m, P(...a), P(...b), r, n), ball = (B, m, s, w, h, r, n = 12) => B.ball(m, ...P(s, w, h), r, n);
 const post = (B, m, w, u, t, V, seg, o = Q) => { const c = w.F(u, 0, t); B.lathe(m, c[0], c[2], V.map(([r, h]) => [r, G + h]), seg, o); };
-const pipe = (B, V, r = .06) => { for (let i = 0; i + 1 < V.length; i++) rod(B, 'ep', V[i], V[i + 1], r, 7); };
+const pipe = (B, V, r = .06) => B.tube('ep', V.map(q => P(...q)), r, 10, { mouth: 'en' });
 /* линия, отступившая внутрь от килевидной дуги на d */
 function off(V, d) { const U = off0(V, d), n = U.length, m = (n - 1) / 2, c = V[Math.round(m)][0]; if (n % 2 === 0 || Math.abs(V[0][0] + V[n - 1][0] - 2 * c) > .01) return U; const g = Math.sign(V[0][0] - c); for (let i = 1; i <= m; i++) if ((U[i][0] - c) * g <= 1e-6) { const a = U[i - 1], b = U[i], k = (c - a[0]) / ((b[0] - a[0]) || 1), y = a[1] + (b[1] - a[1]) * k; return U.map((p, j) => j >= i && j <= n - 1 - i ? [c, y] : p); } return U; }
 function off0(V, d) { const n = V.length, s = i => { const a = V[i], b = V[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; }; return V.map((p, i) => { const a = s(Math.max(0, i - 1)), b = s(Math.min(n - 2, i)), x = a[0] + b[0], y = a[1] + b[1], l = Math.hypot(x, y), k = d / Math.max(.5, (x * a[0] + y * a[1]) / l); return [p[0] + x / l * k, p[1] + y / l * k]; }); }
@@ -522,7 +522,7 @@ export async function arh({ touch = false, aniso = 8, ao = m => m } = {}) {
   for (const [k, g] of Object.entries(B.geometries())) {
     const n = g.attributes.position.count, p = g.attributes.position.array, v = g.attributes.normal.array, m = M[k]; let a = BAO[k] ? dec(BAO[k]) : null; if (a && a.length === (n + 1 >> 1) && n > 1) { const b = new Uint8Array(n); for (let i = 0; i < n; i++) b[i] = (i & 1 ? a[i >> 1] >> 4 : a[i >> 1] & 15) * 17; a = b; } if (a && a.length !== n) a = null; if (a && /^e[ak]$/.test(k)) for (let i = 0; i < n; i++) a[i] = Math.max(a[i], k === 'ea' ? 150 : 110); g.setAttribute('ao', new T.BufferAttribute(a || new Uint8Array(n).fill(218), 1, true));      // мелочь хранится по полбайта на вершину
     if (/^(ew|ed|es|ez|ef|ep|er)$/.test(k)) { const c = new Float32Array(n * 3), white = k === 'ew' || k === 'ed'; for (let i = 0; i < n; i++) { const y = p[i * 3 + 1] - G, up = Math.max(0, v[i * 3 + 1]), w = white ? .15 * Math.exp(-Math.max(0, y) / .5) : 0, d = white && up > .6 ? .16 * up : 0, f = white && a ? 1 - a[i] / 255 : 0, z = (1 - w - d) * (white ? .975 - .28 * f : /^e[szf]$/.test(k) ? .74 + .24 * up : 1); c[i * 3] = z * (1 + .02 * up); c[i * 3 + 1] = z * (1 - .1 * w - .02 * up - .012 * f); c[i * 3 + 2] = z * (1 - .3 * w - .12 * (white ? up : .4 * up) - .05 * f); } g.setAttribute('color', new T.BufferAttribute(c, 3)); m.vertexColors = true; }      // пыль на полочках, сырость у земли, копоть в углах
-    if (k !== 'en') ao(m); if (k === 'ew' || k === 'ed') bounce(m); const o = new T.Mesh(g, m); o.name = 'ar-' + k; o.receiveShadow = true; o.castShadow = !/^(egl|en|ea)$/.test(k) && !(touch && /^(ed|eo|ei|ep|ek)$/.test(k)); o.matrixAutoUpdate = false; root.add(o); if (m.map) maps.add(m.map); if (m.bumpMap) maps.add(m.bumpMap); if (/^(ew|es|ez|ef|ek|ep|en|egl|ea)$/.test(k)) solids.push(low(g)); await rest();
+    if (k !== 'en') ao(m); if (k === 'ew' || k === 'ed') bounce(m); bias(k, m); const o = new T.Mesh(g, m); o.name = 'ar-' + k; o.receiveShadow = true; o.castShadow = !/^(egl|en|ea)$/.test(k) && !(touch && /^(ed|eo|ei|ep|ek)$/.test(k)); o.matrixAutoUpdate = false; root.add(o); if (m.map) maps.add(m.map); if (m.bumpMap) maps.add(m.bumpMap); if (/^(ew|es|ez|ef|ek|ep|en|egl|ea)$/.test(k)) solids.push(low(g)); await rest();
   }
   root.updateMatrixWorld(true); return { root, solids, maps, rest, center: new T.Vector3(...P(0, 0, 0)) };
 }

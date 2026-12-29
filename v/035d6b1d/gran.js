@@ -5,7 +5,7 @@ import * as T from './three.module.min.js';
 import { Builder, L } from './geometry.js';
 import { canvas, texture, std } from './textures.js';
 import { flags } from './plity.js';
-import { holed, flat, bar, mold, half, slope, skins, wood, spots, grain } from './elena.js';
+import { holed, flat, bar, mold, half, slope, skins, wood, spots, grain, bias } from './elena.js';
 
 const G = L.plaza, PI = Math.PI, TAU = PI * 2, C8 = Math.cos(PI / 8), Q = { seg: 60 };
 /* Юго-восточный угол палаты и поворот к северу. SX: числа ниже сняты в масштабе, где фасад 22,2 м, а это внутренний размер зала (495 м²). Снаружи фасад 24,45 м: так сошлись съёмка площади (Гр-2732), снимки PastVu 2418772 и 296330 и двор караула на них.
@@ -133,7 +133,7 @@ function body(B) {
   for (const [w, a, b, k0, k1] of [[E, 0, LS, 1, 1], [S, -WP - .4, 0, 0, 1], [N, 0, 27.6, 1, 0]]) { mold(B, 'ed', w, a, b, THIN, k0, k1, 2.4); mold(B, 'ed', w, a, b, MAIN, k0, k1, 2.4); const cut = w === E ? [0, ...AE.flatMap(q => [q - .86, q + .86]), LS] : [a, b]; for (let i = 0; i < cut.length; i += 2) mold(B, 'es', w, cut[i], cut[i + 1], [[0, .0], [.06, .01], [.06, .34], [0, .40]], i ? 0 : k0, i + 2 < cut.length ? 0 : k1, 2.4); }
   twist(B, -.03, -.03, 5.75, 13.9, .17); twist(B, LS + .06, -.06, 3.95, 13.9, .17);
   // водосточные трубы: у северного угла, у южного и у дворца
-  const pipe = V => { for (let i = 0; i + 1 < V.length; i++) rod(B, 'ed', V[i], V[i + 1], .065, 8); }; pipe([[LS + .72, -.5, 16.35], [LS + .30, .30, 15.2], [LS + .16, .30, 14.1], [LS + .16, .30, .45], [LS + .40, .30, .18]]); pipe([[-.72, .95, 16.35], [-.32, .95, 15.4], [-.16, .95, 14.2], [-.16, .95, 5.95]]); pipe([[-.72, 29.35, 16.35], [-.34, 29.35, 15.3], [-.16, 29.35, 14.2], [-.16, 29.35, TOP + .15]]);
+  const pipe = V => B.tube('ed', V.map(q => P(...q)), .065, 10, { mouth: 'en' }); pipe([[LS + .72, -.5, 16.35], [LS + .30, .30, 15.2], [LS + .16, .30, 14.1], [LS + .16, .30, .45], [LS + .40, .30, .18]]); pipe([[-.72, .95, 16.35], [-.32, .95, 15.4], [-.16, .95, 14.2], [-.16, .95, 5.95]]); pipe([[-.72, 29.35, 16.35], [-.34, 29.35, 15.3], [-.16, 29.35, 14.2], [-.16, 29.35, TOP + .15]]);
 }
 /* резная белокаменная дверь на верхней площадке */
 function portal(B, w, u) {
@@ -325,7 +325,7 @@ export async function gran({ touch = false, aniso = 8, ao = m => m } = {}) {
   for (const [k, g] of Object.entries(B.geometries())) {
     const n = g.attributes.position.count, p = g.attributes.position.array, v = g.attributes.normal.array, m = M[k]; let a = GAO[k] ? dec(GAO[k]) : null; if (a && a.length === (n + 1 >> 1) && n > 1) { const b = new Uint8Array(n); for (let i = 0; i < n; i++) b[i] = (i & 1 ? a[i >> 1] >> 4 : a[i >> 1] & 15) * 17; a = b; } if (a && a.length !== n) a = null; g.setAttribute('ao', new T.BufferAttribute(a || new Uint8Array(n).fill(218), 1, true));      // мелочь хранится по полбайта на вершину
     if (WHITE.test(k) || k === 'es' || k === 'ep' || k === 'er') { const c = new Float32Array(n * 3), white = WHITE.test(k); for (let i = 0; i < n; i++) { const y = p[i * 3 + 1] - G, up = Math.max(0, v[i * 3 + 1]), w = white ? .17 * Math.exp(-Math.max(0, y) / .5) : 0, d = !white ? 0 : k === 'ef' ? .05 * up : up > .6 ? .16 * up : 0, f = white && a ? 1 - a[i] / 255 : 0, h = k === 'ef' ? Math.abs(Math.sin((i / 12 | 0) * 12.9898) * 43758.5453) % 1 : .5, z = (1 - w - d) * (k === 'ef' ? .87 + .075 * h - .26 * f : white ? .965 - .30 * f : k === 'es' || k === 'ep' ? .80 + .20 * up : 1); c[i * 3] = z * (1 + .02 * up); c[i * 3 + 1] = z * (1 - .02 * w * 5 - .02 * up - .015 * f - .008 * h); c[i * 3 + 2] = z * (1 - .06 * w * 5 - .14 * up * (k === 'ef' ? .3 : white ? 1 : .4) - .06 * f - .035 * h); } g.setAttribute('color', new T.BufferAttribute(c, 3)); m.vertexColors = true; }      // пыль на полочках, сырость у земли, копоть в углах, камни чуть разного тона
-    if (k !== 'en') ao(m); const o = new T.Mesh(g, m); o.name = 'gr-' + k; o.receiveShadow = true; o.castShadow = !/^(egl|en|ef|el)$/.test(k) && !(touch && /^(ed|ec|ev|ea|eo)$/.test(k)); o.matrixAutoUpdate = false; root.add(o); if (m.map) maps.add(m.map); if (m.bumpMap) maps.add(m.bumpMap); if (/^(ew|es|ep|ek|et|eh|eq|en|egl)$/.test(k)) solids.push(low(g)); await rest();
+    if (k !== 'en') ao(m); bias(k, m); const o = new T.Mesh(g, m); o.name = 'gr-' + k; o.receiveShadow = true; o.castShadow = !/^(egl|en|ef|el)$/.test(k) && !(touch && /^(ed|ec|ev|ea|eo)$/.test(k)); o.matrixAutoUpdate = false; root.add(o); if (m.map) maps.add(m.map); if (m.bumpMap) maps.add(m.bumpMap); if (/^(ew|es|ep|ek|et|eh|eq|en|egl)$/.test(k)) solids.push(low(g)); await rest();
   }
   solids.push(stop());
   // львы на тумбах лестницы и орлы над арками
