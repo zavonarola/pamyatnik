@@ -113,6 +113,7 @@ function plant() { const t = []; for (let i = 0; i < 900 && t.length < 120; i++)
   const row = L.length; for (let b = 8; b > -96; b -= 12.5) for (let a = 41; a > -84; a -= 12.5) L.push([a + r() * 6 - 3, b + r() * 6 - 3]);
   const done = []; for (const [i, [a, b]] of L.entries()) { const x = hx + a, z = hz + b, d = signed(BROW, x, z), s = (i < row ? .34 : .28) + r() * .09; if (d < 45 || signed(WALL, x, z) > -6 || way(a, b) < 3 || inside(APRON, a, b) || (a > -18 && a < 31 && b > -15.6) || Math.abs(d - 62 - Math.sin(x * .03) * 5) < 3.6 || done.some(p => Math.hypot(p[0] - a, p[1] - b) < 5.6) || t.some(p => Math.hypot(p[0] - x, p[1] - z) < 5)) continue; done.push([a, b]); own(a, b, s); }
   for (const [u, v, k] of [[27, 46, .92], [33, 55, .85], [40, 59, .7], [24, 38, .75], [79, 18, .8], [84, 29, .72], [86.5, 34.5, .62], [93, 45.5, .40], [96.5, 43, .44], [100.5, 45.5, .40], [97.5, 48, .37], [91.5, 74, .5], [95.5, 78, .46]]) t.push([...chAt(u, v), k, u]);      // двор Чудова монастыря: на снимках 1897 и 1900-х годов у келий большие деревья, у собора молодой палисадник
+  for (const [u, v, k] of [[121.5, -25.5, .62], [127.5, -21.0, .85], [123.0, -17.5, .74], [131.5, -16.0, .70], [118.5, -12.0, .82], [126.5, -9.5, .66]]) t.push([...chAt(u, v), k, v]);      // сад у Николаевского дворца за решёткой: деревья со снимков 1884 и 1900-х годов
   return t; }
 const inside = (P, a, b) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > b) !== (P[j][1] > b) && a < (P[j][0] - P[i][0]) * (b - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
 export function treeGeometry(n1 = 10, n2 = 7) {
@@ -178,9 +179,9 @@ export function surroundings() {
   // церковь Ризоположения и стена теремов за ней закрывают площадь с запада
   block(B, 'cPalace', rect(190.2, 184.5, 12, 15, .35), G0, G0 + 15.5, 'cGreen', 3); block(B, W, rect(172.35, 189, 15.4, 17.9, .35), G0, G0 + 10.5, 'cGreen', 2.4); B.lathe(W, 172.9, 189.2, [[1.9, G0 + 11.5], [1.9, G0 + 17.2], [2.15, G0 + 17.4]], 16, { seg: 40 }); dome(B, 'cGold', 172.9, G0 + 17.4, 189.2, 2.3, .35 + Math.PI / 2, 16);
   B.lathe('oldStone', 75.81, 121.55, [[4.6, G0], [4.6, G0 + 1.1], [3.4, G0 + 1.2]], 8, { seg: 40 }); B.lathe('oldBell', 75.81, 121.55, [[3.3, G0 + 1.2], [3, G0 + 2.4], [2.3, G0 + 4.4], [1.9, G0 + 5.8], [1.2, G0 + 6.7], [.3, G0 + 7]], 20, { smooth: 1, seg: 40 }); B.ball('oldGold', 75.81, G0 + 7.5, 121.55, .6, 10);   // простой колокол, пока не загрузился подробный
-  tag('nik', () => palace(B, FOOT)); tag('chudov', () => chudov(B6, FOOT)); tag('convent', () => convent(B, FOOT)); senateSquare(B, FOOT, tag); post(B); pylons(B); for (const p of TALL) (p[3] ? gardenLamp : tallLamp)(B, ...p);
+  const B7 = new Builder(); tag('nik', () => palace(B7, FOOT)); tag('chudov', () => chudov(B6, FOOT)); tag('convent', () => convent(B, FOOT)); senateSquare(B, FOOT, tag); post(B); pylons(B); for (const p of TALL) (p[3] ? gardenLamp : tallLamp)(B, ...p);
   bkd(B, FOOT);
   elena(B, ...HILL);
   basil(B, -281, 109); walls(B); banks(B); houses(B); fence(B); people(B);
-  return { geos: B.geometries(), simple: { sob0: B2.geometries(), iv0: B3.geometries(), gr0: B4.geometries(), bl0: B5.geometries(), ch0: B6.geometries() }, terrain: terrain() };
+  return { geos: B.geometries(), simple: { sob0: B2.geometries(), iv0: B3.geometries(), gr0: B4.geometries(), bl0: B5.geometries(), ch0: B6.geometries(), nk0: B7.geometries() }, terrain: terrain() };
 }

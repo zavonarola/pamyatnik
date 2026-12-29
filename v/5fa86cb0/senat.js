@@ -1,9 +1,9 @@
 // Сенатская площадь и дорога к ней: Кремлёвские казармы (старая Оружейная палата), Арсенал, Сенат, церковь Двенадцати апостолов,
 // Троицкая и Никольская башни. Контуры сняты с исторического плана Кремля 1910-х годов, вид по фотографиям 1880–1900-х. Общие формы, без мелочей.
 import { L } from './geometry.js';
-import { wall, np, rectF, bar, cornice, arc, fill, archPts, front, hip, chAt, quadBox, chimney, cross8, dome, cathedral, spasskaya, win } from './kremlin.js';
+import { wall, np, rectF, bar, cornice, arc, fill, archPts, front, hip, chAt, quadBox, chimney, cross8, dome, cathedral, spasskaya, win, NK } from './kremlin.js';
 import { ograda, GLAMPS, GTUMBY } from './ograda.js';
-import { streetLamp, arcLamp } from './lamps.js';
+import { streetLamp, arcLamp, wallLamp } from './lamps.js';
 import { arsFront, portal, PORT, EAVE, gateTower } from './nikol.js';
 
 const TAU = Math.PI * 2, PI = Math.PI, G0 = L.plaza, W = 'cWhite', D = 'cDark', K = 'cWall', Q = { seg: 60 }, NS = { top: false, bot: false }, y = G0;
@@ -117,7 +117,8 @@ export function krSolids() {
   return [{ attributes: { position: { array: Float32Array.from(P) } }, index: { array: Uint32Array.from(I) } }];
 }
 /* ----------------------------------------------- фонари: столбы и стёкла */
-export const LAMPS = [[-190.6, -146], [-171.5, -146.5], [-179, -176], [-190, -221], [-226, -197.8], [-262, -201.5], [-300, -204.8], [-256, -233]].map(p => [...W2(...p), .16, .631]).concat([[10.3, -2.2], [35, -2.7], [54.71, -7.56], [57.74, -12.33]].map(p => [...chAt(...p), .16, -.24]), GLAMPS, [[89.89, 163.66, .16, 1.838], [96.39, 139.93, .16, 1.838]]);      // и фонари у ворот Соборной площади, два последних у галереи звонницы по снимку 1890 года, четыре у Чудова монастыря по снимкам 1901 и 1909 годов
+export const LAMPS = [[-190.6, -146], [-171.5, -146.5], [-179, -176], [-190, -221], [-226, -197.8], [-262, -201.5], [-300, -204.8], [-256, -233]].map(p => [...W2(...p), .16, .631]).concat([[10.3, -2.2], [35, -2.7], [54.71, -7.56], [57.74, -12.33]].map(p => [...chAt(...p), .16, -.24]), GLAMPS, [[89.89, 163.66, .16, 1.838], [96.39, 139.93, .16, 1.838]], [[71.38, -38.96, 1.809], [87.73, -46.46, .183], [106.9, -38.15, .183]].map(p => [...chAt(p[0], p[1]), .16, p[2]]));      // и фонари у ворот Соборной площади, два у галереи звонницы по снимку 1890 года, четыре у Чудова монастыря по снимкам 1901 и 1909 годов, три последних в 3,3 м от стен Николаевского дворца по снимкам 1884 года и с Ивана Великого
+const WL = [chAt(...NK.sp(30.72, .10)), chAt(...NK.sp(30.72, 1.10))], WN = [WL[1][0] - WL[0][0], WL[1][1] - WL[0][1]]; export const WLAMP = [WL[0][0] + WN[0] * .56, 2.43, WL[0][1] + WN[1] * .56];      // фонарь у подъезда Николаевского дворца, справа от двери: место пламени
 const lamp = (B, x, z, g = 'lampG', rot = .631) => streetLamp(B, x, y, z, g, rot);
 /* ---- место у угла казарм: каменная площадка, полосатая будка часового, фонарь. На площадку app.js ставит модель, которую владелец сайта кладёт в папку models */
 export const GUNP = [47.34, 268.71], RISE = .7;                          // место модели и высота площадки: на открытке верх камня между третьим и четвёртым рядом ядер
@@ -182,5 +183,5 @@ export function senateSquare(B, FOOT, tag) {
   tag('kaz', () => kazarmy(B, FOOT)); tag('arsenal', () => arsenal(B, FOOT)); tag('senate', () => senat(B, FOOT)); tag('apostles', () => apostles(B, FOOT)); tag('grille', () => ograda(B, FOOT));
   tag('tower', () => spasskaya(B, FOOT, ...TRO, { a: 2.571, clock: 0 })); nikolskaya(B, ...NIK); round(B, ...UGL);
   { const e = [[-369.5, -207], [-356.5, -199], [-370, -138], [-388, -146]].map(p => W2(...p)), m = mid(e); FOOT.push(e); e.forEach((p, i) => front(B, wall(p, e[(i + 1) % 4], m, y), { H: 9.6, m: 'hYeb', step: 4.4, rows: [[1.6, 1.1, 1.8, 0], [5.6, 1.1, 1.8, 0]], belts: [[0, .8, .12], [4.4, 4.7, .14]], corn: [[8.8, .6]] })); hip(B, 'roofK', e, y + 9.6, 2.6, .5); }
-  for (const p of LAMPS) lamp(B, p[0], p[1], 'lampG', p[3]); arcLamp(B, y);
+  for (const p of LAMPS) lamp(B, p[0], p[1], 'lampG', p[3]); arcLamp(B, y); wallLamp(B, WL[0][0], y + 2.08, WL[0][1], ...WN);
 }
