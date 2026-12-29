@@ -156,7 +156,7 @@ function plaque() {                                                 // доск�
 
 export async function bell({ touch = false, aniso = 8 } = {}) {
   const [hu, hl, nu, nl, mac] = await Promise.all([pic(BELL.hu), pic(BELL.hl), load(touch ? 'bell-n2.jpg' : 'bell-n.jpg'), load('bell-l.jpg'), load('bell-p.jpg'), document.fonts?.load('700 40px "Old Standard TT"', 'КѣІ1').catch(() => 0)]);
-  const rest = () => new Promise(r => setTimeout(r, 12));   // передышка между тяжёлыми кусками, чтобы картинка не замирала
+  const rest = () => globalThis.rush ? globalThis.rush() : new Promise(r => setTimeout(r, 12));   // передышка между тяжёлыми кусками, чтобы картинка не замирала
   HU = field(hu); HL = field(hl); for (const t of [nu, nl, mac]) t.anisotropy = aniso;
   await rest(); const [gr, gn] = grain(); await rest(); gr.anisotropy = gn.anisotropy = Math.min(4, aniso); const mU = bronze(nu, mac, gr, [24, 6.5]), mL = bronze(nl, mac, gr, [2, 4]), mF = bronze(nl, mac, gr, [2, 4], { pol: .10 }), mFU = bronze(nu, mac, gr, [24, 6.5], { pol: .05 });
   const rough = (c, k) => { return std({ color: c, roughness: .86, metalness: .12, normalMap: gn, normalScale: new T.Vector2(k, k), side: T.DoubleSide }); };

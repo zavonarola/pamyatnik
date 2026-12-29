@@ -2,7 +2,7 @@
 import * as T from './three.module.min.js';
 
 export const able = typeof DecompressionStream === 'function' && typeof Response === 'function';
-const rest = () => new Promise(r => setTimeout(r, 10));
+const rest = () => globalThis.rush ? globalThis.rush() : new Promise(r => setTimeout(r, 10));
 const inflate = async s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(); };
 function part(B, q) {
   let o = q.at; const n = q.v, take = (Ar, k) => { const r = new Ar(B.slice(o, o + k * Ar.BYTES_PER_ELEMENT)); o += k * Ar.BYTES_PER_ELEMENT; return r; }, lo = take(Uint16Array, q.i), hi = q.ih >= 0 ? take(Uint8Array, q.i) : null, I = new (n > 65535 ? Uint32Array : Uint16Array)(q.i);

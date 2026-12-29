@@ -11,7 +11,7 @@ const C = { w: '#f4ecd8', l: '#fff6df', s: '#c8bda8', i: '#e2d6c0', f: '#ccbaa0'
 export const AT = { u: 52.8, v: 62.0, a: 6 * Math.PI / 180 };         // большая глава в осях дворца и поворот храма
 
 export async function spas({ touch = false, aniso = 8 } = {}) {
-  const rest = () => new Promise(r => setTimeout(r, 12)), root = new T.Group(), church = new T.Group(), solids = [];
+  const rest = () => globalThis.rush ? globalThis.rush() : new Promise(r => setTimeout(r, 12)), root = new T.Group(), church = new T.Group(), solids = [];
   // храм: восток модели (+x) вдоль фасада дворца, повёрнутый на 6 градусов
   const [cx, cz] = pal(AT.u, AT.v), [ex, ez] = pal(AT.u + Math.cos(AT.a), AT.v + Math.sin(AT.a)); church.position.set(cx, G0, cz); church.rotation.y = -Math.atan2(ez - cz, ex - cx);
   const plaster = texture(canvas(512, 512, (x, w, h) => { x.fillStyle = '#f1efe9'; x.fillRect(0, 0, w, h); blot(x, w, h, 'rgba(120,108,88,.022)', 30, 140); blot(x, w, h, 'rgba(255,255,255,.10)', 24, 110); for (let i = 0; i < 90; i++) { const X = rnd() * w, Y = rnd() * h, l = 30 + rnd() * 120, g = x.createLinearGradient(0, Y, 0, Y + l); g.addColorStop(0, 'rgba(96,88,74,.05)'); g.addColorStop(1, 'rgba(96,88,74,0)'); x.fillStyle = g; x.fillRect(X, Y, 2 + rnd() * 9, l); } for (let i = 0; i < 9000; i++) { x.fillStyle = i % 2 ? 'rgba(90,80,66,.07)' : 'rgba(255,255,255,.16)'; x.fillRect(rnd() * w, rnd() * h, 2, 2); } }, touch ? .5 : 1)); plaster.anisotropy = aniso; plaster.repeat.set(1 / 4.2, 1 / 4.2); await rest();
