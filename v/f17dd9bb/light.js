@@ -19,6 +19,7 @@ export function patch({ full, touch }) {
 uniform highp sampler2DShadow csT; uniform mat4 csM[ CSN ]; uniform vec4 csB[ CSN ]; uniform mat4 uCam; uniform vec4 uMisc; uniform vec3 uSun; uniform sampler2D clT; uniform vec4 clO; uniform sampler2D aoT; uniform vec2 aoS;
 uniform highp sampler2D lgT; uniform vec4 lgO; uniform vec4 lpP[ LPN ]; uniform vec4 lpC[ LPN ]; uniform vec4 hP; uniform vec4 hC;${full ? ' uniform highp sampler2DShadow lpT;' : ''}
 ${NOISE}
+float sunLit = 0.;                                               // сколько солнца дошло до точки: листьям нужно ещё раз, на просвет
 float sunShade( vec3 wp, vec3 n, float nl ) {                     // карты теней разного охвата: берётся самая мелкая, куда попала точка
   float no = ${full ? 'ign( gl_FragCoord.xy + uMisc.x * 5.588238 )' : '.5'};
   for ( int i = 0; i < CSN; i ++ ) {
@@ -67,7 +68,7 @@ if ( uMisc.y > .001 ) {
 #endif
 `;
   if (a < 0 || b < 0) throw new Error('не тот three.js');
-  C.lights_fragment_begin = f.slice(0, f.indexOf('IncidentLight directLight;')) + 'vec3 wpL = ( uCam * vec4( - vViewPosition, 1. ) ).xyz, nwL = inverseTransformDirection( geometryNormal, viewMatrix );\n' + f.slice(f.indexOf('IncidentLight directLight;'), a) + 'getDirectionalLightInfo( directionalLight, directLight );\n{ float nl = dot( geometryNormal, directLight.direction ); directLight.color *= nl > 0. ? sunShade( wpL, nwL, nl ) * cloudShade( wpL ) : 0.; }\n' + f.slice(a + 'getDirectionalLightInfo( directionalLight, directLight );'.length, e) + lampBody + f.slice(e);
+  C.lights_fragment_begin = f.slice(0, f.indexOf('IncidentLight directLight;')) + 'vec3 wpL = ( uCam * vec4( - vViewPosition, 1. ) ).xyz, nwL = inverseTransformDirection( geometryNormal, viewMatrix );\n' + f.slice(f.indexOf('IncidentLight directLight;'), a) + 'getDirectionalLightInfo( directionalLight, directLight );\n{ float nl = dot( geometryNormal, directLight.direction ); sunLit = nl > 0. ? sunShade( wpL, nwL, nl ) * cloudShade( wpL ) : 0.; directLight.color *= sunLit; }\n' + f.slice(a + 'getDirectionalLightInfo( directionalLight, directLight );'.length, e) + lampBody + f.slice(e);
   if (full) {
     C.lights_fragment_end += '\n{ float sao = texture2D( aoT, gl_FragCoord.xy * aoS ).r; reflectedLight.indirectDiffuse *= sao; reflectedLight.indirectSpecular *= mix( sao, 1., .25 ); reflectedLight.directDiffuse *= mix( 1., sao, .22 ); }\n';
     C.fog_pars_fragment = C.fog_pars_fragment.replace('uniform vec3 fogColor;', 'uniform vec3 fogColor; uniform vec3 fgC;');

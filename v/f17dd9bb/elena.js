@@ -406,7 +406,9 @@ const pics = u => new Promise(ok => new T.TextureLoader().load(new URL(u, import
 const made = {}, once = (k, f) => q => made[k] ||= f(q);
 export const skins = { plaster: once('p', plaster), sheets: once('r', sheets), slabs: once('s', slabs), fence: once('f', fenceT) };
 /* накладные части чуть ближе к глазу, чем стена: где они лежат с ней в одной плоскости, поверхности не мерцают */
-const BIAS = { ed: 4, ek: 5, ea: 6, es: 6, en: 6, ei: 8, eo: 8, ep: 8 }, bias = (k, m) => { if (BIAS[k]) { m.polygonOffset = true; m.polygonOffsetUnits = -BIAS[k]; } };
+/* деревянная подшивка кровли видна только снизу. Сверху её точки отбрасываются: иначе с высоты дерево проступает сквозь железо, и крыша становится коричневой */
+const lining = m => { const f = m.onBeforeCompile, k = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { f.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif ( inverseTransformDirection( normalize( vNormal ), viewMatrix ).y < - .5 && dot( vNormal, vViewPosition ) < 0. ) discard;'); }; m.customProgramCacheKey = () => k + ' подшивка'; };
+const BIAS = { ed: 4, ek: 5, ea: 6, es: 6, en: 6, ei: 8, eo: 8, ep: 8 }, bias = (k, m) => { if (BIAS[k]) { m.polygonOffset = true; m.polygonOffsetUnits = -BIAS[k]; } if (k === 'ek') lining(m); };
 export { holed, flat, bar, mold, band, half, plate, slope, wood, spots, grain, bias };
 
 /* -------------------------------------------------------------- сборка */
