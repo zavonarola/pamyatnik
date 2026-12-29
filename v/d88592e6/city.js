@@ -5,8 +5,7 @@ import { tallLamp, gardenLamp } from './lamps.js';
 import { np, cathedral, ivan, spasskaya, dome, palace, chudov, chAt, convent } from './kremlin.js';
 import { bkd } from './bkd.js';
 import { kremlinTowers, basil, elena } from './towers.js';
-import { senateSquare, NIK, UGL, TRO, KOM, FOLK } from './senat.js';
-import { innerWall, WTOP } from './nikol.js';
+import { senateSquare, NIK, UGL, TRO, FOLK } from './senat.js';
 import { post, pylons } from './post.js';
 
 const TAU = Math.PI * 2, G0 = L.plaza;
@@ -14,24 +13,31 @@ let sd = 5; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
 
 /* ------------------------------------------------------------- рельеф */
 export const BROW = [[330, 130], [132, 50], [60, 24], [19.6, 10.4], [-19.6, 10.4], [-57, 10], [-118, 41], [-147, 78], [-158, 115], [-174, 146], [-196, 160], [-204, 182], [-222, 280]];   // бровка холма, справа налево
-export const WALL = [[330, 78], [205, 20], [173, 3], [127, -16], [48, -57], [-2.7, -77], [-45, -107], [-108, -147.5], [-155, 14], [-172, 86], [-195, 172], [-163, 325], NIK, UGL, [23.6, 492.8], TRO, KOM];
+export const WALL = [[330, 78], [205, 20], [173, 3], [127, -16], [48, -57], [-2.7, -77], [-45, -107], [-108, -147.5], [-155, 14], [-172, 86], [-195, 172], [-163, 325], NIK, UGL, [23.6, 492.8], TRO, [327, 295.6]];      // последняя точка: место Комендантской башни, 181 м от Троицкой
 const AROUND = [...WALL, [453.8, 209.2], [496.2, 173.3], [494, 57.8], WALL[0]];                                   // стена замкнута: по ней видно, где внутри, а где снаружи
 const RB = [204.5, -47.7], RN = [.502, -.865];                   // берег Москвы-реки: точка и нормаль от Кремля
 export const river = (x, z) => (x - RB[0]) * RN[0] + (z - RB[1]) * RN[1];
+const NEAR = { i: 0, t: 0 };                                     // ближайшее звено последней ломаной и место на нём
 function signed(P, x, z) {                                       // расстояние до ломаной, плюс снаружи холма
-  let b = 1e9, s = 1;
-  for (let i = 0; i + 1 < P.length; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))), ex = x - ax - dx * t, ez = z - az - dz * t, d = ex * ex + ez * ez; if (d < b - 1e-9) { b = d; s = dx * (z - az) - dz * (x - ax) > 0 ? 1 : -1; } }
+  let b = 1e9, s = 1, c = 0;
+  for (let i = 0; i + 1 < P.length; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l)), ex = x - ax - dx * t, ez = z - az - dz * t, d = ex * ex + ez * ez; if (d > b + 1e-7) continue; const q = dx * (z - az) - dz * (x - ax), k = q * q / l; if (d < b - 1e-7 || k > c) { b = d; c = k; s = q > 0 ? 1 : -1; NEAR.i = i; NEAR.t = t; } }      // у острого угла сторону решает то звено, от прямой которого точка дальше
   return Math.sqrt(b) * s;
 }
 const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /* у церкви Константина и Елены земля неровная: к северному крыльцу выше на 1,3 м, к алтарю на 0,6 (по чертежам фасадов и снимку 1883 года). x к западу от середины храма */
 export const HILL = [-58.1, -15.52, -41.5]; const HN = [[-36, .9], [-20, 1.2], [-12, 1.3], [-4, 1.38], [4, 1.3], [8, 1.12], [12, .85], [17, .5], [21.7, .12], [27, .02], [38, -.1]], HS = [[-36, .6], [-20, .95], [-12.5, .65], [-7, .28], [-2, .12], [5, .06], [17, .0], [26, -.04], [38, -.15]];
 const on = (T, u) => { let i = 0; while (i < T.length - 2 && u > T[i + 1][0]) i++; const [a, b] = [T[i], T[i + 1]], t = Math.max(0, Math.min(1, (u - a[0]) / (b[0] - a[0]))); return a[1] + (b[1] - a[1]) * t; };
-function lift(x, z, y) { const u = x - HILL[0], v = z - HILL[2]; if (u < -38 || u > 38 || v < -30 || v > 26) return y; const w = sm(-38, -20, u) * (1 - sm(27, 38, u)) * sm(-30, -15, v), t = sm(-6, 6.5, v); return Math.max(y, y + (HILL[1] + on(HS, u) * (1 - t) + on(HN, u) * t - y) * w); }
-export function ground(x, z) {
-  const d = signed(BROW, x, z); let y = d <= 0 ? G0 : d < 29.8 ? G0 - d * (G0 - L.garden) / 29.8 : lift(x, z, L.garden - (d - 29.8) * .006); if (d > 0 && d < 30 && z < -17.2 && x > -25 && x < 25) { const q = Math.abs(x); y = L.garden + (y - L.garden) * (q < 18.9 ? (z < -18.2 ? 0 : 1) : Math.max(sm(18.9, 24, q), sm(-19.2, -17.2, z))); }      // перед лицом памятника земля ровная до самого цоколя
-  const w = signed(AROUND, x, z);
-  if (w > 0) { const out = z < -60 ? -19.6 : -19.6 + Math.min(17, (z + 60) / 230 * 17) * (x < 0 ? 1 : 0); y += (out - y) * sm(0, 3, w); const r = river(x, z); if (r > -26) y = out - 11 * sm(-26, -4, r); if (r > 108) y = -30.5 + 10.8 * sm(108, 132, r) + Math.max(0, r - 140) * .018; }
+function lift(x, z, y) { const u = x - HILL[0], v = z - HILL[2]; if (u < -38 || u > 38 || v < -30 || v > 60) return y; const w = sm(-38, -20, u) * (1 - sm(27, 38, u)) * sm(-30, -15, v), t = sm(-6, 6.5, v); return Math.max(y, y + (HILL[1] + on(HS, u) * (1 - t) + on(HN, u) * t - y) * w); }
+const meet = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / (k || 1); return Math.max(a, b) + h * h * k * .25; };      // склон плавно переходит в пригорок у церкви: раньше у подошвы оставался ров с отвесной стенкой до полутора метров
+/* земля у подошвы стены снаружи: доля пути по участку ломаной и уровень. Уровень хода минус высота стены из таблицы Бартенева 1912 года */
+const FOOTL = [...Array(7).fill([[0, -19.6], [1, -19.6]]), [[0, -19.6], [.3, -19.3], [.55, -18.0], [1, -13.9]], [[0, -13.9], [.5, -8.8], [1, -4.9]], [[0, -4.9], [.72, -2.6], [1, -2.6]], [[0, -2.6], [1, -2.8]], [[0, -2.8], [1, -3.2]], [[0, -3.2], [.5, -5.2], [1, -8.6]], [[0, -8.6], [.5, -10.4], [1, -7.6]], [[0, -7.6], [.5, -11.0], [1, -14.2]], [[0, -14.2], [1, -15.2]], [[0, -15.2], [1, -16.4]], [[0, -16.4], [1, -18.4]], [[0, -18.4], [1, -19.6]], [[0, -19.6], [1, -19.6]]];
+/* и внутри восточной стены, z вдоль неё к северу */
+const EAST_IN = [[-60, -16.2], [6, -14.6], [21, -12.2], [52, -6.8], [80, -5.0], [93, -2.3], [112, -.785], [160, -.785]];
+export function ground(x, z, side = 0) {                        // side: на самой оси стены спросить высоту внутри (-1) или снаружи (1)
+  const d = signed(BROW, x, z); let y = d <= 0 ? G0 : d < 29.8 ? d < 20 ? G0 - d * (G0 - L.garden) / 29.8 : (b => meet(G0 - d * (G0 - L.garden) / 29.8, b, Math.min(.7, b - L.garden)))(lift(x, z, L.garden)) : lift(x, z, L.garden - (d - 29.8) * .006); if (d > 0 && d < 30 && z < -17.2 && x > -25 && x < 25) { const q = Math.abs(x); y = L.garden + (y - L.garden) * (q < 18.9 ? (z < -18.2 ? 0 : 1) : Math.max(sm(18.9, 24, q), sm(-19.2, -17.2, z))); }      // перед лицом памятника земля ровная до самого цоколя
+  let w = signed(AROUND, x, z); if (side) w = side * 1e-6;
+  if (w <= 0 && x < -104 && z > -24 && z < 165) { const k = sm(-24, 40, z) * sm(104, 128, -x); if (k > 0 && d > 0) { const b = Math.max(0, -w - 2), t = d / (d + b + .01), e = G0 + (on(EAST_IN, z) - G0) * t; if (e > y) y += (e - y) * k; } }      // между бровкой и стеной ровный спуск вдоль стены, а не ров
+  if (w > 0) { const out = on(FOOTL[NEAR.i], NEAR.t); y = NEAR.i < WALL.length - 1 ? out : y + (out - y) * sm(0, 3, w); const r = river(x, z); if (r > -26) y = out - 11 * sm(-26, -4, r); if (r > 108) y = -30.5 + 10.8 * sm(108, 132, r) + Math.max(0, r - 140) * .018; }
   return y;
 }
 /* план церкви для карты и для деревьев: к западу и к северу от середины четверика */
@@ -44,17 +50,20 @@ export const garden = (x, z) => signed(BROW, x, z) > .6 && signed(WALL, x, z) < 
 function terrain() {
   const ax = (a, b, fine, lim) => { const v = []; for (let q = 0; q <= lim; q += fine) v.push(q); let s = fine; while (v[v.length - 1] < b) { s *= 1.12; v.push(v[v.length - 1] + s); } let w = [0], n = fine; const u = []; for (let q = 0; q <= lim; q += fine) u.push(-q); s = fine; while (u[u.length - 1] > a) { s *= 1.12; u.push(u[u.length - 1] - s); } return [...u.slice(1).reverse(), ...v]; };
   const span = (a, b, st) => Array.from({ length: Math.round((b - a) / st) + 1 }, (_, i) => a + i * st), uniq = a => [...new Set(a.map(q => +q.toFixed(2)))].sort((p, q) => p - q);
-  const xs = uniq([...ax(-520, 480, 1.6, 40), -18.8, -18.35, 18.35, 18.8, -4.5, 4.5, -10.9, 10.9, -14.9, 14.9, -15.3, 15.3, ...span(-90, -42, 2), ...span(-170, -112, 2)]), zs = uniq([...ax(-620, 660, 1.6, 40), -18.5, -18.3, -17.9, -19.3, -19.42, 10.05, 10.35, 14.55, 14.2, ...span(-66, -42, 1.6), ...span(392, 592, 8)]);
-  const P = [], N = [], C = [], U = [], I = [], W = xs.length, col = new T.Color(), c2 = new T.Color();
+  const xs = uniq([...ax(-520, 480, 1.6, 40), -18.8, -18.35, 18.35, 18.8, -4.5, 4.5, -10.9, 10.9, -14.9, 14.9, -15.3, 15.3, ...span(-200, -42, 2), ...span(42, 232, 2.4)]), zs = uniq([...ax(-620, 660, 1.6, 40), -18.5, -18.3, -17.9, -19.3, -19.42, 10.05, 10.35, 14.55, 14.2, ...span(-66, -42, 1.6), ...span(392, 592, 8)]);
+  const P = [], N = [], C = [], U = [], I = [], V9 = [], W = xs.length, col = new T.Color(), c2 = new T.Color();
   const hid = (x, z) => (Math.abs(x) < 18.5 && z > -18.1 && z < 10.2) || (Math.abs(x) < 14.95 && z >= 10.2 && z < 14.4) || (Math.abs(x) < 4.6 && z > -19.36 && z <= -18.1);
   for (const z of zs) for (const x of xs) {
     const y = ground(x, z) - (hid(x, z) ? 2.6 : 0); P.push(x, y, z); U.push(x, z);
-    const e = .6, nx = ground(x - e, z) - ground(x + e, z), nz = ground(x, z - e) - ground(x, z + e), l = Math.hypot(nx, 2 * e, nz); N.push(nx / l, 2 * e / l, nz / l);
-    const d9 = signed(BROW, x, z), d = Math.abs(x) < 19.4 && z < -18.2 ? Math.max(d9, 30) : d9, w = signed(AROUND, x, z), r = river(x, z), n = Math.sin(x * .21 + z * .13) * .5 + Math.sin(x * .07 - z * .11) * .5;
+    const e = .6, sd = Math.abs(signed(AROUND, x, z)) < 1.2 ? Math.sign(NEAR.i + 1 && signed(AROUND, x, z)) || 1 : 0, nx = ground(x - e, z, sd) - ground(x + e, z, sd), nz = ground(x, z - e, sd) - ground(x, z + e, sd), l = Math.hypot(nx, 2 * e, nz); N.push(nx / l, 2 * e / l, nz / l);
+    const d9 = signed(BROW, x, z), d = Math.abs(x) < 19.4 && z < -18.2 ? Math.max(d9, 30) : d9, w = signed(AROUND, x, z), r = V9.push(NEAR.i < WALL.length - 1 ? w || -1e-6 : 0) && river(x, z), n = Math.sin(x * .21 + z * .13) * .5 + Math.sin(x * .07 - z * .11) * .5;
     if (w > 0) col.set(r > 104 ? '#94906c' : '#a89f8c'); else if (d <= .3) { col.set('#c9bea6'); col.lerp(c2.set('#b8ab90'), .3 + .3 * n); } else if (d < 29.6) { col.set('#7a8748'); col.lerp(c2.set('#98955a'), .25 + .25 * n); } else if (x < HILL[0] + 24 ? x < HILL[0] - 19 && d > 33 && d < 41 + n : d < 43 + n * 1.5) col.set('#cbbd9c'); else { col.set('#7d8b48'); col.lerp(c2.set('#69793f'), .4 + .3 * n); const p = Math.abs(d - 62 - Math.sin(x * .03) * 5 - (near(x, z) ? 1e3 : 0)); if (p < 2.4) col.set('#c4b694'); }
     C.push(col.r, col.g, col.b);
   }
-  for (let j = 0; j + 1 < zs.length; j++) for (let i = 0; i + 1 < W; i++) { const a = j * W + i; I.push(a, a + W, a + 1, a + 1, a + W, a + W + 1); }
+  /* клетку под стеной режет её ось: внутри земля доходит до оси на своём уровне, снаружи на своём, перепад прячется в толще стены */
+  const mid = (a, b, side) => { const t = V9[a] / (V9[a] - V9[b]), o = side * V9[a] > 0 ? a : b, x = P[a * 3] + (P[b * 3] - P[a * 3]) * t, z = P[a * 3 + 2] + (P[b * 3 + 2] - P[a * 3 + 2]) * t; P.push(x, ground(x, z, side), z); U.push(x, z); N.push(N[o * 3], N[o * 3 + 1], N[o * 3 + 2]); C.push(C[o * 3], C[o * 3 + 1], C[o * 3 + 2]); return P.length / 3 - 1; };
+  const tri = (a, b, c) => { const s = [a, b, c].map(i => V9[i] > 0 ? 1 : -1); if (s[0] === s[1] && s[1] === s[2] || !V9[a] || !V9[b] || !V9[c]) { I.push(a, b, c); return; } while (s[0] === s[1] || s[0] === s[2]) { [a, b, c] = [b, c, a]; s.push(s.shift()); } const q = s[0]; I.push(a, mid(a, b, q), mid(a, c, q)); const e = mid(a, b, -q), f = mid(a, c, -q); I.push(b, c, f, b, f, e); };      // a один по свою сторону
+  for (let j = 0; j + 1 < zs.length; j++) for (let i = 0; i + 1 < W; i++) { const a = j * W + i; tri(a, a + W, a + 1); tri(a + 1, a + W, a + W + 1); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); return g;
 }
 
@@ -75,19 +84,7 @@ function church(B, x, y, z, w, h, r, m, a = .3) {                  // пятиг
   D(0, 0, r * 2, r, m); for (const u of [-1, 1]) for (const v of [-1, 1]) D(u * w * .36, v * w * .3, r * 1.25, r * .62, m === 'cGold' ? 'cGold' : 'cSilver');
 }
 
-const WN = WALL.slice(0, -1).map((p, i) => { const q = WALL[i + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [-(q[1] - p[1]) / l, (q[0] - p[0]) / l]; });   // нормали участков
-const joint = (i, own) => { const a = WN[Math.max(0, i - 1)], b = WN[Math.min(WN.length - 1, i)], x = a[0] + b[0], z = a[1] + b[1], d = x * x + z * z; return d < 1.6 ? own : [x * 2 / d, z * 2 / d]; };   // на повороте оба участка сходятся в одной точке; острый угол закрыт башней
-function walls(B) {
-  const K = 'cWall';
-  for (let i = 0; i + 1 < WALL.length; i++) {
-    const [ax, az] = WALL[i], [bx, bz] = WALL[i + 1], l = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l, n = Math.max(1, Math.round(l / 16));
-    for (let k = 0; k < n; k++) {
-      const p = [ax + dx * l * k / n, az + dz * l * k / n], q = [ax + dx * l * (k + 1) / n, az + dz * l * (k + 1) / n], N0 = k ? WN[i] : joint(i, WN[i]), N1 = k < n - 1 ? WN[i] : joint(i + 1, WN[i]), yb = a => { const N = a === p ? N0 : N1; return ground(a[0] + N[0] * 3, a[1] + N[1] * 3); }, far = az > 300, dn = far ? 27 : 13, top = a => far ? G0 + WTOP : Math.min(-7.2, yb(a) + 8.6) + (a[0] < -120 ? Math.max(0, (Math.min(172, a[1]) + 60) * .055) : 0), y0 = top(p), y1 = top(q), O = 1.9, S = (a, s, y) => { const N = a === p ? N0 : N1; return [a[0] + N[0] * O * s, y, a[1] + N[1] * O * s]; };
-      for (const s of i === 11 ? [1] : [-1, 1]) B.quad(K, S(p, s, y0 - dn), S(q, s, y1 - dn), S(q, s, y1), S(p, s, y0), [-dz * s, 0, dx * s], { seg: 20 }); B.quad(K, S(p, -1, y0), S(q, -1, y1), S(q, 1, y1), S(p, 1, y0), [0, 1, 0], { seg: 40 });
-      const m = Math.round(l / n / (far ? 1.95 : 2.7)), zub = far ? [[-.62, 0], [.62, 0], [.62, 2.4], [0, 1.65], [-.62, 2.4]] : [[-.85, 0], [.85, 0], [.85, 2.35], [0, 1.6], [-.85, 2.35]]; for (let j = 0; j < m; j++) { const t = (j + .5) / m, c = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], y = y0 + (y1 - y0) * t; if (Math.hypot(c[0] + 189.1, c[1] - 150) < 3.6) continue; const e = far ? -1.45 : 1.45, F = (u, v, w) => [c[0] + dx * u + dz * (e + w), y + v, c[1] + dz * u - dx * (e + w)]; B.plate(K, F, zub, -.35, .35); }
-    }
-  }
-  innerWall(B, WALL[11], WALL[12], WN[11].map(q => -q));      // WN смотрит наружу
+function walls(B) {                                              // сами стены в steny.js, здесь башни
   kremlinTowers(B); { const i = FOOT.length; spasskaya(B, FOOT, -195, 172); for (let j = i; j < FOOT.length; j++) FOOT[j].tag = 'spasskaya'; }
 }
 
@@ -182,6 +179,6 @@ export function surroundings() {
   const B7 = new Builder(); tag('nik', () => palace(B7, FOOT)); tag('chudov', () => chudov(B6, FOOT)); tag('convent', () => convent(B, FOOT)); senateSquare(B, FOOT, tag); post(B); pylons(B); for (const p of TALL) (p[3] ? gardenLamp : tallLamp)(B, ...p);
   bkd(B, FOOT);
   elena(B, ...HILL);
-  basil(B, -281, 109); walls(B); banks(B); houses(B); fence(B); people(B);
+  basil(B, -281, 109, -4.6); walls(B); banks(B); houses(B); fence(B); people(B);
   return { geos: B.geometries(), simple: { sob0: B2.geometries(), iv0: B3.geometries(), gr0: B4.geometries(), bl0: B5.geometries(), ch0: B6.geometries(), nk0: B7.geometries() }, terrain: terrain() };
 }
