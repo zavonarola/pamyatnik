@@ -76,7 +76,7 @@ let SEG = null;
 function plaza() { SEG = []; const add = (p, m, loop) => { for (let i = 0; i + 1 < p.length + (loop ? 1 : 0); i++) { const a = p[i], b = p[(i + 1) % p.length]; SEG.push([a[0], a[1], b[0], b[1], m]); } }; for (const f of FENCE) add(f, .22); add(EDGE, .1); for (const f of FOOT) if (!f.free) add(f, .34, true); }   // с запасом на цоколи и пилястры, чтобы глаз не попадал внутрь них
 const seg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return [x - a[0] - dx * t, z - a[1] - dz * t]; };
 
-const out = { x: 0, z: 0 };
+const out = { x: 0, z: 0 }; let far = false;       // far: кто уже за границей прогулки (сел туда из полёта), того назад не перебрасывает
 function resolve(x, z, y0, y1, yf) {               // вытолкнуть из стен; false, если зажало
   let calm = false; for (let k = 0; k < 12 && !calm; k++) {
     let moved = false; const push = (dx, dz, d, m) => { if (d < m - 1e-4 && d > 1e-6) { x += dx / d * (m - d); z += dz / d * (m - d); if (m - d > .002) moved = true; } };
@@ -88,18 +88,19 @@ function resolve(x, z, y0, y1, yf) {               // вытолкнуть из 
   }
   if (!calm) return false;                          // стены толкают навстречу друг другу: сюда не протиснуться
   if (closest(x, z, y0, y1) && hit.d < R - .02) return false;
-  const d = Math.hypot(x, z); if (d > 104 && yf < P - 2.2) { x *= 104 / d; z *= 104 / d; } out.x = x; out.z = z; return true;
+  const d = Math.hypot(x, z); if (d > 104 && !far && yf < P - 2.2) { x *= 104 / d; z *= 104 / d; } out.x = x; out.z = z; return true;
 }
 
 /* --- если всё же зажало: из щели можно выйти туда, где не теснее, а в крайнем случае вернуться на последнее свободное место */
 const room = (x, z, y0, y1) => closest(x, z, y0, y1) ? hit.d : R;
 const tight = s => { for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; if (resolve(s.x + Math.cos(a) * .06, s.z + Math.sin(a) * .06, s.y + STEP, s.y + H, s.y) && Math.hypot(out.x - s.x, out.z - s.z) > .03) return false; } return true; };
 
+const soil = (x, z) => inside(x, z) ? -1e9 : ground(x, z);      // земляной уступ выше шага в сторону не пускает, под землю не пройти
 /* --- шаг: s = { x, y, z, vy, air }, сдвиг за кадр, время кадра, нажат ли прыжок */
 export function move(s, dx, dz, dt, jump) {
-  const l = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(l / .09)), was = s.y; let snap = 0;
+  const l = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(l / .09)), was = s.y, rise = .14 + l * 1.15, g0 = soil(s.x, s.z); let snap = 0; far = Math.hypot(s.x, s.z) > 104.5;      // rise: когда прыгаешь вверх по склону, земля поднимается навстречу
   if (l > 1e-6) for (let i = 0; i < n; i++) {
-    const y0 = s.y + (s.air ? .13 : STEP), y1 = s.y + H, go = (a, b) => { if (resolve(s.x + a, s.z + b, y0, y1, s.y)) { s.x = out.x; s.z = out.z; return true; } const c = room(s.x, s.z, y0, y1); if (c > R - .02 || room(s.x + a, s.z + b, y0, y1) < c) return false; s.x += a; s.z += b; return true; };
+    const y0 = s.y + (s.air ? .13 : STEP), y1 = s.y + H, go = (a, b) => { if (resolve(s.x + a, s.z + b, y0, y1, s.y)) { if (soil(out.x, out.z) > s.y + (s.air ? rise : STEP) && soil(s.x, s.z) <= s.y + STEP) return false; s.x = out.x; s.z = out.z; return true; } const c = room(s.x, s.z, y0, y1); if (c > R - .02 || room(s.x + a, s.z + b, y0, y1) < c) return false; s.x += a; s.z += b; return true; };
     if (!go(dx / n, dz / n) && !go(dx / n, 0) && !go(0, dz / n)) { s.jam = (s.jam || 0) + dt; if (s.jam > .5 && s.safe) { s.jam = 0; if (tight(s)) { Object.assign(s, s.safe, { vy: 0, air: false, dy: 0 }); return true; } } break; } s.jam = 0;
     if (!s.air) { const f = floor(s.x, s.z, s.y + STEP + .01); if (f > s.y - STEP) { snap += f - s.y; s.y = f; } }
   }
@@ -107,12 +108,12 @@ export function move(s, dx, dz, dt, jump) {
   if (s.air) {
     s.vy = Math.max(-30, s.vy - G * dt); let y = s.y + s.vy * dt;
     if (s.vy > 0) { if (resolve(s.x, s.z, y + .13, y + H, y) && Math.hypot(out.x - s.x, out.z - s.z) <= .2) { s.x = out.x; s.z = out.z; } else { const c = room(s.x, s.z, s.y + .13, s.y + H); if (c > R - .02 || room(s.x, s.z, y + .13, y + H) < c) { s.vy = 0; y = s.y; } } }
-    else { const f = floor(s.x, s.z, s.y + .14); if (f >= y) { y = f; s.vy = 0; s.air = false; } else if (resolve(s.x, s.z, y + .13, y + H, y)) { s.x = out.x; s.z = out.z; } else { y = s.y; s.vy = 0; s.air = false; } }          // ниже щель уже тела: стоим на ней, а не проваливаемся
+    else { let f = floor(s.x, s.z, s.y + rise); const g1 = soil(s.x, s.z); if (g1 > f && was >= g0 - .3) f = g1; if (f >= y) { y = f; s.vy = 0; s.air = false; } else if (resolve(s.x, s.z, y + .13, y + H, y)) { s.x = out.x; s.z = out.z; } else { y = s.y; s.vy = 0; s.air = false; } }          // ниже щель уже тела: стоим на ней, а не проваливаемся
     s.y = y; if (s.y < -40) { Object.assign(s, { x: 0, z: 30, y: P, vy: 0, air: false }); }
   }
   if (!s.air && floor(s.x, s.z, s.y + .1) > s.y - .1 && room(s.x, s.z, s.y + .13, s.y + H) > R - .01) s.safe = { x: s.x, y: s.y, z: s.z };
   s.dy = snap; return s.y !== was || l > 1e-6 || s.air;
 }
 export function stand(x, z, y) {                   // встать у точки на высоте около y: { x, y, z } или null
-  const f = floor(x, z, y + STEP); if (f < y - 1) return null; if (!resolve(x, z, f + STEP, f + H, f)) return null; const g = floor(out.x, out.z, f + STEP + .01); return g < f - 1 ? null : { x: out.x, y: g, z: out.z };
+  far = Math.hypot(x, z) > 104.5; const f = floor(x, z, y + STEP); if (f < y - 1) return null; if (!resolve(x, z, f + STEP, f + H, f)) return null; const g = floor(out.x, out.z, f + STEP + .01); return g < f - 1 ? null : { x: out.x, y: g, z: out.z };
 }

@@ -17,6 +17,7 @@ import { patch, rig, U } from './light.js';
 import { sky as heaven, noise, moment, lit, windows } from './sky.js';
 import { FLAME, ARC } from './lamps.js';
 import { able, figure } from './raz.js';
+import { OPT } from './opt.js';
 import { STATUE } from './statue-data.js';
 import { EAGLE } from './eagle-data.js';
 import { OREL } from './orel-data.js';
@@ -179,12 +180,20 @@ async function monastery() {
   FOOT.filter(p => p.free4).forEach(openFoot); solidAt(10, s.solids, s.center.x, s.center.z, 82, 5.6); CHO = s; relight(); window.chudReady = 1;
 }
 /* Николаевский дворец: на компьютере грузится вслед за монастырём, на телефоне когда к нему подходят. Стены держит контур плана, он с подробной моделью один и тот же */
+/* деревья с настоящими ветвями и листьями: на телефоне и если не загрузились, остаются простые */
+let TRO = null, trP = null; const OLDT = [], wantTrees = () => trP ||= touch ? Promise.resolve() : woods().catch(e => { trP = null; console.warn('Деревья остались простыми:', e); });
+async function woods() {
+  const s = await (await import('./derevo.js')).derevo({ spots: treeSpots(), ground, aniso: Math.min(8, R.capabilities.getMaxAnisotropy()) }); for (const t of s.maps) { R.initTexture(t); await s.rest(); }
+  scene.add(s.root); await compile(); window.treesExact = s.exact(R, scene); for (const m of OLDT) { scene.remove(m); LIGHT.drop(m); m.dispose(); } for (const m of s.casts) LIGHT.cast(m); for (const m of s.solid) LIGHT.own(m); TRO = s; relight(); window.treesReady = 1;
+}
 let NIO = null, niP = null; const wantNik = () => niP ||= palace().catch(e => { niP = null; console.warn('Николаевский дворец остался простым:', e); });
 async function palace() {
   const s = await (await import('./nik.js')).nik({ touch, aniso: Math.min(touch ? 4 : 8, R.capabilities.getMaxAnisotropy()), ao: withAO }); for (const t of s.maps) { R.initTexture(t); await s.rest(); }
   litGlass(s.root); scene.add(s.root); await compile(); settle(s.root); for (const m of scene.children.filter(m => /^nk0/.test(m.name))) { scene.remove(m); LIGHT.drop(m); m.geometry.dispose(); }
   solidAt(11, s.solids, s.door[0], s.door[2], 5); NIO = s; relight(); window.nikReady = 1;
 }
+/* что откуда видно: дома, закрытые другими, не рисуются. Включается, когда всё построено и загружено в видеопамять */
+let SIGHT = null, sight0 = null; const wantSight = async () => { if (!OPT.hide || !full || !TRO) return; try { sight0 = await (await import('./vid.js')).sight({ scene, groups: { seni: SENI, bell: BELLO?.root }, trees: TRO }); } catch (e) { console.info('Рисуется всё подряд:', e.message || e); } };
 let moving = 0;
 /* место у угла казарм: сайт ставит туда модель, которую его владелец положил в models/pushka.glb. Нет файла, площадка остаётся пустой.
    У каждой детали файла своя опора: что над площадкой, стоит на ней, что вокруг, на мостовой. Вещи на месте деревянных рам утоплены в их песок, а низкие рамки из самого файла там убираются.
@@ -436,7 +445,7 @@ function city() {
   const water = new T.Mesh(new T.PlaneGeometry(1800, 118), std({ color: '#5b7380', roughness: .14, metalness: .3, bumpMap: wb, bumpScale: 1.1 })); water.rotation.x = -Math.PI / 2; const wg = new T.Group(); wg.add(water); wg.position.set(WATER.at[0], -23.8, WATER.at[1]); wg.rotation.y = WATER.a; scene.add(wg);
   const spots = treeSpots(), tg = treeGeometry(), tgS = treeGeometry(6, 4), tgY = treeGeometry(7, 5), lt = texture(canvas(128, 128, (x, w, h) => { x.fillStyle = '#6f7f48'; x.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { x.fillStyle = ['#59693a', '#87965a', '#44542c', '#76874c'][i % 4]; x.fillRect(rnd() * w, rnd() * h, 4, 3); } }, 1)), q = new T.Object3D();
   const groves = [], part = (L, G) => { const q = [0, 1].map(k => { const v = L.map(p => p[k]); return [Math.min(...v), Math.max(...v)]; }), k = q[0][1] - q[0][0] > q[1][1] - q[1][0] ? 0 : 1, m = (q[k][0] + q[k][1]) / 2; if (L.length > 9 && q[k][1] - q[k][0] > 45) { part(L.filter(p => p[k] < m), G); part(L.filter(p => p[k] >= m), G); } else if (L.length) groves.push([L, G]); }; spots.forEach((p, i) => { p.no = i; }); part(spots.filter(p => p[2] >= .5), tg); part(spots.filter(p => p[2] < .5), tgY);
-  for (const k of Object.keys(tg)) { const mt = k === 'leaves' ? std({ map: lt, roughness: .9 }) : std({ color: '#5a4634', roughness: .95 }); for (const [L, G] of groves) { const im = new T.InstancedMesh(G[k], mt, L.length); L.forEach((p, i) => { const [x, z, s, a] = p, no = p.no; q.position.set(x, ground(x, z), z); q.rotation.y = a; q.scale.set(s, s * 1.12, s); q.updateMatrix(); im.setMatrixAt(i, q.matrix); if (k === 'leaves') im.setColorAt(i, new T.Color().setHSL(.19 + (no % 7) * .008, .12, .62 + (no % 5) * .05)); }); im.computeBoundingSphere(); im.castShadow = true; im.userData.shade = tgS[k]; scene.add(im); } }
+  for (const k of Object.keys(tg)) { const mt = k === 'leaves' ? std({ map: lt, roughness: .9 }) : std({ color: '#5a4634', roughness: .95 }); for (const [L, G] of groves) { const im = new T.InstancedMesh(G[k], mt, L.length); L.forEach((p, i) => { const [x, z, s, a] = p, no = p.no; q.position.set(x, ground(x, z), z); q.rotation.y = a; q.scale.set(s, s * 1.12, s); q.updateMatrix(); im.setMatrixAt(i, q.matrix); if (k === 'leaves') im.setColorAt(i, new T.Color().setHSL(.19 + (no % 7) * .008, .12, .62 + (no % 5) * .05)); }); im.computeBoundingSphere(); im.castShadow = true; im.userData.shade = tgS[k]; scene.add(im); OLDT.push(im); } }
 }
 
 /* ------------------------------------------------- точки с пояснениями */
@@ -567,7 +576,7 @@ const ink = document.createElement('canvas').getContext('2d');
 function flush() { for (const i of ['topT', 'topS', 'topL']) { const e = $(i); if (e.hidden) continue; const c = getComputedStyle(e); ink.font = `${c.fontWeight} ${parseFloat(c.fontSize) * 16}px ${c.fontFamily}`; e.style.marginLeft = (ink.measureText(e.textContent[0]).actualBoundingBoxLeft / 16 - parseFloat(c.paddingLeft)).toFixed(2) + 'px'; } }
 addEventListener('resize', () => flush()); document.fonts?.ready.then(() => flush());
 const draw = all => {
-  BELLO?.lod(cam.position); const yard = inYard(cam.position.x, cam.position.z, 4) && cam.position.y < 26; if (SPASO) { SPASO.root.visible = yard || mode === 'orbit' || cam.position.y > 30; if (yard !== SPASO.yard) { SPASO.yard = yard; for (const m of SPASO.behind) m.visible = !yard; } }
+  SIGHT?.at(cam.position, mode === 'orbit' || !!fly || !!pilot?.on || zoom < .7); TRO?.tick(cam);   BELLO?.lod(cam.position); const yard = inYard(cam.position.x, cam.position.z, 4) && cam.position.y < 26; if (SPASO) { SPASO.root.visible = yard || mode === 'orbit' || cam.position.y > 30; if (yard !== SPASO.yard) { SPASO.yard = yard; for (const m of SPASO.behind) m.visible = !yard; } }
   const e = cam.matrixWorld.elements, p = cam.position; U.hP.value.set(p.x + e[0] * .35 - e[4] * .4, p.y + e[1] * .35 - e[5] * .4, p.z + e[2] * .35 - e[6] * .4, 13); halo.material.uniforms.pw.value = (full ? 1 : .55) * (1 - .3 * T.MathUtils.smoothstep(now.deg, -4, 1));
   LIGHT.render({ at: mode === 'orbit' ? orb.t : p, all, live: run, night: halo.visible || U.hC.value.w > 0 ? 1 : 0, ao: true, sunC: SKY.u.glow.value, rays: now.deg > -3 && now.deg < 60 ? T.MathUtils.lerp(.8, .17, T.MathUtils.smoothstep(now.deg, 2, 15)) * T.MathUtils.smoothstep(now.deg, -3, 0) : 0, bloom: .035 + .05 * nightK, ui });
 }, gunD = () => Math.hypot(cam.position.x - GUNP[0], cam.position.z - GUNP[1]);
@@ -621,7 +630,7 @@ async function unlock() {
 addEventListener('hashchange', unlock);
 
 /* компьютер: до входа ставится всё, что раньше догружалось на ходу. Если 40 секунд нет ни мегабайта, ни шага, пускаем как есть, остальное встанет по дороге */
-const ROW = [['', wantPost, 1], ['Константин и Елена', wantElena, 3, 'Церковь Константина и Елены'], ['Царь-колокол', wantBell, 5], ['Иван Великий', wantIvan, 4], ['Грановитая палата', wantGran, 4], ['Благовещенский собор', wantBlag, 4], ['Архангельский собор', wantArh, 4], ['Чудов монастырь', wantChud, 5], ['Николаевский дворец', wantNik, 4], ['Крест великого князя', wantKrest, 3], ['Спас на Бору', wantSpas, 3], ['Царь-пушка', () => Promise.all([wantGuard(), wantGun()]), 3], ['', ownPost, 1], ['', () => Promise.all(SOON), 1]];
+const ROW = [['', wantTrees, 3], ['', wantPost, 1], ['Константин и Елена', wantElena, 3, 'Церковь Константина и Елены'], ['Царь-колокол', wantBell, 5], ['Иван Великий', wantIvan, 4], ['Грановитая палата', wantGran, 4], ['Благовещенский собор', wantBlag, 4], ['Архангельский собор', wantArh, 4], ['Чудов монастырь', wantChud, 5], ['Николаевский дворец', wantNik, 4], ['Крест великого князя', wantKrest, 3], ['Спас на Бору', wantSpas, 3], ['Царь-пушка', () => Promise.all([wantGuard(), wantGun()]), 3], ['', ownPost, 1], ['', () => Promise.all(SOON), 1], ['', wantSight, 1]];
 const caption = (o, n) => { const t = $('loadT'); if (t) t.innerHTML = `<span class="o">${o}</span><span class="n">${n}</span>`; };
 async function everything() {
   const total = ROW.reduce((a, q) => a + q[2], 0); let did = 0, end = false;
@@ -630,7 +639,7 @@ async function everything() {
 }
 
 size();
-build().then(async () => { MAP.redraw(); const v = VIEWS[0], q = look(v[1][0], v[1][1] + 1.65, v[1][2], ...v[2]); Object.assign(me, q); place(); if (LOAD.pc) await everything(); LIGHT.into(() => R.compile(scene, cam)); const hid = []; scene.traverse(m => { if (m.isMesh && m.frustumCulled) { m.frustumCulled = false; hid.push(m); } }); draw(true); for (const m of hid) m.frustumCulled = true; { const gl = R.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); } draw(true);   // всё уходит в видеопамять, пока висит заставка, чтобы первый поворот головы не дёргался
+build().then(async () => { MAP.redraw(); const v = VIEWS[0], q = look(v[1][0], v[1][1] + 1.65, v[1][2], ...v[2]); Object.assign(me, q); place(); if (LOAD.pc) await everything(); LIGHT.into(() => R.compile(scene, cam)); const hid = []; scene.traverse(m => { if (m.isMesh && m.frustumCulled) { m.frustumCulled = false; hid.push(m); } }); draw(true); for (const m of hid) m.frustumCulled = true; { const gl = R.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); } SIGHT = sight0; draw(true);   // всё уходит в видеопамять, пока висит заставка, чтобы первый поворот головы не дёргался
   $('load').classList.add('gone'); setTimeout(() => $('load')?.remove(), 700); setTimeout(() => $('hint').classList.add('off'), 14000); requestAnimationFrame(frame);
-  window.view = (p, t, f, n = 14) => { mode = 'test'; cam.fov = f || 60; cam.updateProjectionMatrix(); cam.position.set(...p); cam.lookAt(...t); cam.updateMatrixWorld(); sky.position.copy(cam.position); LIGHT.fresh(); for (let i = 0; i < (full ? n : 1); i++) draw(true); dirty = false; return R.info.render; }; window.dbg = { get ARO() { return ARO; }, wantArh, get CHO() { return CHO; }, wantChud, get NIO() { return NIO; }, wantNik, LIGHT, SKY, U, flow, when, get now() { return now; }, me, map: () => MAP, move, stand, go, setSun, scene, R, cam, marks, setMode, orb, keys, joy, seen, get ratio() { return ratio; }, adapt, who, wantBell, wantSpas, wantElena, wantIvan, wantGran, wantBlag, wantKrest, get KRO() { return KRO; }, wantGun, wantGuard, wantPost, pal, get pilot() { return pilot; } }; window.ready = 1; unlock().catch(() => 0); if (!touch && !LOAD.pc) wantPost().then(wantElena).then(wantBell).then(wantIvan).then(wantGran).then(wantBlag).then(wantArh).then(wantChud).then(wantNik).then(wantKrest).then(wantSpas).then(ownPost).catch(e => console.info('Своя фигура часового не загрузилась:', e.message || e));
+  window.view = (p, t, f, n = 14) => { mode = 'test'; cam.fov = f || 60; cam.updateProjectionMatrix(); cam.position.set(...p); cam.lookAt(...t); cam.updateMatrixWorld(); sky.position.copy(cam.position); LIGHT.fresh(); for (let i = 0; i < (full ? n : 1); i++) draw(true); dirty = false; return R.info.render; }; window.dbg = { get ARO() { return ARO; }, wantArh, get CHO() { return CHO; }, wantChud, get NIO() { return NIO; }, wantNik, wantTrees, get TRO() { return TRO; }, LIGHT, SKY, U, flow, when, get now() { return now; }, get SIGHT() { return SIGHT; }, wantSight: async () => { await wantSight(); SIGHT = sight0; return !!SIGHT; }, me, map: () => MAP, move, stand, go, setSun, scene, R, cam, marks, setMode, orb, keys, joy, seen, get ratio() { return ratio; }, adapt, who, wantBell, wantSpas, wantElena, wantIvan, wantGran, wantBlag, wantKrest, get KRO() { return KRO; }, wantGun, wantGuard, wantPost, pal, get pilot() { return pilot; } }; window.ready = 1; unlock().catch(() => 0); if (!touch && !LOAD.pc) wantTrees().then(wantPost).then(wantElena).then(wantBell).then(wantIvan).then(wantGran).then(wantBlag).then(wantArh).then(wantChud).then(wantNik).then(wantKrest).then(wantSpas).then(ownPost).then(() => Promise.all(SOON)).then(wantSight).then(() => { SIGHT = sight0; dirty = true; }).catch(e => console.info('Своя фигура часового не загрузилась:', e.message || e));
 }).catch(e => { console.error(e); $('loadT').textContent = tr('Не получилось запустить 3D: ') + (e.message || e); });
