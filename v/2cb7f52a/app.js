@@ -6,7 +6,7 @@ import { materials, canvas, texture, speckle, blot, rnd, std, leaf } from './tex
 import { surroundings, treeSpots, treeGeometry, ground, WATER, HILL, FOOT } from './city.js';
 import { solid, solidAt, move, stand, openFoot, moveRound } from './walk.js';
 import { pal, inYard } from './bkd.js';
-import { GUNP, RISE, STAGE, stage, TRAYS, tray, SINK, SAND, GUARDP, GUARDA, POSTS, LAMPS, KRP, krAt, krSolids } from './senat.js';
+import { GUNP, RISE, STAGE, stage, TRAYS, tray, SINK, SAND, GUARDP, GUARDA, POSTS, LAMPS, WLAMP, KRP, krAt, krSolids } from './senat.js';
 import { POSTP, POSTC, postMaterials } from './post.js';
 import { RULERS } from './data.js';
 import { SRC, POINTS, HOME, YARD_NAME, GARDEN, PLACES, LOW } from './facts.js';
@@ -59,7 +59,7 @@ function setAO(g, k) { const n = g.attributes.position.count, a = AO[k] && bytes
 const cloudT = noise(touch ? 256 : 512); U.clT.value = cloudT; const SKY = heaven(cloudT, full), sky = SKY.mesh, ui = new T.Scene(); scene.add(sky); const pm = new T.PMREMGenerator(R); let envT = null, envAt = -1e9;
 const sunL = new T.DirectionalLight('#fff', 4), hemi = new T.HemisphereLight('#cfe0f2', '#8c7f68', .3); scene.add(sunL, hemi, sunL.target);
 /* все огни: восемь фонарей Сенатской площади, красный у пушки, четыре высоких и четыре лампады памятника */
-const FIRE = [...LAMPS.map(p => [...p.slice(0, 2), L.plaza]).map(p => [p[0], p[2] + FLAME[0], p[1], 27, 46, '#ffb163', 1]), [POSTS[0][0], L.plaza + FLAME[0], POSTS[0][1], 26, 44, '#ff8540', 1], ...TALL.map(p => [p[0], p[1] + FLAME[p[3] ? 2 : 1], p[2], 54, 200, '#ffb76e', 3]), ...[[-12.925, 3.66, -12.775], [12.925, 3.66, -12.775], [-12.95, 4.03, 12.95], [12.95, 4.03, 12.95]].map(p => [...p, 24, 25, '#ffc27a', 2]), (p => [p[0], L.plaza + 2.6, p[1], 20, 17, '#ffb45c', 2])(krAt(0, 1.66)), [ARC[0], L.plaza + ARC[1], ARC[2], 50, 85, '#ffe3bd', 3]].map(([x, y, z, R, I, c, kind], k) => ({ x, y, z, R, I, col: new T.Color(c), kind, k: (k * .618) % 1, on: 0 }));
+const FIRE = [...LAMPS.map(p => [...p.slice(0, 2), L.plaza]).map(p => [p[0], p[2] + FLAME[0], p[1], 27, 46, '#ffb163', 1]), [POSTS[0][0], L.plaza + FLAME[0], POSTS[0][1], 26, 44, '#ff8540', 1], ...TALL.map(p => [p[0], p[1] + FLAME[p[3] ? 2 : 1], p[2], 54, 200, '#ffb76e', 3]), ...[[-12.925, 3.66, -12.775], [12.925, 3.66, -12.775], [-12.95, 4.03, 12.95], [12.95, 4.03, 12.95]].map(p => [...p, 24, 25, '#ffc27a', 2]), (p => [p[0], L.plaza + 2.6, p[1], 20, 17, '#ffb45c', 2])(krAt(0, 1.66)), [ARC[0], L.plaza + ARC[1], ARC[2], 50, 85, '#ffe3bd', 3], [WLAMP[0], L.plaza + WLAMP[1], WLAMP[2], 15, 17, '#ffb163', 2]].map(([x, y, z, R, I, c, kind], k) => ({ x, y, z, R, I, col: new T.Color(c), kind, k: (k * .618) % 1, on: 0 }));
 const LIGHT = rig(R, scene, cam, { full, touch, lamps: FIRE }), relight = () => { LIGHT.relight(); dirty = true; }, compile = () => LIGHT.into(() => R.compileAsync?.(scene, cam));
 const every = (o, f) => o.traverse(m => { if (m.isMesh) f(m); }), settle = (o, cast = m => m.castShadow) => every(o, m => { LIGHT.own(m); if (cast(m)) LIGHT.cast(m); });      // новый предмет: участвует в затенении углов и, если нужно, отбрасывает тень
 /* слабое сияние у самого фонаря: рама и стёкла сквозь него видны. Издалека, когда фонарь меньше нескольких точек, на его месте остаётся огонёк */
@@ -183,7 +183,7 @@ let NIO = null, niP = null; const wantNik = () => niP ||= palace().catch(e => { 
 async function palace() {
   const s = await (await import('./nik.js')).nik({ touch, aniso: Math.min(touch ? 4 : 8, R.capabilities.getMaxAnisotropy()), ao: withAO }); for (const t of s.maps) { R.initTexture(t); await s.rest(); }
   litGlass(s.root); scene.add(s.root); await compile(); settle(s.root); for (const m of scene.children.filter(m => /^nk0/.test(m.name))) { scene.remove(m); LIGHT.drop(m); m.geometry.dispose(); }
-  NIO = s; relight(); window.nikReady = 1;
+  solidAt(11, s.solids, s.door[0], s.door[2], 5); NIO = s; relight(); window.nikReady = 1;
 }
 let moving = 0;
 /* место у угла казарм: сайт ставит туда модель, которую его владелец положил в models/pushka.glb. Нет файла, площадка остаётся пустой.
@@ -279,7 +279,7 @@ const PANES = {
   'iv-egl': [90.74, 125.32, -.26704, (s, w, a, b, r) => s > 24 && w > 8 ? .008 : s < 1 && w > 6 && a < 4 ? .05 : r < .58 ? .02 + r * .55 : 9],                                                    // сторожка звонарей и двери горят дольше всех
   'bl-egl': [200.5, 111.3, -.3368, (s, w, a, b, r) => a > 16 || (s > 7.4 && s < 8.4 && a > 9 && a < 10) ? .15 : r < (a < 3 ? .4 : a < 9 ? .78 : .62) ? .03 + r * .40 : 9],
   'bl-eq': [200.5, 111.3, -.3368, () => .17],      // северная паперть освещена вся сразу
-  'nk-egl': [46.5, 188.75, -.24016, (s, w, a, b, r) => a > 16 ? 9 : r < (a < 3 ? .52 : a < 9 ? .74 : .56) ? .03 + r * .44 : 9],      // парадный второй этаж светится гуще
+  'nk-egl': [46.5, 188.75, -.24016, (s, w, a, b, r) => a > 16 ? 9 : a < 3.4 && Math.hypot(s + 31.3, w + 114.5) < 1.4 ? .1 : r < (a < 3 ? .52 : a < 9 ? .74 : .56) ? .03 + r * .44 : 9],      // парадный второй этаж светится гуще
   'ch-egl': [46.5, 188.75, -.24016, (s, w, a, b, r) => a > 14 ? .15 : a > 10.6 && a < 12 && s < 28 ? .17 : r < (a < 3.2 ? .5 : .66) ? .03 + r * .42 : 9],      // служба в церквях, вечер в кельях
   'ar-egl': [145.597, 96.681, -.459, (s, w, a, b, r) => a > 20 ? .15 : r < (a < 4.5 ? .6 : a < 9 ? .78 : .7) ? .03 + r * .40 : 9] };
 function litGlass(root) {
