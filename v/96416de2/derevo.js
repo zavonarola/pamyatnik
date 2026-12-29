@@ -2,6 +2,7 @@
 // Вблизи дерево подробное, дальше листьев меньше и они крупнее; одно переходит в другое постепенно. На телефоне остаются простые деревья из city.js.
 import * as T from './three.module.min.js';
 import { DER } from './derevo-data.js';
+import { OPT } from './opt.js';
 const TAU = Math.PI * 2, bin = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer, rest = () => new Promise(r => setTimeout(r, 0)), sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const KIND = { L: 0, M: 0, Y: 0, B: 1 }, W = [[.92, .92], [.65, 1.30]], HUG = [{2:[[[0.83,0.87,0.76],[0.24,0.87,0.84]],[[0.26,0.82,0.74],[0.19,1.0,0.57]],[[0.16,1.0,0.19],[0.37,1.0,0.67]],[[0.04,0.85,0.14],[0.27,1.0,0.95]]]},{2:[[[0.07,0.69,1.0],[0.11,0.86,1.0]],[[0.06,0.51,0.73],[0.07,0.63,0.72]],[[0.07,1.0,0.95],[0.04,0.88,0.9]],[[0.04,0.98,1.0],[0.11,0.74,0.11]]],3:[[[0.14,0.35,0.95,0.7],[0.12,0.57,1.0,0.98]],[[0.07,0.3,0.75,0.04],[0.15,0.34,0.67,0.58]],[[0.04,0.9,1.0,0.43],[0.09,0.5,1.0,0.79]],[[0.13,0.51,1.0,0.88],[0.17,0.3,0.55,0.08]]]}], RECT = [i => [i % 2 * .5, (i >> 1) * .5, .5, .5], i => [i * .25, 0, .25, 1]];
 export const FAR = { L: [30, 84], M: [27, 76], Y: [34, 95], B: [30, 84] };                                  // с какого расстояния дерево проще
@@ -48,6 +49,19 @@ void leafFade() { float m = lgn( gl_FragCoord.yx + 37. + uMisc.x * 3.77 ); if ( 
 void leafCut( float a, vec2 q ) { vec2 x = dFdx( q ), y = dFdy( q ); float mip = max( 0., .5 * log2( max( dot( x, x ), dot( y, y ) ) + 1e-8 ) ), n = lgn( gl_FragCoord.xy + uMisc.x * 5.588238 ); if ( a < mix( .40, .10 + .72 * n, clamp( mip * .45 - .2, 0., 1. ) ) ) discard; leafFade(); }
 `;
 const VERT = s => { s.vertexShader = 'invariant gl_Position;\nattribute float aF; varying float vF;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvF = aF;'); };
+/* свет на листьях дешевле, вид тот же. Небо считается по вершинам: наклон листвы меняется плавно, по округлости кроны. Проб тени четыре вместо восьми, остальное добирает накопление кадров */
+const SKYV = s => {
+  s.vertexShader = s.vertexShader.replace('void main() {', `varying vec3 vLi; uniform sampler2D envMap; uniform mat3 envMapRotation; uniform float envMapIntensity; uniform vec3 uSun;
+#define ENVMAP_TYPE_CUBE_UV
+#define CUBEUV_TEXEL_WIDTH ( 1. / float( textureSize( envMap, 0 ).x ) )
+#define CUBEUV_TEXEL_HEIGHT ( 1. / float( textureSize( envMap, 0 ).y ) )
+#define CUBEUV_MAX_MIP ( log2( float( textureSize( envMap, 0 ).y ) ) - 2. )
+${T.ShaderChunk.cube_uv_reflection_fragment}
+void main() {`).replace('#include <normal_vertex>', `#include <normal_vertex>
+{ vec3 lfV = normalize( ( viewMatrix * vec4( uSun, 0. ) ).xyz ), nV = normalize( normalize( transformedNormal ) + lfV * .34 ); vLi = textureCubeUV( envMap, envMapRotation * inverseTransformDirection( nV, viewMatrix ), 1. ).rgb * PI * envMapIntensity; }`);
+  const C = T.ShaderChunk.lights_pars_begin, a = C.indexOf('float sunShade('), b = C.indexOf('float cloudShade('), few = C.slice(a, b).replace('sunShade(', 'sunShade4(').replace(/k < 8/g, 'k < 4').replace(/\/ 8\./g, '/ 4.');
+  s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec3 vLi;\nvoid main() {').replace('#include <lights_fragment_maps>', 'iblIrradiance += vLi; radiance += vLi * RECIPROCAL_PI;'); if (a >= 0 && few.includes('k < 4')) s.fragmentShader = s.fragmentShader.replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${few}\n#define sunShade sunShade4\n`);
+};
 const MAIN = (s, t) => { s.fragmentShader = s.fragmentShader.replace('void main() {', t + 'void main() {'); };
 
 /* кто где растёт. На снимках сада с 1890-х годов по 1910-й только лиственные деревья: зимой 1910 года и весной 1904-го ни одного зелёного. Берёзы со светлыми стволами есть на снимке 1895 года, их места здесь условные */
@@ -57,11 +71,12 @@ const kinds = ([x, z, s], i) => s < .5 ? 'Y' + (i % 3 + 1) : BER.some(b => Math.
 export async function derevo({ spots, ground, aniso = 4 }) {
   const load = (u, srgb) => new Promise((ok, no) => new T.TextureLoader().load(new URL(u, import.meta.url).href, t => { if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = aniso; ok(t); }, undefined, no)), wrap = t => { t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
   const [l0, l1, b0, n0, b1, n1] = await Promise.all([load('./der-l.webp', 1), load('./der-b.webp', 1), load('./der-kl.jpg', 1).then(wrap), load('./der-kln.jpg').then(wrap), load('./der-kb.jpg', 1).then(wrap), load('./der-kbn.jpg').then(wrap)]); await rest();
-  const leaf = (map, size, tone) => {
-    const m = new T.MeshStandardMaterial({ map, color: tone, roughness: .82, metalness: 0, side: T.DoubleSide, alphaTest: .30, vertexColors: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), z = new T.MeshBasicMaterial({ map, side: T.DoubleSide, alphaTest: .30, colorWrite: false, fog: false });
+  const leaf = (map, size, tone, exact = OPT.leaf) => {
+    const m = new T.MeshStandardMaterial({ map, color: tone, roughness: .82, metalness: 0, side: T.DoubleSide, alphaTest: .30, vertexColors: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: OPT.leaf ? 0 : -1, polygonOffsetUnits: OPT.leaf ? -4 : -2 }), z = new T.MeshBasicMaterial({ map, side: T.DoubleSide, alphaTest: .30, colorWrite: false, fog: false });
     const cut = `leafCut( diffuseColor.a, vMapUv * vec2( ${size[0]}., ${size[1]}. ) );`;
+    if (exact) { m.depthFunc = T.EqualDepth; m.polygonOffset = false; } m.customProgramCacheKey = () => 'лист' + size + exact + OPT.leaf;      // маска уже отметила передний лист: красится только он, вырезать второй раз не нужно
     m.onBeforeCompile = s => {
-      VERT(s); MAIN(s, CUT); s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', cut).replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 lfS = normalize( ( viewMatrix * vec4( uSun, 0. ) ).xyz ), normal = normalize( normalize( vNormal ) + lfS * .34 ), nonPerturbedNormal = normal;')
+      if (OPT.leaf) SKYV(s); VERT(s); MAIN(s, CUT); s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', exact ? '' : cut).replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 lfS = normalize( ( viewMatrix * vec4( uSun, 0. ) ).xyz ), normal = normalize( normalize( vNormal ) + lfS * .34 ), nonPerturbedNormal = normal;')
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 #if NUM_DIR_LIGHTS > 0
 { reflectedLight.directSpecular *= .12; reflectedLight.indirectSpecular *= .30; reflectedLight.indirectDiffuse *= vec3( 1.06, 1., .78 ); float th = max( 0., dot( - geometryViewDir, lfS ) ); reflectedLight.directDiffuse += directionalLights[ 0 ].color * sunLit * ( .08 + .38 * th * th * th ) * diffuseColor.rgb * vec3( 1.25, 1.15, .35 ) * RECIPROCAL_PI; }      // лист просвечивает, когда солнце за ним
@@ -69,14 +84,14 @@ export async function derevo({ spots, ground, aniso = 4 }) {
     z.onBeforeCompile = s => { VERT(s); MAIN(s, 'uniform vec4 uMisc;\n' + CUT); s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', cut); }; return [m, z];
   };
   const bark = (map, normalMap) => { const m = new T.MeshStandardMaterial({ map, normalMap, roughness: .95, metalness: 0, vertexColors: true }); m.onBeforeCompile = s => { VERT(s); MAIN(s, CUT); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'leafFade();\n#include <map_fragment>'); }; return m; };
-  const LEAF = [leaf(l0, [1024, 1024], new T.Color(.70, .74, .50)), leaf(l1, [2048, 1024], new T.Color(.74, .76, .50))], BARK = [bark(b0, n0), bark(b1, n1)], root = new T.Group(), casts = [], G = {}, list = [], q = new T.Object3D(), c = new T.Color(); root.name = 'деревья';
+  const LA = [[l0, [1024, 1024], new T.Color(.70, .74, .50)], [l1, [1024, 1024], new T.Color(.74, .76, .50)]], LEAF = LA.map(a => leaf(...a)), BARK = [bark(b0, n0), bark(b1, n1)], root = new T.Group(), casts = [], G = {}, list = [], q = new T.Object3D(), c = new T.Color(); root.name = 'деревья';
   /* кто где растёт */
   spots.forEach((p, i) => { const n = kinds(p, i), h = 10.37 * p[2], k = h / DER[n].H, r = v => { const s = Math.sin(i * 12.9898 + v * 78.233) * 43758.5453; return s - Math.floor(s); }; q.position.set(p[0], ground(p[0], p[1]), p[1]); q.rotation.set((r(1) - .5) * .07, p[3] + r(4) * 6, (r(2) - .5) * .07); q.scale.set(k * (.95 + .1 * r(3)), k, k * (.95 + .1 * r(5))); q.updateMatrix(); c.setRGB(.93 + .16 * r(6), .96 + .09 * r(7), .88 + .16 * r(8)); list.push({ n, m: q.matrix.clone(), c: c.clone(), x: p[0], y: q.position.y + h * .52, z: p[1], h, r: Math.max(h * .54, DER[n].R * k * 1.25), old: -1 }); });
   for (const n of new Set(list.map(t => t.n))) {
     const L = list.filter(t => t.n === n), g = G[n] = { L, lod: [] };
     for (let e = 0; e < 3; e++) {
       const lf = leaves(DER[n], n, e), wd = wood(DER[n], n, e), aF = new T.InstancedBufferAttribute(new Float32Array(L.length).fill(1), 1), iM = new T.InstancedBufferAttribute(new Float32Array(L.length * 16), 16), iC = new T.InstancedBufferAttribute(new Float32Array(L.length * 3), 3); for (const a of [aF, iM, iC]) a.setUsage(T.DynamicDrawUsage); lf.setAttribute('aF', aF); wd.setAttribute('aF', aF); const [m, z] = LEAF[KIND[n[0]]];
-      const mk = (g0, mt, o) => { const im = new T.InstancedMesh(g0, mt, L.length); im.instanceMatrix = iM; im.count = 0; im.frustumCulled = false; im.renderOrder = o; root.add(im); return im; }; const a = mk(lf, z, 3), b = mk(lf, m, 4), w = mk(wd, BARK[KIND[n[0]]], 0); b.instanceColor = iC; g.lod.push({ all: [a, b, w], w, aF, iM, iC, n: 0 }); await rest();
+      const mk = (g0, mt, o) => { const im = new T.InstancedMesh(g0, mt, L.length); im.instanceMatrix = iM; im.count = 0; im.frustumCulled = false; im.renderOrder = o; root.add(im); return im; }; const a = mk(lf, z, OPT.leaf ? -5 : 3), b = mk(lf, m, 4), w = mk(wd, BARK[KIND[n[0]]], 0); b.instanceColor = iC; g.lod.push({ all: [a, b, w], w, aF, iM, iC, n: 0 }); await rest();
     }
   }
   /* тень отбрасывает упрощённое дерево: карта тени не зависит от того, где стоит зритель */
@@ -87,11 +102,18 @@ export async function derevo({ spots, ground, aniso = 4 }) {
     for (const n in G) {
       const F = FAR[n[0]], D = G[n].lod; for (const d of D) d.n = 0;
       for (const t of G[n].L) {
-        S.center.set(t.x, t.y, t.z); S.radius = t.r; if (!fr.intersectsSphere(S)) continue; const d = Math.hypot(x - t.x, y - t.y, z - t.z), a = sm(F[0] * .84, F[0] * 1.16, d), b = sm(F[1] * .86, F[1] * 1.14, d), put = (e, f) => { const o = D[e], i = o.n++; t.m.toArray(o.iM.array, i * 16); t.c.toArray(o.iC.array, i * 3); o.aF.array[i] = f; };
+        if (t.hid) continue; S.center.set(t.x, t.y, t.z); S.radius = t.r; if (!fr.intersectsSphere(S)) continue; const d = Math.hypot(x - t.x, y - t.y, z - t.z), a = sm(F[0] * .84, F[0] * 1.16, d), b = sm(F[1] * .86, F[1] * 1.14, d), put = (e, f) => { const o = D[e], i = o.n++; t.m.toArray(o.iM.array, i * 16); t.c.toArray(o.iC.array, i * 3); o.aF.array[i] = f; };
         if (a < 1) put(0, a > 0 ? 1 - a : 1); if (a > 0 && b < 1) put(1, a < 1 ? a - 1 : b > 0 ? 1 - b : 1); if (b > 0) put(2, b < 1 ? b - 1 : 1);
       }
-      for (const d of D) { for (const m of d.all) m.count = d.n; if (d.n) for (const a of [d.aF, d.iM, d.iC]) { a.clearUpdateRanges(); a.addUpdateRange(0, d.n * a.itemSize); a.needsUpdate = true; } }
+      for (const d of D) { for (const m of d.all) m.count = d.n; if (OPT.leaf) { let h = d.n; for (let i = 0; i < d.n; i++) h = (h * 31 + d.iM.array[i * 16 + 12] * 97 + d.iM.array[i * 16 + 14] * 13 + d.aF.array[i] * 1009) % 1e9; if (h === d.h) continue; d.h = h; } if (d.n) for (const a of [d.aF, d.iM, d.iC]) { a.clearUpdateRanges(); a.addUpdateRange(0, d.n * a.itemSize); a.needsUpdate = true; } }
     }
   }
-  return { root, casts, maps: [l0, l1, b0, n0, b1, n1], tick, rest, list, solid: Object.values(G).flatMap(g => g.lod.map(d => d.w)), G };
+  /* совпадает ли глубина маски и окраски до последнего знака, решает видеокарта: проверяется на одном дереве каждого вида. Не совпала, берётся вырезка с запасом */
+  function exact(R, scene) {
+    if (!OPT.leaf) return; const c = new T.PerspectiveCamera(60, 1, .08, 2600), N = 160, t = new T.WebGLRenderTarget(N, N), px = new Uint8Array(N * N * 4), hid = scene.children.filter(o => o !== root && !o.isLight && o.visible), old = R.getRenderTarget(), k0 = new T.Color(), a0 = R.getClearAlpha(), au = R.autoClear; R.getClearColor(k0); hid.forEach(o => { o.visible = false; }); R.setClearColor(0, 1); R.autoClear = true;
+    const all = Object.values(G).flatMap(g => g.lod.map(l => l.all)), shot = () => { R.setRenderTarget(t); R.render(scene, c); R.readRenderTargetPixels(t, 0, 0, N, N, px); let n = 0; for (let i = 3; i < px.length; i += 4) if (px[i] < 128) n++; return n; }, res = [];
+    try { for (const K of [0, 1]) { const q = list.find(e => KIND[e.n[0]] === K); if (!q) continue; c.position.set(q.x + q.h * .8, q.y, q.z + q.h * .2); c.lookAt(q.x, q.y, q.z); first = true; tick(c); for (const a of all) { a[2].visible = false; a[1].visible = false; } for (const l of LEAF) l[1].colorWrite = true; const n0 = shot(); for (const l of LEAF) l[1].colorWrite = false; for (const a of all) a[1].visible = true; const n1 = shot(); res.push([n0, n1]);
+      if (!n0 || n1 < n0 * .985) { const m = leaf(...LA[K], false)[0]; for (const n in G) if (KIND[n[0]] === K) for (const l of G[n].lod) l.all[1].material = m; } } } finally { for (const a of all) a[2].visible = a[1].visible = true; hid.forEach(o => { o.visible = true; }); R.setRenderTarget(old); R.setClearColor(k0, a0); R.autoClear = au; t.dispose(); first = true; } return res;
+  }
+  return { redo: () => { first = true; }, exact, root, casts, maps: [l0, l1, b0, n0, b1, n1], tick, rest, list, solid: Object.values(G).flatMap(g => g.lod.map(d => d.w)), G };
 }

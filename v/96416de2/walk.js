@@ -71,35 +71,39 @@ for (const [x, z, y, r = .32] of [[-1.2, 11.4, 0], [-.35, 11.6, 0], [7.33, 9.07,
 for (const [x, y, z, big] of TALL) C0.push([x, z, big ? .48 : .24, y - .3, y + (big ? 8.2 : 5.4)]); for (const p of [...LAMPS, ...POSTS, ...POSTC]) C0.push([p[0], p[1], p[2] || .16, P - .3, P + 4]); for (const p of FOLK) C0.push([p[0], p[1], .32, P - .3, P + 1.8]); for (const p of TUMBY) C0.push([p[0], p[1], .16, P - .3, P + .78]);
 export const moveRound = (a, b) => { const c = C0.find(c => Math.hypot(c[0] - a[0], c[1] - a[1]) < .01); if (c) { c[0] = b[0]; c[1] = b[1]; } };      // круглая преграда переехала вместе с предметом
 /* плац: решётка по бровке, дома и невидимая граница прогулки; отрезки [ax, az, bx, bz, отступ] */
-export const EDGE = [[-188, 156.5], [-186, 186], [-176, 208], [-121, 226], [-121, 279.6], ...[[-153.3, -236], [-170.4, -243.4], [-157.6, -407.6], [-138.2, -412.7], [-81, -357.2], [-71, -367], [-166.2, -464.4], [-170.6, -459.9], [-181.2, -470.5], [-265.8, -249.2], [-356.9, -240.6], [-369, -229], [-369.5, -207], [-356.5, -199], [-341.2, -187.4], [-337, -194.9], [-322, -195.6], [-202.7, -185], [-204, -162], [-196.6, -154.6], [-196, -133], [-205, -121], [-240, -112], [-257.5, -104.5]].map(p => W2(...p)), [152, 229], [198, 196], [200.5, 138.5], [234.6, 91.6], [222, 87], [206, 81]];
+export const EDGE = [[-188, 156.5], [-186, 186], [-176, 208], [-121, 226], [-121, 279.6], ...[[-153.3, -236], [-170.4, -243.4], [-157.6, -407.6], [-138.2, -412.7], [-81, -357.2], [-71.4, -366.6], [-166.6, -464], [-170.6, -459.9], [-181.2, -470.5], [-265.8, -249.2], [-356.9, -240.6], [-369, -229], [-369.5, -207], [-356.5, -199], [-341.2, -187.4], [-337, -194.9], [-322, -195.6], [-202.7, -185], [-204, -162], [-196.6, -154.6], [-196, -133], [-205, -121], [-240, -112], [-257.5, -104.5]].map(p => W2(...p)), [152, 229], [198, 196], [200.5, 138.5], [234.6, 91.6], [222, 87], [206, 81]];
 let SEG = null;
 function plaza() { SEG = []; const add = (p, m, loop) => { for (let i = 0; i + 1 < p.length + (loop ? 1 : 0); i++) { const a = p[i], b = p[(i + 1) % p.length]; SEG.push([a[0], a[1], b[0], b[1], m]); } }; for (const f of FENCE) add(f, .22); add(EDGE, .1); for (const f of FOOT) if (!f.free) add(f, .34, true); }   // с запасом на цоколи и пилястры, чтобы глаз не попадал внутрь них
+const NEARW = [2.72, 2.8, 2.8, 2.84, 2.8, 2.8, 2.9, 2.45, 2.2, 2.4];      // ближе к оси стены не подойти: полтолщины каждого прясла и ещё чуть-чуть
+const TWR = [[48, -57, 4.5, .45], [-45, -107, 4.75, .6], [127, -16, 5.25, .4], [192, 15, 6.5, .33], [373, 55.5, 4.95, .10], [-155, 14, 6.75, -.28], [-172, 86, 5.35, -.3], [-108, -147.5, 5.25, 0]];      // башни у сада: середина, полширины, поворот
 const seg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return [x - a[0] - dx * t, z - a[1] - dz * t]; };
 
-const out = { x: 0, z: 0 };
+const out = { x: 0, z: 0 }; let far = false;       // far: кто уже за границей прогулки (сел туда из полёта), того назад не перебрасывает
 function resolve(x, z, y0, y1, yf) {               // вытолкнуть из стен; false, если зажало
   let calm = false; for (let k = 0; k < 12 && !calm; k++) {
     let moved = false; const push = (dx, dz, d, m) => { if (d < m - 1e-4 && d > 1e-6) { x += dx / d * (m - d); z += dz / d * (m - d); if (m - d > .002) moved = true; } };
     if (closest(x, z, y0, y1)) { if (hit.d < 1e-6) return false; if (hit.d < R - .001) push(x - hit.x, z - hit.z, hit.d, R); }
     for (const c of C0) { if (yf + 1.6 < c[3] || yf + .35 > c[4]) continue; const dx = x - c[0], dz = z - c[1]; push(dx, dz, Math.hypot(dx, dz), c[2] + R); }
     if (Math.abs(yf - P) < 2.2) { if (!SEG) plaza(); for (const s of SEG) { if (x < Math.min(s[0], s[2]) - 1 || x > Math.max(s[0], s[2]) + 1 || z < Math.min(s[1], s[3]) - 1 || z > Math.max(s[1], s[3]) + 1) continue; const dx = s[2] - s[0], dz = s[3] - s[1], t = Math.max(0, Math.min(1, ((x - s[0]) * dx + (z - s[1]) * dz) / (dx * dx + dz * dz))), ex = x - s[0] - dx * t, ez = z - s[1] - dz * t; push(ex, ez, Math.hypot(ex, ez), s[4] + R); } }
-    if (yf < -3) { for (const b of box) { const u = [x - b[0] + R, b[1] + R - x, z - b[2] + R, b[3] + R - z], i = u.indexOf(Math.min(...u)); if (u[i] > 0) { if (i < 2) x += i ? u[i] : -u[i]; else z += i > 2 ? u[i] : -u[i]; } } for (let i = 0; i + 1 < WALL.length; i++) { const e = seg(x, z, WALL[i], WALL[i + 1]); push(e[0], e[1], Math.hypot(...e), 5); } }
+    if (yf < -3 || far) for (const [a, b, h, q] of TWR) { const X = x - a, Z = z - b; if (Math.abs(X) > 11 || Math.abs(Z) > 11) continue; const c = Math.cos(q), s = Math.sin(q), u = X * c + Z * s, v = Z * c - X * s, m = h + R, du = m - Math.abs(u), dv = m - Math.abs(v); if (du <= 0 || dv <= 0) continue; if (du < dv) push(.5 * Math.sign(u) * c, .5 * Math.sign(u) * s, .5, .5 + du); else push(-.5 * Math.sign(v) * s, .5 * Math.sign(v) * c, .5, .5 + dv); }
+    if (yf < -3) { for (const b of box) { const u = [x - b[0] + R, b[1] + R - x, z - b[2] + R, b[3] + R - z], i = u.indexOf(Math.min(...u)); if (u[i] > 0) { if (i < 2) x += i ? u[i] : -u[i]; else z += i > 2 ? u[i] : -u[i]; } } for (let i = 0; i + 1 < WALL.length; i++) { const e = seg(x, z, WALL[i], WALL[i + 1]); push(e[0], e[1], Math.hypot(...e), NEARW[i] || 3); } }
     if (!moved) calm = true;
   }
   if (!calm) return false;                          // стены толкают навстречу друг другу: сюда не протиснуться
   if (closest(x, z, y0, y1) && hit.d < R - .02) return false;
-  const d = Math.hypot(x, z); if (d > 104 && yf < P - 2.2) { x *= 104 / d; z *= 104 / d; } out.x = x; out.z = z; return true;
+  const d = Math.hypot(x, z); if (d > 104 && !far && yf < P - 2.2) { x *= 104 / d; z *= 104 / d; } out.x = x; out.z = z; return true;
 }
 
 /* --- если всё же зажало: из щели можно выйти туда, где не теснее, а в крайнем случае вернуться на последнее свободное место */
 const room = (x, z, y0, y1) => closest(x, z, y0, y1) ? hit.d : R;
 const tight = s => { for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; if (resolve(s.x + Math.cos(a) * .06, s.z + Math.sin(a) * .06, s.y + STEP, s.y + H, s.y) && Math.hypot(out.x - s.x, out.z - s.z) > .03) return false; } return true; };
 
+const soil = (x, z) => inside(x, z) ? -1e9 : ground(x, z);      // земляной уступ выше шага в сторону не пускает, под землю не пройти
 /* --- шаг: s = { x, y, z, vy, air }, сдвиг за кадр, время кадра, нажат ли прыжок */
 export function move(s, dx, dz, dt, jump) {
-  const l = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(l / .09)), was = s.y; let snap = 0;
+  const l = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(l / .09)), was = s.y, rise = .14 + l * 1.15, g0 = soil(s.x, s.z); let snap = 0; far = Math.hypot(s.x, s.z) > 104.5;      // rise: когда прыгаешь вверх по склону, земля поднимается навстречу
   if (l > 1e-6) for (let i = 0; i < n; i++) {
-    const y0 = s.y + (s.air ? .13 : STEP), y1 = s.y + H, go = (a, b) => { if (resolve(s.x + a, s.z + b, y0, y1, s.y)) { s.x = out.x; s.z = out.z; return true; } const c = room(s.x, s.z, y0, y1); if (c > R - .02 || room(s.x + a, s.z + b, y0, y1) < c) return false; s.x += a; s.z += b; return true; };
+    const y0 = s.y + (s.air ? .13 : STEP), y1 = s.y + H, go = (a, b) => { if (resolve(s.x + a, s.z + b, y0, y1, s.y)) { if (soil(out.x, out.z) > s.y + (s.air ? rise : STEP) && soil(s.x, s.z) <= s.y + STEP) return false; s.x = out.x; s.z = out.z; return true; } const c = room(s.x, s.z, y0, y1); if (c > R - .02 || room(s.x + a, s.z + b, y0, y1) < c) return false; s.x += a; s.z += b; return true; };
     if (!go(dx / n, dz / n) && !go(dx / n, 0) && !go(0, dz / n)) { s.jam = (s.jam || 0) + dt; if (s.jam > .5 && s.safe) { s.jam = 0; if (tight(s)) { Object.assign(s, s.safe, { vy: 0, air: false, dy: 0 }); return true; } } break; } s.jam = 0;
     if (!s.air) { const f = floor(s.x, s.z, s.y + STEP + .01); if (f > s.y - STEP) { snap += f - s.y; s.y = f; } }
   }
@@ -107,12 +111,12 @@ export function move(s, dx, dz, dt, jump) {
   if (s.air) {
     s.vy = Math.max(-30, s.vy - G * dt); let y = s.y + s.vy * dt;
     if (s.vy > 0) { if (resolve(s.x, s.z, y + .13, y + H, y) && Math.hypot(out.x - s.x, out.z - s.z) <= .2) { s.x = out.x; s.z = out.z; } else { const c = room(s.x, s.z, s.y + .13, s.y + H); if (c > R - .02 || room(s.x, s.z, y + .13, y + H) < c) { s.vy = 0; y = s.y; } } }
-    else { const f = floor(s.x, s.z, s.y + .14); if (f >= y) { y = f; s.vy = 0; s.air = false; } else if (resolve(s.x, s.z, y + .13, y + H, y)) { s.x = out.x; s.z = out.z; } else { y = s.y; s.vy = 0; s.air = false; } }          // ниже щель уже тела: стоим на ней, а не проваливаемся
+    else { let f = floor(s.x, s.z, s.y + rise); const g1 = soil(s.x, s.z); if (g1 > f && was >= g0 - .3) f = g1; if (f >= y) { y = f; s.vy = 0; s.air = false; } else if (resolve(s.x, s.z, y + .13, y + H, y)) { s.x = out.x; s.z = out.z; } else { y = s.y; s.vy = 0; s.air = false; } }          // ниже щель уже тела: стоим на ней, а не проваливаемся
     s.y = y; if (s.y < -40) { Object.assign(s, { x: 0, z: 30, y: P, vy: 0, air: false }); }
   }
   if (!s.air && floor(s.x, s.z, s.y + .1) > s.y - .1 && room(s.x, s.z, s.y + .13, s.y + H) > R - .01) s.safe = { x: s.x, y: s.y, z: s.z };
   s.dy = snap; return s.y !== was || l > 1e-6 || s.air;
 }
 export function stand(x, z, y) {                   // встать у точки на высоте около y: { x, y, z } или null
-  const f = floor(x, z, y + STEP); if (f < y - 1) return null; if (!resolve(x, z, f + STEP, f + H, f)) return null; const g = floor(out.x, out.z, f + STEP + .01); return g < f - 1 ? null : { x: out.x, y: g, z: out.z };
+  far = Math.hypot(x, z) > 104.5; const f = floor(x, z, y + STEP); if (f < y - 1) return null; if (!resolve(x, z, f + STEP, f + H, f)) return null; const g = floor(out.x, out.z, f + STEP + .01); return g < f - 1 ? null : { x: out.x, y: g, z: out.z };
 }
