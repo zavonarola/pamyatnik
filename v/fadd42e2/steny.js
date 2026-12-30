@@ -30,10 +30,11 @@ const S = {
 /* уровень боевого хода. От Никольской до Набатной он один, дальше к реке ступенями вниз, как в 1912 году. Вдоль реки ход поднят на 3 м против обмера: сад и набережная на карте лежат выше настоящих, а высота самой стены верная */
 const UP = 10.115, MID = 2.645, LOW = -2.33, KON = -8.55, RIV = -11.7, ARS = -.65, WEST = 1.6, BOR = -9.79;
 /* участки ломаной WALL: номер по таблице, полширины башен в начале и в конце (0: угол без башни, минус: стык встык, насколько стена заходит за угол), куски [от, до, ход, ход в конце лестницы, свой номер]; отрицательное место считается от конца */
-const LINE = [
+const LINE = [      // между двумя кусками прясла от Набатной до Спасской (номера 2 и 1) стоит Царская башня, её низ в bashni.js
   [9, 4.6, 6.1, [[0, 0, RIV]]], [8, 6.1, 0, [[0, 0, RIV]]], [8, 0, 4.9, [[0, 0, RIV]]], [7, 4.9, 4.2, [[0, 0, RIV]]], [6, 4.2, 0, [[0, 0, RIV]]], [6, 0, 4.4, [[0, 0, RIV]]],
-  [5, 4.4, 4.7, [[0, -10.3, RIV], [-10.3, -5.0, RIV, KON], [-5.0, 0, KON]]], [4, 4.7, 6.3, [[0, 0, KON]]],
-  [3, 6.3, 5.0, [[0, -35.4, LOW], [-35.4, -27.3, LOW, MID], [-27.3, 0, MID]]], [2, 5.0, 7.4, [[0, 53.5, UP], [53.5, 0, UP, undefined, 1]]], [19, 7.4, 5.2, [[0, 0, UP]]], [18, 5.2, 7.4, [[0, 0, UP]]],
+  [5, 4.4, 0, [[0, -10.3, RIV], [-10.3, -5.0, RIV, KON], [-5.0, 0, KON]]], [4, 0, 6.3, [[0, 0, KON]]],      // у Беклемишевской стены сходятся углом, башня стоит снаружи
+ 
+  [3, 6.3, 5.0, [[0, -35.4, LOW], [-35.4, -27.3, LOW, MID], [-27.3, 0, MID]]], [2, 5.0, 7.4, [[0, 51.245, UP], [55.755, 0, UP, undefined, 1]]], [19, 7.4, 5.2, [[0, 0, UP]]], [18, 5.2, 7.4, [[0, 0, UP]]],
   [17, 7.4, 9.0, [[0, 0, .95]]], [16, 9.0, 0, [[0, 0, ARS]]], [15, 0, 7.4, [[0, -45.6, ARS], [-45.6, -35.7, ARS, 5.75], [-35.7, 0, 5.75]]], [14, 7.4, -.01, [[0, 0, WEST - .01]]],
   [13, -.18, -.36, [[0, 0, WEST]]], [12, -.01, -2.2, [[0, 0, WEST - .01]]], [11, 1.6, 0, [[0, -6.4, BOR], [-6.4, -3.1, BOR, RIV], [-3.1, 0, RIV]]], [10, 0, 4.6, [[0, 0, RIV]]]
 ];
@@ -80,9 +81,10 @@ export function steny({ WALL, ground, lite = false }) {
     const A = WALL[i], B = WALL[i + 1], L = Math.hypot(B[0] - A[0], B[1] - A[1]), d = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], n = WN[i], miter = j => { const N = WN[j]; return N ? (N[0] * d[0] + N[1] * d[1]) / (1 + N[0] * n[0] + N[1] * n[1]) : 0; };
     const K = Math.max(1, Math.round(L / 85)), heaps = Array.from({ length: K }, () => new Heap()), b = brush(A, d, n, heaps, u => MAX(0, MIN(K - 1, Math.floor(u / L * K)))), pos = (u, t) => [A[0] + d[0] * u + n[0] * t, A[1] + d[1] * u + n[1] * t], gr = (u, t) => ground(...pos(u, t));
     const own = no => { const s = S[no], to = s.T / 2; return { s, no, i, L, b, lite, to, ti: -to, tm: to - s.th, brick: (a, k = 1) => b.paint(s.c.map(v => v * 160 * k), MIN(.96, a)), gO: u => MIN(gr(u, to + 1.3), gr(u, to + 2.6)), gI: u => MIN(gr(u, -to - .3), gr(u, -to - 1.4)) }; };
+    const joint = (j, no, no2) => { const N = WN[j], p = S[no], q = S[no2]; if (!N || !q || p.T === q.T && p.wi === q.wi || !p.wi || !q.wi) return [miter(j), 0]; const c = N[0] * n[0] + N[1] * n[1], e = N[0] * d[0] + N[1] * d[1], at = (x, y) => (y - x * c) / e, a1 = at(-p.T / 2, -q.T / 2), k = (at(p.wi - p.T / 2, q.wi - q.T / 2) - a1) / p.wi; return [k, a1 + k * p.T / 2]; };
     const P = parts.map(([a, z, h, h1, k]) => ({ a: a < 0 ? L + a : a, b: z > 0 ? z : L + z, H: h, H1: h1, no: k || no }));
     P.forEach((p, j) => {
-      const first = j === 0, last = j === P.length - 1; p.ka = first && !ra ? miter(i - 1) : 0; p.kb = last && !rb ? miter(i + 1) : 0;
+      const first = j === 0, last = j === P.length - 1; const J = (on, k) => on && LINE[k] ? joint(k, p.no, LINE[k][0]) : [0, 0], ja = J(first && !ra, i - 1), jb = J(last && !rb, i + 1); p.ka = ja[0]; p.kb = jb[0]; p.a += ja[1]; p.b += jb[1];
       if (first && ra) p.a = ra > 0 ? ra - 1.1 : ra; if (last && rb) p.b = rb > 0 ? L - rb + 1.1 : L - rb; p.ra = first && ra > 0 ? ra : p.a; p.rb = last && rb > 0 ? L - rb : p.b;
       const W = own(p.no); if (p.H1 !== undefined) stair(W, p); else { p.s0 = !first; p.s1 = !last; p.c0 = first && ra < 0 || !first && P[j - 1].no !== p.no; p.c1 = last && rb < 0 || !last && P[j + 1].no !== p.no; span(W, p); }
     });
@@ -128,13 +130,12 @@ function outer(W, strip, H) {
 
 /* ряд зубцов с низкими перилами между ними */
 function zubcy(W, q, uS, uE) {
-  const { s, b, to, tm, brick, lite } = W, H = q.H, lo = q.ka ? MAX(uS(to), uS(tm)) : q.ra, hi = q.kb ? MIN(uE(to), uE(tm)) : q.rb, pit = s.w + s.g, n = MAX(1, Math.round((hi - lo) / pit)), st = (hi - lo) / n, tf = to - .004; let e0 = MIN(uS(to), uS(tm)), cut = null;
-  if (W.i === 9) cut = [50.5, 56.5];      // здесь на стене стоит Царская башня
-  const rail = (u0, u1) => {      // перила между зубцами, сверху белый камень. Под Царской их нет: там её стена с двумя окнами
-    if (!s.hp || u1 - u0 < .02) return; if (cut && u1 > 51.27 && u0 < 55.73) { rail(u0, MIN(u1, 51.26)); rail(MAX(u0, 55.74), u1); return; } const h = H + s.hp, k = .05; brick(s.lo + .08); b.f(u0, u1, H - .05, h - .04, tf, 1); brick(s.li + .14); b.f(u0, u1, H - .05, h - .04, tm, -1, [.78, .9]); b.paint(STONE);
+  const { s, b, to, tm, brick, lite } = W, H = q.H, ts = W.i === 9 ? s.g / 2 : 0, lo = (q.ka ? MAX(uS(to), uS(tm)) : q.ra) - (q.s0 ? ts : 0), hi = (q.kb ? MIN(uE(to), uE(tm)) : q.rb) + (q.s1 ? ts : 0), pit = s.w + s.g, n = MAX(1, Math.round((hi - lo) / pit)), st = (hi - lo) / n, tf = to - .004; let e0 = MIN(uS(to), uS(tm));
+  const rail = (u0, u1) => {      // перила между зубцами, сверху белый камень.
+    if (!s.hp || u1 - u0 < .02) return; const h = H + s.hp, k = .05; brick(s.lo + .08); b.f(u0, u1, H - .05, h - .04, tf, 1); brick(s.li + .14); b.f(u0, u1, H - .05, h - .04, tm, -1, [.78, .9]); b.paint(STONE);
     if (lite) { b.l(u0, u1, tm, tf, h - .04); return; } b.f(u0, u1, h - .06, h, tf + k, 1); b.f(u0, u1, h - .06, h, tm - k, -1); b.l(u0, u1, tm - k, tf + k, h); b.l(u0, u1, tf, tf + k, h - .06, .7, -1); b.l(u0, u1, tm - k, tm, h - .06, .7, -1);
   };
-  if (hi - lo > s.w + .3) for (let k = 0; k < n; k++) { const c = lo + (k + .5) * st; if (cut && c + s.w / 2 > cut[0] && c - s.w / 2 < cut[1]) continue; rail(e0, c - s.w / 2); const m = s.sl.length, S1 = s.every ? [s.sl[k % m]] : s.two ? (k % 2 ? s.sl : [s.sl[0]]) : k % 2 ? [s.sl[(k >> 1) % m]] : []; zubec(W, c, H, S1); e0 = c + s.w / 2; }
+  if (hi - lo > s.w + .3) for (let k = 0; k < n; k++) { const c = lo + (k + .5) * st; rail(e0, c - s.w / 2); const m = s.sl.length, S1 = s.every ? [s.sl[k % m]] : s.two ? (k % 2 ? s.sl : [s.sl[0]]) : k % 2 ? [s.sl[(k >> 1) % m]] : []; zubec(W, c, H, S1); e0 = c + s.w / 2; }
   rail(e0, MAX(uE(to), uE(tm)));
 }
 
@@ -156,8 +157,8 @@ function zubec(W, c, H, slits) {
   brick(W.s.li + .06 + v, k); front(tm, y0, -1, 0, .82); brick(W.s.lo + .04 + v, k);
   if (lite) front(tf, y0, 1, 0, .95); else {
     front(tf, y0, 1, hs, .95); const V = e => [[c + e * h, hs, th], [c, hs, th], [c, no, th], ...arc.slice(1).map(p => [c + e * p[0], p[1], th])]; for (const e of [-1, 1]) b.poly(V(e), [0, 0, 1], .95);
-    const r = [[0, -.12], [.07, -.08], [.07, -.01], [.044, .02]]; for (let i = 0; i < 3; i++) b.poly([[c - h, hs + r[i][1], tf + r[i][0]], [c + h, hs + r[i][1], tf + r[i][0]], [c + h, hs + r[i + 1][1], tf + r[i + 1][0]], [c - h, hs + r[i + 1][1], tf + r[i + 1][0]]], [0, [-1, 0, 1][i], 1], i ? .95 : .7); for (const e of [-1, 1]) b.poly(r.map(p => [c + e * h, hs + p[1], tf + p[0]]), [e, 0, 0], .9, 1);
-    for (const o of SL) { const y = o.y + (o.hi - o.ho) * .4, I = [[-o.wi, o.y], [o.wi, o.y], [o.wi, o.y + o.hi], [0, o.y + o.hi + o.wi], [-o.wi, o.y + o.hi]], O = [[-o.wo, y], [o.wo, y], [o.wo, y + o.ho], [0, y + o.ho + o.wo], [-o.wo, y + o.ho]], N = [[0, 1, 0], [-1, 0, 0], [-1, -1, 0], [1, -1, 0], [1, 0, 0]]; brick(W.s.li, .8 * k); for (let i = 0; i < 5; i++) { const j = (i + 1) % 5; b.poly([[c + I[i][0], I[i][1], tm], [c + I[j][0], I[j][1], tm], [c + O[j][0], O[j][1], tf], [c + O[i][0], O[i][1], tf]], N[i], .5, i % 4 ? 1 : 2); } }
+    const r = [[0, -.12], [.07, -.08], [.07, 0], [.044, 0]]; for (let i = 0; i < 3; i++) b.poly([[c - h, hs + r[i][1], tf + r[i][0]], [c + h, hs + r[i][1], tf + r[i][0]], [c + h, hs + r[i + 1][1], tf + r[i + 1][0]], [c - h, hs + r[i + 1][1], tf + r[i + 1][0]]], [0, [-1, 0, 1][i], 1], i ? .95 : .7); for (const e of [-1, 1]) b.poly([...r.slice(0, 3), [0, 0]].map(p => [c + e * h, hs + p[1], tf + p[0]]), [e, 0, 0], .9, 1);
+    for (const o of SL) { const y = o.y + (o.hi - o.ho) * .4, I = [[-o.wi, o.y], [o.wi, o.y], [o.wi, o.y + o.hi], [0, o.y + o.hi + o.wi], [-o.wi, o.y + o.hi]], O = [[-o.wo, y], [o.wo, y], [o.wo, y + o.ho], [0, y + o.ho + o.wo], [-o.wo, y + o.ho]], N = [[0, 1, 0], [-1, 0, 0], [-1, -1, 0], [1, -1, 0], [1, 0, 0]]; brick(W.s.li, .8 * k); for (let i = 0; i < 5; i++) { const j = (i + 1) % 5; b.poly([[c + I[i][0], I[i][1], tm], [c + I[j][0], I[j][1], tm], [c + O[j][0], O[j][1], tf], [c + O[i][0], O[i][1], tf]], N[i], .5, i ? 1 : 2); } }
   }
   if (lite) { b.paint(HOLE); for (const o of SL) { b.f(c - o.wo * 1.4, c + o.wo * 1.4, o.y, o.y + o.hi, tm - .012, -1); b.f(c - o.wo, c + o.wo, o.y, o.y + o.ho, tf + .012, 1); } }
   brick(W.s.lo + .02 + v, k * .97); const base = s.hp ? H + s.hp - .06 : y0; for (const e of [-1, 1]) { b.e(c + e * h, tm, tf, base, top, e); if (!lite) b.e(c + e * h, tf, th, hs, top, e); }
@@ -168,7 +169,7 @@ function zubec(W, c, H, slits) {
 
 /* глухие арки изнутри, на них лежит ход */
 function arcade(W, q, uS, uE) {
-  const { s, b, ti, brick, gI, lite } = W, [st, hw, dc, D] = s.ar, H = q.H, yT = H - (s.sh ? .20 : .98), R = [0, 0, -1], ring = lite ? 0 : .42, N = lite ? 8 : 12, a = uS(ti), z = uE(ti), free = q.rb - q.ra - 1.4, n = MAX(0, Math.floor((free + st - hw * 2) / st)), c0 = (q.ra + q.rb) / 2 - (n - 1) * st / 2, yc = H - dc, ys = yc - hw, li = s.li, tb = ti + D;
+  const { s, b, ti, brick, gI, lite } = W, [st, hw, dc, D] = s.ar, H = q.H, yT = H - (s.sh ? .20 : .98), R = [0, 0, -1], ring = lite ? 0 : .42, N = lite ? 8 : 12, a = uS(ti), z = uE(ti), A0 = q.ka ? MAX(q.ra, a) : q.ra, B0 = q.kb ? MIN(q.rb, z) : q.rb, free = B0 - A0 - 1.4, n = MAX(0, Math.floor((free + st - hw * 2) / st)), c0 = (A0 + B0) / 2 - (n - 1) * st / 2, yc = H - dc, ys = yc - hw, li = s.li, tb = ti + D;
   const col = (u0, u1, v0, v1) => { if (u1 - u0 < .01) return; const m = MAX(1, Math.ceil((u1 - u0) / 3.7)); for (let k = 0; k < m; k++) { const x0 = u0 + (u1 - u0) * k / m, x1 = u0 + (u1 - u0) * (k + 1) / m; b.f(x0, x1, v0, v1, ti, -1, .94); } }, low = u => MIN(gI(u) - 1.3, ys - .4);
   let u = a; for (let j = 0; j <= n; j++) {
     const c = j < n ? c0 + j * st : 0, r = j < n ? c - hw : z, g = MIN(low(u), low(r)), l2 = j ? u + ring : u, r2 = j < n ? r - ring : z, w = MIN(MAX(gI((u + r) / 2) + 1.3, g + .2), ys - .05); brick(li + (b.r() - .5) * .14, .97); b.f(u, r, g, w, ti, -1, [.72, .92]); col(u, r, w, ys); if (l2 < r2) col(l2, r2, ys, yT); if (j === n) break;
@@ -181,11 +182,11 @@ function arcade(W, q, uS, uE) {
 
 /* пояс ширинок на парапете: квадратные впадины между двумя полочками */
 function panels(W, q, uS, uE, h) {
-  const { s, b, ti, brick, lite } = W, [w, ph, st, dent] = s.sh, H = q.H, y0 = H + (h - ph - (dent ? .16 : 0)) / 2, y1 = y0 + ph, R = [0, 0, -1], a = uS(ti), z = uE(ti), n = Math.floor((q.rb - q.ra - .3) / st), c0 = (q.ra + q.rb) / 2 - (n - 1) * st / 2, dp = .065;
+  const { s, b, ti, brick, lite } = W, [w, ph, st, dent] = s.sh, H = q.H, y0 = H + (h - ph - (dent ? .16 : 0)) / 2, y1 = y0 + ph, R = [0, 0, -1], a = uS(ti), z = uE(ti), A0 = q.ka ? MAX(q.ra, a) : q.ra, B0 = q.kb ? MIN(q.rb, z) : q.rb, n = Math.floor((B0 - A0 - .3) / st), c0 = (A0 + B0) / 2 - (n - 1) * st / 2, dp = .065;
   if (lite) { brick(s.li - .1, .74); for (let k = 0; k < n; k++) { const c = c0 + k * st; b.f(c - w / 2, c + w / 2, y0, y1, ti - .012, -1, .75); } return; }
   const long = (v0, v1, t, ao) => { const m = MAX(1, Math.ceil((z - a) / 6)); for (let k = 0; k < m; k++) b.f(a + (z - a) * k / m, a + (z - a) * (k + 1) / m, v0, v1, t, -1, ao); }; brick(s.li - .04, .9); long(H, H + h, ti + dp, .72); brick(s.li + .06); long(H - .01, y0, ti, .9); long(y1, H + h, ti, .9);
   let u = a; for (let k = 0; k <= n; k++) { const c = c0 + k * st, r = k < n ? c - w / 2 : z; b.f(u, r, y0, y1, ti, -1, .92); if (k < n) { b.e(r, ti, ti + dp, y0, y1, 1, .7); b.e(c + w / 2, ti, ti + dp, y0, y1, -1, .7); b.l(r, c + w / 2, ti, ti + dp, y0, .8); b.l(r, c + w / 2, ti, ti + dp, y1, .5, -1); } u = c + w / 2; }
-  if (dent) { const p = .27, m = Math.floor((q.rb - q.ra) / p), v0 = y1 + .055, v1 = v0 + .11, t = ti - .055; for (let k = 0; k < m; k++) { const c = q.ra + (k + .5) * p, e = .07; b.f(c - e, c + e, v0, v1, t, -1); b.e(c - e, t, ti, v0, v1, -1, .8); b.e(c + e, t, ti, v0, v1, 1, .8); b.l(c - e, c + e, t, ti, v0, .6, -1); b.l(c - e, c + e, t, ti, v1, .9); } }
+  if (dent) { const p = .27, m = Math.floor((B0 - A0) / p), v0 = y1 + .055, v1 = v0 + .11, t = ti - .055; for (let k = 0; k < m; k++) { const c = A0 + (k + .5) * p, e = .07; b.f(c - e, c + e, v0, v1, t, -1); b.e(c - e, t, ti, v0, v1, -1, .8); b.e(c + e, t, ti, v0, v1, 1, .8); b.l(c - e, c + e, t, ti, v0, .6, -1); b.l(c - e, c + e, t, ti, v1, .9); } }
 }
 
 /* лестница между двумя уровнями хода; наружу стенка уступами с бойницами, внутрь парапет: у Беклемишевской наклонный под белым камнем, у Набатной уступами */
