@@ -5,7 +5,7 @@ import { monument, L, Builder, TALL, PED } from './geometry.js';
 import { materials, canvas, texture, speckle, blot, rnd, std, leaf } from './textures.js';
 import { surroundings, treeSpots, treeGeometry, ground, waterGeo, HILL, FOOT, WALL } from './city.js';
 import { steny, brickSkin } from './steny.js';
-import { bashni } from './bashni.js';
+import { bashni, cherep } from './bashni.js'; import { vostok } from './vostok.js';
 import { solid, solidAt, move, stand, openFoot, moveRound } from './walk.js';
 import { pal, inYard } from './bkd.js';
 import { GUNP, RISE, STAGE, stage, TRAYS, tray, SINK, SAND, GUARDP, GUARDA, POSTS, LAMPS, WLAMP, KRP, krAt, krSolids } from './senat.js';
@@ -432,8 +432,8 @@ function city() {
   const flatK = /^(slabM|plinthD|ornStoneRos|winS|clock|script|icon|iconK|fres|lampG|lampR|lampO|lampA|flame)$/;
   for (const [k, g] of Object.entries(S.geos)) { const mt = D[k] || std({ color: C[k] || '#ccc', roughness: .85 }); mt.onBeforeCompile = own[k] || warm; { const q = own[k] ? k === 'winS' || !/^(c|h)/.test(k) ? k : 'wins' : 'warm'; mt.customProgramCacheKey = () => q; } for (const h of pieces(g)) { const m = new T.Mesh(h, mt); m.name = k; m.castShadow = !flatK.test(k); m.matrixAutoUpdate = false; scene.add(m); } }
   { const m = brickSkin({ canvas, texture, lite: touch }); Object.assign(D.cWall, { map: m.map, bumpMap: touch ? null : m.bumpMap, bumpScale: 1.6 }); D.cWall.color.set('#f4e6dd'); for (const g of steny({ WALL, ground, lite: touch })) { const o = new T.Mesh(g, m); o.name = 'sten'; o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; scene.add(o); }
-    const own = {}, mat = k => k === 'b' ? m : D[{ iron: 'iron', gold: 'cGold' }[k] || k] || (own[k] ||= (() => { const q = k === 'tent' ? std({ color: '#a3aea6', roughness: .42, metalness: .1, map: D.tentS.map }) : std({ color: C[k] || '#d6ca9c', roughness: k === 'bead' ? .45 : .85 }); q.onBeforeCompile = warm; q.customProgramCacheKey = () => 'warm'; return q; })());      // Царская и пять башен западной стены
-    for (const [name, k, g] of bashni({ lite: touch })) { const o = new T.Mesh(g, mat(k)); o.name = 'bsh-' + name; o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; scene.add(o); } }      // Кремлёвские стены
+    const own = {}, mat = k => k === 'b' ? m : D[{ iron: 'iron', gold: 'cGold' }[k] || k] || (own[k] ||= (() => { const q = k === 'tent' ? std({ color: '#a3aea6', roughness: .42, metalness: .1, map: cherep({ canvas, texture }) }) : std({ color: C[k] || '#d6ca9c', roughness: k === 'bead' ? .45 : .85 }); q.onBeforeCompile = warm; q.customProgramCacheKey = () => 'warm'; return q; })());      // Царская и пять башен западной стены
+    for (const [name, k, g] of [...bashni({ lite: touch }), ...vostok({ lite: touch })]) { const o = new T.Mesh(g, mat(k)); o.name = 'bsh-' + name; o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; scene.add(o); } }      // Кремлёвские стены
   for (const [pre, set] of Object.entries(S.simple)) for (const [k, g] of Object.entries(set)) { const m = new T.Mesh(g, D[k] || std({ color: C[k] || '#ccc', roughness: .85 })); if (!D[k]) { m.material.onBeforeCompile = warm; m.material.customProgramCacheKey = () => 'warm'; } m.name = pre + k; m.castShadow = !flatK.test(k); m.matrixAutoUpdate = false; scene.add(m); }
   // чугунная ограда Соборной площади: столбы уже в общей сцене, здесь решётка, створки ворот и орлы
   { const own = m => { m.onBeforeCompile = warm; m.customProgramCacheKey = () => 'warm'; return m; }, sculpt = O => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(Float32Array.from(new Int16Array(bytes(O.p).buffer), v => v / O.k), 3)); g.setAttribute('normal', new T.BufferAttribute(new Int8Array(bytes(O.n).buffer), 3, true)); g.setIndex(new T.BufferAttribute(new Uint16Array(bytes(O.i).buffer), 1)); return g; };
