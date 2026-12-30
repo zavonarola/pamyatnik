@@ -7,7 +7,7 @@ const V4 = () => new T.Vector4(), CSN = 4, LPN = 34;
 export const U = {
   csT: { value: null }, csM: { value: new Float32Array(16 * CSN) }, csB: { value: new Float32Array(4 * CSN) }, uCam: { value: new T.Matrix4() }, uMisc: { value: V4() }, uSun: { value: new T.Vector3(0, 1, 0) },
   clT: { value: null }, clO: { value: new T.Vector4(0, .04, 1 / 1500, 700) }, aoT: { value: null }, aoM: { value: new T.Matrix4() }, lgT: { value: null }, lgO: { value: V4() },
-  lpP: { value: new Float32Array(4 * LPN) }, lpC: { value: new Float32Array(4 * LPN) }, lpT: { value: null }, hP: { value: V4() }, hC: { value: V4() }, uWin: { value: 0 }, fgC: { value: new T.Color(0, 0, 0) }
+  lpP: { value: new Float32Array(4 * LPN) }, lpC: { value: new Float32Array(4 * LPN) }, lpT: { value: null }, hP: { value: V4() }, hC: { value: V4() }, uWin: { value: 0 }, uPaint: { value: 0 }, fgC: { value: new T.Color(0, 0, 0) }
 };
 const NOISE = 'float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}';
 
@@ -201,7 +201,7 @@ export function rig(R, scene, cam, { full, touch, lamps }) {
     } else U.aoT.value = one;
     const had = F.n > 1 || F.n === 1 && !F.bare; F.bare = U.aoT.value === one;      // самый первый кадр без затенения в накопление не идёт
     R.setRenderTarget(hdr); R.clear(true, true, false); R.render(scene, cam); P[8] = p8; P[9] = p9; if (OPT.edge && o.ao !== false) edges();
-    const a = F.his[F.k], b = F.his[F.k ^= 1], t = F.mT.uniforms; t.hT.value = a.texture; t.rp.value.copy(F.vp).invert().premultiply(F.prev); t.iS.value.set(F.w, F.h, 1 / F.w, 1 / F.h); t.oS.value.set(F.W, F.H, 1 / F.W, 1 / F.H); t.jt.value.set(jx, jy); const still = !moved && F.n > 1; t.ct.value.set(had ? still ? o.live ? 9 : 30 : 9 : 0, had ? still ? 30 : 4.5 : 0, still && !o.live ? 0 : still ? 1.6 : 1.15, 0); pass(F.mT, b); F.prev.copy(F.vp); F.n++;
+    const a = F.his[F.k], b = F.his[F.k ^= 1], t = F.mT.uniforms; t.hT.value = a.texture; t.rp.value.copy(F.vp).invert().premultiply(F.prev); t.iS.value.set(F.w, F.h, 1 / F.w, 1 / F.h); t.oS.value.set(F.W, F.H, 1 / F.W, 1 / F.H); t.jt.value.set(jx, jy); const still = !moved && F.n > 1, live = o.live || o.soft; t.ct.value.set(had ? still ? live ? 9 : 30 : 9 : 0, had ? still ? 30 : 4.5 : 0, still && !live ? 0 : still ? 1.6 : 1.15, 0); pass(F.mT, b); F.prev.copy(F.vp); F.n++;
     let s = b, sw = F.W, shh = F.H; F.m0.uniforms.t.value = b.texture; F.m0.uniforms.p.value.set(1 / sw, 1 / shh); pass(F.m0, F.down[0]); for (let i = 1; i < 6; i++) { s = F.down[i - 1]; F.mD.uniforms.t.value = s.texture; F.mD.uniforms.p.value.set(1 / s.width, 1 / s.height); pass(F.mD, F.down[i]); }
     s = F.down[5]; for (let i = 4; i >= 0; i--) { const u = F.mU.uniforms; u.t.value = F.down[i].texture; u.b.value = s.texture; u.p.value.set(1 / s.width, 1 / s.height); u.k.value = o.glow ?? .62; pass(F.mU, F.up[i]); s = F.up[i]; }
     let ray = 0; if (o.rays > 0) { sp.copy(U.uSun.value).multiplyScalar(1500).add(cam.position).project(cam); const fw = sp.z < 1 ? Math.max(Math.abs(sp.x), Math.abs(sp.y)) : 9; ray = o.rays * Math.max(0, 1 - Math.max(0, fw - .9) / .7); if (ray > 0) { const u = F.mR.uniforms; u.s.value.set(sp.x * .5 + .5, sp.y * .5 + .5, 1); u.as.value.set(cam.aspect, 1); u.ph.value = fr % 64; pass(F.mR, F.ray[0]); F.mD.uniforms.t.value = F.ray[0].texture; F.mD.uniforms.p.value.set(1 / F.ray[0].width, 1 / F.ray[0].height); pass(F.mD, F.ray[1]); } }

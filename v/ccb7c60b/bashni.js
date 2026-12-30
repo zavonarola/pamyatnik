@@ -234,3 +234,5 @@ export function cherep({ canvas, texture }) {
     const X = w / 8, Y = h / 24, row = Array.from({ length: 24 }, () => Array.from({ length: 8 }, () => [r() * 30 - 15, r()])); x.fillStyle = '#26382d'; x.fillRect(0, 0, w, h);
     for (let j = 26; j >= -3; j--) for (let i = -1; i < 9; i++) { const [v, b] = row[(j + 48) % 24][(i + 8) % 8], c = (i + (j & 1 ? .5 : 0)) * X, y = j * Y, k = b < .08 ? 26 : 0; x.beginPath(); x.moveTo(c - X / 2, y - Y * 2.2); x.lineTo(c + X / 2, y - Y * 2.2); x.lineTo(c + X / 2, y); x.lineTo(c, y + Y); x.lineTo(c - X / 2, y); x.closePath(); x.fillStyle = `rgb(${70 + v + k | 0},${106 + v + k | 0},${83 + v + k | 0})`; x.fill(); x.lineWidth = 2.6; x.strokeStyle = 'rgba(14,24,18,.72)'; x.stroke(); x.beginPath(); x.moveTo(c - X / 2 + 3, y - 1.5); x.lineTo(c, y + Y - 3.4); x.lineTo(c + X / 2 - 3, y - 1.5); x.lineWidth = 1.3; x.strokeStyle = 'rgba(190,214,196,.38)'; x.stroke(); } }, 1)); t.repeat.set(1 / 3, 1 / 3); return t;
 }
+
+export { flat, above, along, archi, round_, lin };
