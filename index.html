@@ -18,12 +18,11 @@ const js=(k,v)=>{if(!able){fetch(B+k).then(r=>r.arrayBuffer()).catch(()=>0).then
 const bin=(k,v,u=B+k,o={})=>{let c=0;L.buf[k]=(async()=>{const r=await fetch(u,{priority:'low',...o});if(!r.ok)throw new Error(r.status);const a=[],t=r.body.getReader();for(;;){const q=await t.read();if(q.done)break;a.push(q.value);const g=Math.min(q.value.length,v-c);c+=g;add(g)}return new Blob(a).arrayBuffer()})().catch(e=>{console.info('не загрузилось заранее:',k,e.message);return null}).finally(()=>add(v-c))};
 const any=(k,v)=>/\.js$/.test(k)?js(k,v):/\.css$/.test(k)?add(v):/\.mp3$/.test(k)?bin(k,v):img(k,v);
 each(S.A,any);if(pc){each(S.C,any);each(S.M,(k,v)=>/\.glb$/.test(k)?bin(k,v,k,{cache:'no-cache'}):js(k,v))}else if(touch)each(S.T,any);document.addEventListener('DOMContentLoaded',()=>{const m=document.getElementById('loadM');if(m)m.hidden=!pc;L.show()})})()</script>
-<meta name="description" content="Трёхмерный Московский Кремль, каким он был до боёв 1917 года: памятник Александру II, Царь-колокол, Царь-пушка, Иван Великий, Грановитая палата с Красным крыльцом, Благовещенский собор, Спас на Бору, церковь Константина и Елены, крест Великого Князя и Архангельский собор. Современная и дореформенная орфография.">
+<meta name="description" content="Трёхмерный Московский Кремль, каким он был до боёв 1917 года: стены и башни, памятник Александру II, Чудов монастырь, Николаевский дворец, Спас на Бору, Грановитая палата с Красным крыльцом, Благовещенский и Архангельский соборы, Иван Великий, церковь Константина и Елены, крест Великого Князя, Царь-колокол и Царь-пушка. Современная и дореформенная орфография, цвет стен на выбор.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Кремль до революции">
-<meta property="og:description" content="Трёхмерный Московский Кремль, каким он был до боёв 1917 года: памятник Александру II, Царь-колокол, Царь-пушка, Иван Великий, Грановитая палата с Красным крыльцом, Благовещенский собор, Спас на Бору, церковь Константина и Елены, крест Великого Князя и Архангельский собор.">
-<meta property="og:url" content="https://zavonarola.github.io/pamyatnik/">
-<meta property="og:image" content="https://zavonarola.github.io/pamyatnik/preview.jpg">
+<meta property="og:description" content="Трёхмерный Московский Кремль, каким он был до боёв 1917 года: стены и башни, памятник Александру II, Чудов монастырь, Николаевский дворец, Спас на Бору, Красное крыльцо, соборы, Иван Великий, Царь-колокол и Царь-пушка.">
+<meta property="og:image" content="https://zavonarola.github.io/pamyatnik/kreml.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="ru_RU">
