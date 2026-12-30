@@ -13,7 +13,7 @@ const inside = (P, x, z) => { let r = false; for (let i = 0, j = P.length - 1; i
 const spasAt = (x, z) => [262.12 - .9605 * x + .2781 * z, 176.72 - .2781 * x - .9605 * z], SPAS = [[-14.4, -9], [-9, -9], [-9, -12.8], [6, -12.8], [8.4, -6], [8.4, 6], [6, 12.8], [-14.4, 12.8]].map(p => spasAt(...p));
 const BASIL = [[-17.6, -8.4], [-17.6, 8.4], [-9.4, 16.8], [8.4, 16.8], [16.6, 8.4], [16.6, -8.4], [8.4, -16.8], [-9.4, -16.8]].map(([e, n]) => [-281 - e * C - n * S, 109 - e * S + n * C]);
 const GAL = [[-15.3, 15.4], [-15.3, -15.1], [15.3, -15.1], [15.3, 15.4], [10.8, 15.4], [10.8, -10.8], [-10.8, -10.8], [-10.8, 15.4]], LOST = /^(nik|chudov|convent|kaz)$/;
-const RING = [[-60, -359], [56, -254], [88, -171], [117, -103], [174, 55], [99, 60], [-5, 74], [-93, 88], [-177, 105], [-335, 177], [-433, 245], [-503, 153], [-490, 99], [-435, -37], [-376, -223], [-310, -384], [-250, -540], [-170, -471]];   // стена от Сенатской башни по часовой стрелке, снято с карты OpenStreetMap
+const RING = [[-60, -359], [56, -254], [88, -171], [117, -103], [174, 55], [99, 60], [-5, 74], [-93, 88], [-164, 101], [-335, 177], [-433, 245], [-503, 153], [-490, 99], [-435, -37], [-376, -223], [-310, -384], [-250, -540], [-170, -471]];   // стена от Сенатской башни по часовой стрелке, снято с карты OpenStreetMap
 const BANK = [[260, 112], [40, 138], [-61, 148], [-192, 172], [-335, 228], [-470, 300]];
 const YARDP = [[0, 2], [1, 2], [1, 3], [0, 3]].map(([a, b]) => pal(YARD[a], YARD[b]));
 // главные места: имя, что с ним стало, снесено ли, вид из списка, где стоит; старые имена в old.js
@@ -23,7 +23,7 @@ const NAMES = [['Большой Кремлёвский', -298, 60, 'дворец
 function paint(x, s, big) {                                              // x: холст, s: точек на метр; земля, вода, стены, дома
   const line = (P, c, w, end) => { x.beginPath(); P.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); if (end) x.closePath(); if (c) { x.strokeStyle = c; x.lineWidth = w; x.stroke(); } }, fill = (P, c, e) => { line(P, 0, 0, 1); x.fillStyle = c; x.fill(); if (e) { x.strokeStyle = e; x.lineWidth = 1.1; x.stroke(); } };
   x.save(); x.lineJoin = 'round'; x.fillStyle = '#e2d7c3'; x.fillRect(0, 0, (U1 - U0) * s, (V1 - V0) * s); x.setTransform(s, 0, 0, s, -U0 * s, -V0 * s);
-  fill([...BANK, ...[...BANK].reverse().map(([u, v]) => [u + 22, v + 100])], '#a3c3cd'); fill(RING, '#f8f2e6'); fill([...RING.slice(1, 10), ...[[330, 130], ...BROW.slice(1, -1)].map(p => toMap(...p))], '#c9d5ae'); line([...RING, RING[0]], '#8a4a36', 6.4); line([...RING, RING[0]], '#d79273', 4);
+  fill([...BANK, ...[...BANK].reverse().map(([u, v]) => [u + 22, v + 100])], '#a3c3cd'); fill(RING, '#f8f2e6'); fill([...RING.slice(1, 10), ...BROW.slice(3, -1).map(p => toMap(...p))], '#c9d5ae'); line([...RING, RING[0]], '#8a4a36', 6.4); line([...RING, RING[0]], '#d79273', 4);
   for (const [u, v] of RING) { x.fillStyle = '#e2ab8c'; x.strokeStyle = '#8a4a36'; x.lineWidth = 1.2; x.beginPath(); x.arc(u, v, 6.6, 0, 7); x.fill(); x.stroke(); }
   x.setTransform(1, 0, 0, 1, 0, 0); x.transform(-C * s, S * s, -S * s, -C * s, -U0 * s, -V0 * s);
   fill(YARDP, '#f8f2e6'); for (const P of FOOT) if (P.tag !== 'spasskaya' && P.tag !== 'tower' && !P.hid) fill(P, LOST.test(P.tag) || P.lost ? '#a5302f' : '#cdbfa6', 'rgba(84,64,44,.6)'); fill(YARDP, '#efe6d5'); fill(SPAS, '#a5302f', 'rgba(84,64,44,.6)'); fill(ELENA, '#a5302f', 'rgba(84,64,44,.6)'); fill(BASIL, '#cdbfa6', 'rgba(84,64,44,.6)');
