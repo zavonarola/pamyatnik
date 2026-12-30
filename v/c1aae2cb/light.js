@@ -1,11 +1,12 @@
 // Свет сайта: тени солнца и луны по всему Кремлю, тени облаков, огни фонарей с тенями, затенение углов, сглаживание по кадрам, свечение и лучи.
 // На компьютере картинка сначала рисуется в память, потом собирается; на телефоне идёт сразу на экран, без последних шагов.
 import * as T from './three.module.min.js';
+import { OPT } from './opt.js';
 const V4 = () => new T.Vector4(), CSN = 4, LPN = 34;
 /* общие для всех материалов числа и карты: один объект на всех, поэтому меняются сразу везде */
 export const U = {
   csT: { value: null }, csM: { value: new Float32Array(16 * CSN) }, csB: { value: new Float32Array(4 * CSN) }, uCam: { value: new T.Matrix4() }, uMisc: { value: V4() }, uSun: { value: new T.Vector3(0, 1, 0) },
-  clT: { value: null }, clO: { value: new T.Vector4(0, .04, 1 / 1500, 700) }, aoT: { value: null }, aoS: { value: new T.Vector2(1, 1) }, lgT: { value: null }, lgO: { value: V4() },
+  clT: { value: null }, clO: { value: new T.Vector4(0, .04, 1 / 1500, 700) }, aoT: { value: null }, aoM: { value: new T.Matrix4() }, lgT: { value: null }, lgO: { value: V4() },
   lpP: { value: new Float32Array(4 * LPN) }, lpC: { value: new Float32Array(4 * LPN) }, lpT: { value: null }, hP: { value: V4() }, hC: { value: V4() }, uWin: { value: 0 }, fgC: { value: new T.Color(0, 0, 0) }
 };
 const NOISE = 'float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}';
@@ -16,7 +17,7 @@ export function patch({ full, touch }) {
   C.lights_pars_begin += `
 #define CSN ${CSN}
 #define LPN ${LPN}
-uniform highp sampler2DShadow csT; uniform mat4 csM[ CSN ]; uniform vec4 csB[ CSN ]; uniform mat4 uCam; uniform vec4 uMisc; uniform vec3 uSun; uniform sampler2D clT; uniform vec4 clO; uniform sampler2D aoT; uniform vec2 aoS;
+uniform highp sampler2DShadow csT; uniform mat4 csM[ CSN ]; uniform vec4 csB[ CSN ]; uniform mat4 uCam; uniform vec4 uMisc; uniform vec3 uSun; uniform sampler2D clT; uniform vec4 clO; uniform sampler2D aoT; uniform mat4 aoM;
 uniform highp sampler2D lgT; uniform vec4 lgO; uniform vec4 lpP[ LPN ]; uniform vec4 lpC[ LPN ]; uniform vec4 hP; uniform vec4 hC;${full ? ' uniform highp sampler2DShadow lpT;' : ''}
 ${NOISE}
 float sunLit = 0.;                                               // сколько солнца дошло до точки: листьям нужно ещё раз, на просвет
@@ -70,7 +71,8 @@ if ( uMisc.y > .001 ) {
   if (a < 0 || b < 0) throw new Error('не тот three.js');
   C.lights_fragment_begin = f.slice(0, f.indexOf('IncidentLight directLight;')) + 'vec3 wpL = ( uCam * vec4( - vViewPosition, 1. ) ).xyz, nwL = inverseTransformDirection( geometryNormal, viewMatrix );\n' + f.slice(f.indexOf('IncidentLight directLight;'), a) + 'getDirectionalLightInfo( directionalLight, directLight );\n{ float nl = dot( geometryNormal, directLight.direction ); sunLit = nl > 0. ? sunShade( wpL, nwL, nl ) * cloudShade( wpL ) : 0.; directLight.color *= sunLit; }\n' + f.slice(a + 'getDirectionalLightInfo( directionalLight, directLight );'.length, e) + lampBody + f.slice(e);
   if (full) {
-    C.lights_fragment_end += '\n{ float sao = texture2D( aoT, gl_FragCoord.xy * aoS ).r; reflectedLight.indirectDiffuse *= sao; reflectedLight.indirectSpecular *= mix( sao, 1., .25 ); reflectedLight.directDiffuse *= mix( 1., sao, .22 ); }\n';
+    C.lights_fragment_end += '\n{ vec4 aoQ = aoM * vec4( wpL, 1. ); float sao = texture2D( aoT, aoQ.xy / aoQ.w * .5 + .5 ).r;      // где эта точка была в кадре, по которому посчитано затенение\n reflectedLight.indirectDiffuse *= sao; reflectedLight.indirectSpecular *= mix( sao, 1., .25 ); reflectedLight.directDiffuse *= mix( 1., sao, .22 ); }\n';
+    C.opaque_fragment += '\n#if defined( USE_ALPHATEST ) && defined( OPAQUE )\nif ( alphaTest > .2 ) gl_FragColor.a = 0.;\n#endif\n';      // листва и решётки помечены: сами не темнеют и других не затеняют
     C.fog_pars_fragment = C.fog_pars_fragment.replace('uniform vec3 fogColor;', 'uniform vec3 fogColor; uniform vec3 fgC;');
     C.fog_fragment = C.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', '#ifdef STANDARD\n\tfloat fgS = max( 0., dot( normalize( - vViewPosition ), ( viewMatrix * vec4( uSun, 0. ) ).xyz ) ); gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor + fgC * ( pow( fgS, 8. ) + .25 * fgS * fgS ), fogFactor );\n#else\n\tgl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );\n#endif');
   }
@@ -132,7 +134,7 @@ export function rig(R, scene, cam, { full, touch, lamps }) {
     const hdr = hf(8, 8, { depthBuffer: true, minFilter: T.NearestFilter, magFilter: T.NearestFilter }); hdr.depthTexture = new T.DepthTexture(8, 8, T.UnsignedIntType);
     const pre = new T.WebGLRenderTarget(4, 4, { minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false }); pre.depthTexture = new T.DepthTexture(4, 4, T.UnsignedIntType);
     const r8 = () => new T.WebGLRenderTarget(4, 4, { format: T.RedFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false, generateMipmaps: false });
-    F = { hdr, pre, ao: [r8(), r8()], his: [hf(8, 8), hf(8, 8)], down: Array.from({ length: 6 }, () => hf(4, 4)), up: Array.from({ length: 5 }, () => hf(4, 4)), ray: [hf(4, 4), hf(4, 4)], n: 0, k: 0, prev: new T.Matrix4(), vp: new T.Matrix4(), W: 8, H: 8, w: 8, h: 8 };
+    F = { hdr, pre, ao: [r8(), r8()], his: [hf(8, 8), hf(8, 8)], down: Array.from({ length: 6 }, () => hf(4, 4)), up: Array.from({ length: 5 }, () => hf(4, 4)), ray: [hf(4, 4), hf(4, 4)], n: 0, k: 0, prev: new T.Matrix4(), vp: new T.Matrix4(), jv: new T.Matrix4(), bare: true, seen: false, W: 8, H: 8, w: 8, h: 8 };
     F.nm = new T.MeshNormalMaterial({ side: T.DoubleSide });
     F.mA = mat(`uniform sampler2D nT,dT;uniform vec4 pj,sz;uniform float ph;varying vec2 v;${NOISE}
       float vz(float d){return pj.z*pj.w/(pj.w-d*(pj.w-pj.z));}vec3 at(ivec2 p){float z=vz(texelFetch(dT,p,0).r);return vec3(((vec2(p)+.5)*sz.zw*2.-1.)/pj.xy*z,-z);}
@@ -141,6 +143,16 @@ export function rig(R, scene, cam, { full, touch, lamps }) {
       float A=clamp(1.-s/12.*2.35,0.,1.);gl_FragColor=vec4(mix(A*A*(3.-2.*A)*.35+A*.65,1.,smoothstep(70.,150.,-P.z)));}`, { nT: pre.texture, dT: pre.depthTexture, pj: V4(), sz: V4(), ph: 0 });
     F.mB = mat(`uniform sampler2D aT,dT;uniform vec4 pj;uniform ivec2 dir;varying vec2 v;float vz(float d){return pj.z*pj.w/(pj.w-d*(pj.w-pj.z));}
       void main(){ivec2 p=ivec2(gl_FragCoord.xy),m=textureSize(aT,0)-1;float z=vz(texelFetch(dT,p,0).r),s=0.,w=0.;for(int i=-2;i<=2;i++){ivec2 q=clamp(p+dir*i,ivec2(0),m);float k=(i==0?.38:abs(i)==1?.24:.10)*max(0.,1.-abs(vz(texelFetch(dT,q,0).r)-z)/(.04*z+.05));s+=texelFetch(aT,q,0).r*k;w+=k;}gl_FragColor=vec4(s/max(w,1e-4));}`, { aT: null, dT: pre.depthTexture, pj: F.mA.uniforms.pj.value, dir: new T.Vector2() });
+    /* то же затенение без второй отрисовки сцены: глубина берётся из готового кадра, наклон поверхности из соседних точек глубины */
+    const VZ = 'float vz(float d){return pj.z*pj.w/(pj.w-d*(pj.w-pj.z));}', lin = new T.WebGLRenderTarget(4, 4, { type: R.extensions.has('EXT_color_buffer_float') ? T.FloatType : T.HalfFloatType, format: T.RedFormat, minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthBuffer: false, generateMipmaps: false }); F.lin = lin;
+    F.mZ = mat(`uniform sampler2D cT,dT;uniform vec4 pj;uniform ivec2 o;varying vec2 v;${VZ}void main(){ivec2 p=min(ivec2(gl_FragCoord.xy)*2+o,textureSize(dT,0)-1);float d=texelFetch(dT,p,0).r;gl_FragColor=vec4((d>=1.?6e4:vz(d))*(texelFetch(cT,p,0).a<.5?-1.:1.));}`, { cT: hdr.texture, dT: hdr.depthTexture, pj: V4(), o: new T.Vector2() });
+    F.mA2 = mat(`uniform sampler2D lT,dT;uniform vec4 pj,sz;uniform ivec2 o;uniform float ph;varying vec2 v;${NOISE}${VZ}
+      vec3 ps(ivec2 f,float z){return vec3(((vec2(f)+.5)*sz.zw*2.-1.)/pj.xy*z,-z);}vec3 fu(ivec2 f){return ps(f,vz(texelFetch(dT,clamp(f,ivec2(0),ivec2(sz.xy)-1),0).r));}
+      void main(){ivec2 p=ivec2(gl_FragCoord.xy),c=p*2+o;float z=texelFetch(lT,p,0).r;gl_FragColor=vec4(1.);if(z<0.||z>150.)return;float R=1.5,rp=R*pj.y*.25*sz.y/z;if(rp<1.6)return;rp=min(rp,sz.y*.11);
+      vec3 P=ps(c,z);int st=z>40.?2:1;vec3 l=P-fu(c-ivec2(st,0)),r=fu(c+ivec2(st,0))-P,d=P-fu(c-ivec2(0,st)),u=fu(c+ivec2(0,st))-P,N=normalize(cross(abs(l.z)<abs(r.z)?l:r,abs(d.z)<abs(u.z)?d:u));
+      float a=ign(gl_FragCoord.xy+ph*5.588238)*6.2831853,n2=ign(gl_FragCoord.yx+31.+ph*2.33),s=0.;ivec2 m=textureSize(lT,0);for(int i=0;i<12;i++){float t=(float(i)+n2)/12.,r=max(1.,t*t*rp),h=a+float(i)*2.3999632;ivec2 q=p+ivec2(vec2(cos(h),sin(h))*r);if(q.x<0||q.y<0||q.x>=m.x||q.y>=m.y)continue;float k=texelFetch(lT,q,0).r;if(k<0.)continue;vec3 w=ps(q*2+o,k)-P;float vv=dot(w,w),vn=dot(w,N)-.012+.0016*P.z,f=max(1.-vv/(R*R),0.);s+=f*max(vn/sqrt(vv+.0004),0.);}
+      float A=clamp(1.-s/12.*2.35,0.,1.);gl_FragColor=vec4(mix(A*A*(3.-2.*A)*.35+A*.65,1.,smoothstep(70.,150.,z)));}`, { lT: lin.texture, dT: hdr.depthTexture, pj: F.mZ.uniforms.pj.value, sz: V4(), o: new T.Vector2(), ph: 0 });
+    F.mB2 = mat(`uniform sampler2D aT,lT;uniform ivec2 dir;varying vec2 v;void main(){ivec2 p=ivec2(gl_FragCoord.xy),m=textureSize(aT,0)-1;float z=texelFetch(lT,p,0).r,s=0.,w=0.;if(z<0.){gl_FragColor=vec4(1.);return;}for(int i=-2;i<=2;i++){ivec2 q=clamp(p+dir*i,ivec2(0),m);float k=(i==0?.38:abs(i)==1?.24:.10)*max(0.,1.-abs(texelFetch(lT,q,0).r-z)/(.04*z+.05));s+=texelFetch(aT,q,0).r*k;w+=k;}gl_FragColor=vec4(s/max(w,1e-4));}`, { aT: null, lT: lin.texture, dir: new T.Vector2() });
     /* сглаживание: каждый кадр чуть сдвинут, новые точки ложатся к накопленным. Картинка собирается в полном разрешении экрана, даже если рисуется мельче */
     F.mT = mat(`uniform sampler2D cT,dT,hT;uniform mat4 rp;uniform vec4 iS,oS,ct;uniform vec2 jt;varying vec2 v;${TM}
       vec4 his(vec2 u){vec2 p=u*oS.xy,c=floor(p-.5)+.5,f=p-c,f2=f*f,f3=f2*f,w0=-.5*f3+f2-.5*f,w1=1.5*f3-2.5*f2+1.,w2=-1.5*f3+2.*f2+.5*f,w3=.5*f3-.5*f2,w12=w1+w2;vec2 a=(c-1.)*oS.zw,b=(c+w2/w12)*oS.zw,d=(c+2.)*oS.zw;
@@ -165,24 +177,31 @@ export function rig(R, scene, cam, { full, touch, lamps }) {
   }
   const own2 = m => { if (m.isMesh && !m.isSkinnedMesh) { const a = [].concat(m.material)[0]; if (!a.transparent && !(a.alphaTest > .2) && !a.isShaderMaterial && a.colorWrite) m.layers.enable(2); } };
   function size(W, H, k) {                                                    // W, H точек экрана, k доля, в которой рисуется сцена
-    if (!full) return; Object.assign(F, { W, H, w: Math.max(8, Math.round(W * k)), h: Math.max(8, Math.round(H * k)) }); const hw = F.w >> 1, hh = F.h >> 1; F.hdr.setSize(F.w, F.h); F.pre.setSize(hw, hh); for (const t of F.ao) t.setSize(hw, hh);
-    if (F.his[0].width !== W || F.his[0].height !== H) { for (const t of F.his) t.setSize(W, H); F.down.forEach((t, i) => t.setSize(Math.max(2, W >> i + 1), Math.max(2, H >> i + 1))); F.up.forEach((t, i) => t.setSize(Math.max(2, W >> i + 1), Math.max(2, H >> i + 1))); for (const t of F.ray) t.setSize(Math.max(2, W >> 2), Math.max(2, H >> 2)); F.n = 0; } U.aoS.value.set(1 / F.w, 1 / F.h);
+    if (!full) return; Object.assign(F, { W, H, w: Math.max(8, Math.round(W * k)), h: Math.max(8, Math.round(H * k)) }); const hw = F.w >> 1, hh = F.h >> 1; F.hdr.setSize(F.w, F.h); if (!OPT.edge) { F.pre.setSize(hw, hh); for (const t of F.ao) t.setSize(hw, hh); }
+    if (F.his[0].width !== W || F.his[0].height !== H) { for (const t of F.his) t.setSize(W, H); F.down.forEach((t, i) => t.setSize(Math.max(2, W >> i + 1), Math.max(2, H >> i + 1))); F.up.forEach((t, i) => t.setSize(Math.max(2, W >> i + 1), Math.max(2, H >> i + 1))); for (const t of F.ray) t.setSize(Math.max(2, W >> 2), Math.max(2, H >> 2)); F.n = 0; }
   }
   let fr = 0; const fresh = () => { if (F) F.n = 0; }, halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
   const sp = new T.Vector3(), last = { p: new T.Vector3(), q: new T.Quaternion(), f: 0 };
+  function edges() {                                                          // затенение углов по глубине готового кадра, пригодится следующему
+    const hw = F.w >> 1, hh = F.h >> 1, ox = fr & 1, oy = fr >> 1 & 1, P = cam.projectionMatrix.elements, z = F.mZ.uniforms, u = F.mA2.uniforms, q = F.mB2.uniforms; if (F.lin.width !== hw || F.lin.height !== hh) for (const t of [F.lin, ...F.ao]) t.setSize(hw, hh);
+    z.pj.value.set(P[0], P[5], cam.near, cam.far); z.o.value.set(ox, oy); pass(F.mZ, F.lin); u.sz.value.set(F.w, F.h, 1 / F.w, 1 / F.h); u.o.value.set(ox, oy); u.ph.value = fr % 64; pass(F.mA2, F.ao[0]); q.aT.value = F.ao[0].texture; q.dir.value.set(1, 0); pass(F.mB2, F.ao[1]); q.aT.value = F.ao[1].texture; q.dir.value.set(0, 1); pass(F.mB2, F.ao[0]);
+    const m = U.aoM.value.copy(F.jv).elements, ax = F.w / (2 * hw), ay = F.h / (2 * hh), cx = ax - 1 + (1 - 2 * ox) / (2 * hw), cy = ay - 1 + (1 - 2 * oy) / (2 * hh); for (let c = 0; c < 16; c += 4) { m[c] = m[c] * ax + m[c + 3] * cx; m[c + 1] = m[c + 1] * ay + m[c + 3] * cy; } F.seen = true;
+  }
   /* один кадр. o: at середина ближних теней, all дорисовать все карты сразу, live время идёт, night 0…1, sunC цвет лучей, rays их сила, ui сцена меток */
   function render(o) {
     const auto = R.autoClear; R.autoClear = false; U.uMisc.value.y = o.night; shadows(o.at, o.all, o.live); if (full && lampDue.length && (o.night > .001 || !o.all)) { const far = n => { const l = lamps[Math.floor(n / 6)]; return Math.hypot(l.x - o.at.x, l.z - o.at.z) + (n % 6) * .01; }; lampDue.sort((a, b) => far(a) - far(b)); for (let i = 0; i < (o.all ? 999 : 1) && lampDue.length; i++) lampShadow(lampDue.shift()); }
     if (!full) { R.setRenderTarget(null); R.autoClear = true; R.render(scene, cam); R.autoClear = false; if (o.ui) R.render(o.ui, cam); R.autoClear = auto; return; }
     fr = (fr + 1) % 4096; const { hdr, pre } = F, P = cam.projectionMatrix.elements, p8 = P[8], p9 = P[9], N = Math.round(8 * (F.W / F.w) ** 2) + 8, jx = halton(fr % N + 1, 2) - .5, jy = halton(fr % N + 1, 3) - .5; U.uMisc.value.x = fr % 64;
-    F.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); const moved = last.p.distanceToSquared(cam.position) > 1e-9 || Math.abs(last.q.dot(cam.quaternion)) < 1 - 1e-10 || last.f !== cam.fov; last.p.copy(cam.position); last.q.copy(cam.quaternion); last.f = cam.fov; if (F.n === 0) F.prev.copy(F.vp);
-    P[8] = p8 - 2 * jx / F.w; P[9] = p9 - 2 * jy / F.h; const lay = cam.layers.mask;
-    if (o.ao !== false) {                                                     // затенение углов: по глубине и нормалям в половинном размере
+    F.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); const moved = last.p.distanceToSquared(cam.position) > 1e-9 || Math.abs(last.q.dot(cam.quaternion)) < 1 - 1e-10 || last.f !== cam.fov; const jump = last.p.distanceToSquared(cam.position) > 400 || Math.abs(last.q.dot(cam.quaternion)) < .92; last.p.copy(cam.position); last.q.copy(cam.quaternion); last.f = cam.fov; if (F.n === 0) F.prev.copy(F.vp);
+    P[8] = p8 - 2 * jx / F.w; P[9] = p9 - 2 * jy / F.h; const lay = cam.layers.mask; F.jv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    if (o.ao !== false && OPT.edge) U.aoT.value = F.seen && !jump ? F.ao[0].texture : one;      // посчитано по прошлому кадру
+    else if (o.ao !== false) {                                                     // затенение углов: по глубине и нормалям в половинном размере
       scene.overrideMaterial = F.nm; cam.layers.set(2); const bg = scene.fog; scene.fog = null; R.setRenderTarget(pre); R.clear(true, true, false); R.render(scene, cam); scene.fog = bg; scene.overrideMaterial = null; cam.layers.mask = lay;
-      const u = F.mA.uniforms; u.pj.value.set(P[0], P[5], cam.near, cam.far); u.sz.value.set(pre.width, pre.height, 1 / pre.width, 1 / pre.height); u.ph.value = fr % 64; pass(F.mA, F.ao[0]); F.mB.uniforms.aT.value = F.ao[0].texture; F.mB.uniforms.dir.value.set(1, 0); pass(F.mB, F.ao[1]); F.mB.uniforms.aT.value = F.ao[1].texture; F.mB.uniforms.dir.value.set(0, 1); pass(F.mB, F.ao[0]); U.aoT.value = F.ao[0].texture;
+      const u = F.mA.uniforms; u.pj.value.set(P[0], P[5], cam.near, cam.far); u.sz.value.set(pre.width, pre.height, 1 / pre.width, 1 / pre.height); u.ph.value = fr % 64; pass(F.mA, F.ao[0]); F.mB.uniforms.aT.value = F.ao[0].texture; F.mB.uniforms.dir.value.set(1, 0); pass(F.mB, F.ao[1]); F.mB.uniforms.aT.value = F.ao[1].texture; F.mB.uniforms.dir.value.set(0, 1); pass(F.mB, F.ao[0]); U.aoT.value = F.ao[0].texture; U.aoM.value.copy(F.jv);
     } else U.aoT.value = one;
-    R.setRenderTarget(hdr); R.clear(true, true, false); R.render(scene, cam); P[8] = p8; P[9] = p9;
-    const a = F.his[F.k], b = F.his[F.k ^= 1], t = F.mT.uniforms; t.hT.value = a.texture; t.rp.value.copy(F.vp).invert().premultiply(F.prev); t.iS.value.set(F.w, F.h, 1 / F.w, 1 / F.h); t.oS.value.set(F.W, F.H, 1 / F.W, 1 / F.H); t.jt.value.set(jx, jy); const still = !moved && F.n > 1; t.ct.value.set(F.n ? still ? o.live ? 9 : 30 : 9 : 0, F.n ? still ? 30 : 4.5 : 0, still && !o.live ? 0 : still ? 1.6 : 1.15, 0); pass(F.mT, b); F.prev.copy(F.vp); F.n++;
+    const had = F.n > 1 || F.n === 1 && !F.bare; F.bare = U.aoT.value === one;      // самый первый кадр без затенения в накопление не идёт
+    R.setRenderTarget(hdr); R.clear(true, true, false); R.render(scene, cam); P[8] = p8; P[9] = p9; if (OPT.edge && o.ao !== false) edges();
+    const a = F.his[F.k], b = F.his[F.k ^= 1], t = F.mT.uniforms; t.hT.value = a.texture; t.rp.value.copy(F.vp).invert().premultiply(F.prev); t.iS.value.set(F.w, F.h, 1 / F.w, 1 / F.h); t.oS.value.set(F.W, F.H, 1 / F.W, 1 / F.H); t.jt.value.set(jx, jy); const still = !moved && F.n > 1; t.ct.value.set(had ? still ? o.live ? 9 : 30 : 9 : 0, had ? still ? 30 : 4.5 : 0, still && !o.live ? 0 : still ? 1.6 : 1.15, 0); pass(F.mT, b); F.prev.copy(F.vp); F.n++;
     let s = b, sw = F.W, shh = F.H; F.m0.uniforms.t.value = b.texture; F.m0.uniforms.p.value.set(1 / sw, 1 / shh); pass(F.m0, F.down[0]); for (let i = 1; i < 6; i++) { s = F.down[i - 1]; F.mD.uniforms.t.value = s.texture; F.mD.uniforms.p.value.set(1 / s.width, 1 / s.height); pass(F.mD, F.down[i]); }
     s = F.down[5]; for (let i = 4; i >= 0; i--) { const u = F.mU.uniforms; u.t.value = F.down[i].texture; u.b.value = s.texture; u.p.value.set(1 / s.width, 1 / s.height); u.k.value = o.glow ?? .62; pass(F.mU, F.up[i]); s = F.up[i]; }
     let ray = 0; if (o.rays > 0) { sp.copy(U.uSun.value).multiplyScalar(1500).add(cam.position).project(cam); const fw = sp.z < 1 ? Math.max(Math.abs(sp.x), Math.abs(sp.y)) : 9; ray = o.rays * Math.max(0, 1 - Math.max(0, fw - .9) / .7); if (ray > 0) { const u = F.mR.uniforms; u.s.value.set(sp.x * .5 + .5, sp.y * .5 + .5, 1); u.as.value.set(cam.aspect, 1); u.ph.value = fr % 64; pass(F.mR, F.ray[0]); F.mD.uniforms.t.value = F.ray[0].texture; F.mD.uniforms.p.value.set(1 / F.ray[0].width, 1 / F.ray[0].height); pass(F.mD, F.ray[1]); } }
