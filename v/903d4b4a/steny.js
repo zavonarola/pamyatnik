@@ -30,10 +30,10 @@ const S = {
 /* уровень боевого хода. От Никольской до Набатной он один, дальше к реке ступенями вниз, как в 1912 году. Вдоль реки ход поднят на 3 м против обмера: сад и набережная на карте лежат выше настоящих, а высота самой стены верная */
 const UP = 10.115, MID = 2.645, LOW = -2.33, KON = -8.55, RIV = -11.7, ARS = -.65, WEST = 1.6, BOR = -9.79;
 /* участки ломаной WALL: номер по таблице, полширины башен в начале и в конце (0: угол без башни, минус: стык встык, насколько стена заходит за угол), куски [от, до, ход, ход в конце лестницы, свой номер]; отрицательное место считается от конца */
-const LINE = [
+const LINE = [      // между двумя кусками прясла от Набатной до Спасской (номера 2 и 1) стоит Царская башня, её низ в bashni.js
   [9, 4.6, 6.1, [[0, 0, RIV]]], [8, 6.1, 0, [[0, 0, RIV]]], [8, 0, 4.9, [[0, 0, RIV]]], [7, 4.9, 4.2, [[0, 0, RIV]]], [6, 4.2, 0, [[0, 0, RIV]]], [6, 0, 4.4, [[0, 0, RIV]]],
   [5, 4.4, 4.7, [[0, -10.3, RIV], [-10.3, -5.0, RIV, KON], [-5.0, 0, KON]]], [4, 4.7, 6.3, [[0, 0, KON]]],
-  [3, 6.3, 5.0, [[0, -35.4, LOW], [-35.4, -27.3, LOW, MID], [-27.3, 0, MID]]], [2, 5.0, 7.4, [[0, 53.5, UP], [53.5, 0, UP, undefined, 1]]], [19, 7.4, 5.2, [[0, 0, UP]]], [18, 5.2, 7.4, [[0, 0, UP]]],
+  [3, 6.3, 5.0, [[0, -35.4, LOW], [-35.4, -27.3, LOW, MID], [-27.3, 0, MID]]], [2, 5.0, 7.4, [[0, 51.245, UP], [55.755, 0, UP, undefined, 1]]], [19, 7.4, 5.2, [[0, 0, UP]]], [18, 5.2, 7.4, [[0, 0, UP]]],
   [17, 7.4, 9.0, [[0, 0, .95]]], [16, 9.0, 0, [[0, 0, ARS]]], [15, 0, 7.4, [[0, -45.6, ARS], [-45.6, -35.7, ARS, 5.75], [-35.7, 0, 5.75]]], [14, 7.4, -.01, [[0, 0, WEST - .01]]],
   [13, -.18, -.36, [[0, 0, WEST]]], [12, -.01, -2.2, [[0, 0, WEST - .01]]], [11, 1.6, 0, [[0, -6.4, BOR], [-6.4, -3.1, BOR, RIV], [-3.1, 0, RIV]]], [10, 0, 4.6, [[0, 0, RIV]]]
 ];
@@ -128,13 +128,12 @@ function outer(W, strip, H) {
 
 /* ряд зубцов с низкими перилами между ними */
 function zubcy(W, q, uS, uE) {
-  const { s, b, to, tm, brick, lite } = W, H = q.H, lo = q.ka ? MAX(uS(to), uS(tm)) : q.ra, hi = q.kb ? MIN(uE(to), uE(tm)) : q.rb, pit = s.w + s.g, n = MAX(1, Math.round((hi - lo) / pit)), st = (hi - lo) / n, tf = to - .004; let e0 = MIN(uS(to), uS(tm)), cut = null;
-  if (W.i === 9) cut = [50.5, 56.5];      // здесь на стене стоит Царская башня
-  const rail = (u0, u1) => {      // перила между зубцами, сверху белый камень
+  const { s, b, to, tm, brick, lite } = W, H = q.H, ts = W.i === 9 ? s.g / 2 : 0, lo = (q.ka ? MAX(uS(to), uS(tm)) : q.ra) - (q.s0 ? ts : 0), hi = (q.kb ? MIN(uE(to), uE(tm)) : q.rb) + (q.s1 ? ts : 0), pit = s.w + s.g, n = MAX(1, Math.round((hi - lo) / pit)), st = (hi - lo) / n, tf = to - .004; let e0 = MIN(uS(to), uS(tm));
+  const rail = (u0, u1) => {      // перила между зубцами, сверху белый камень.
     if (!s.hp || u1 - u0 < .02) return; const h = H + s.hp, k = .05; brick(s.lo + .08); b.f(u0, u1, H - .05, h - .04, tf, 1); brick(s.li + .14); b.f(u0, u1, H - .05, h - .04, tm, -1, [.78, .9]); b.paint(STONE);
     if (lite) { b.l(u0, u1, tm, tf, h - .04); return; } b.f(u0, u1, h - .06, h, tf + k, 1); b.f(u0, u1, h - .06, h, tm - k, -1); b.l(u0, u1, tm - k, tf + k, h); b.l(u0, u1, tf, tf + k, h - .06, .7, -1); b.l(u0, u1, tm - k, tm, h - .06, .7, -1);
   };
-  if (hi - lo > s.w + .3) for (let k = 0; k < n; k++) { const c = lo + (k + .5) * st; if (cut && c + s.w / 2 > cut[0] && c - s.w / 2 < cut[1]) continue; rail(e0, c - s.w / 2); const m = s.sl.length, S1 = s.every ? [s.sl[k % m]] : s.two ? (k % 2 ? s.sl : [s.sl[0]]) : k % 2 ? [s.sl[(k >> 1) % m]] : []; zubec(W, c, H, S1); e0 = c + s.w / 2; }
+  if (hi - lo > s.w + .3) for (let k = 0; k < n; k++) { const c = lo + (k + .5) * st; rail(e0, c - s.w / 2); const m = s.sl.length, S1 = s.every ? [s.sl[k % m]] : s.two ? (k % 2 ? s.sl : [s.sl[0]]) : k % 2 ? [s.sl[(k >> 1) % m]] : []; zubec(W, c, H, S1); e0 = c + s.w / 2; }
   rail(e0, MAX(uE(to), uE(tm)));
 }
 
@@ -156,8 +155,8 @@ function zubec(W, c, H, slits) {
   brick(W.s.li + .06 + v, k); front(tm, y0, -1, 0, .82); brick(W.s.lo + .04 + v, k);
   if (lite) front(tf, y0, 1, 0, .95); else {
     front(tf, y0, 1, hs, .95); const V = e => [[c + e * h, hs, th], [c, hs, th], [c, no, th], ...arc.slice(1).map(p => [c + e * p[0], p[1], th])]; for (const e of [-1, 1]) b.poly(V(e), [0, 0, 1], .95);
-    const r = [[0, -.12], [.07, -.08], [.07, -.01], [.044, .02]]; for (let i = 0; i < 3; i++) b.poly([[c - h, hs + r[i][1], tf + r[i][0]], [c + h, hs + r[i][1], tf + r[i][0]], [c + h, hs + r[i + 1][1], tf + r[i + 1][0]], [c - h, hs + r[i + 1][1], tf + r[i + 1][0]]], [0, [-1, 0, 1][i], 1], i ? .95 : .7); for (const e of [-1, 1]) b.poly(r.map(p => [c + e * h, hs + p[1], tf + p[0]]), [e, 0, 0], .9, 1);
-    for (const o of SL) { const y = o.y + (o.hi - o.ho) * .4, I = [[-o.wi, o.y], [o.wi, o.y], [o.wi, o.y + o.hi], [0, o.y + o.hi + o.wi], [-o.wi, o.y + o.hi]], O = [[-o.wo, y], [o.wo, y], [o.wo, y + o.ho], [0, y + o.ho + o.wo], [-o.wo, y + o.ho]], N = [[0, 1, 0], [-1, 0, 0], [-1, -1, 0], [1, -1, 0], [1, 0, 0]]; brick(W.s.li, .8 * k); for (let i = 0; i < 5; i++) { const j = (i + 1) % 5; b.poly([[c + I[i][0], I[i][1], tm], [c + I[j][0], I[j][1], tm], [c + O[j][0], O[j][1], tf], [c + O[i][0], O[i][1], tf]], N[i], .5, i % 4 ? 1 : 2); } }
+    const r = [[0, -.12], [.07, -.08], [.07, 0], [.044, 0]]; for (let i = 0; i < 3; i++) b.poly([[c - h, hs + r[i][1], tf + r[i][0]], [c + h, hs + r[i][1], tf + r[i][0]], [c + h, hs + r[i + 1][1], tf + r[i + 1][0]], [c - h, hs + r[i + 1][1], tf + r[i + 1][0]]], [0, [-1, 0, 1][i], 1], i ? .95 : .7); for (const e of [-1, 1]) b.poly([...r.slice(0, 3), [0, 0]].map(p => [c + e * h, hs + p[1], tf + p[0]]), [e, 0, 0], .9, 1);
+    for (const o of SL) { const y = o.y + (o.hi - o.ho) * .4, I = [[-o.wi, o.y], [o.wi, o.y], [o.wi, o.y + o.hi], [0, o.y + o.hi + o.wi], [-o.wi, o.y + o.hi]], O = [[-o.wo, y], [o.wo, y], [o.wo, y + o.ho], [0, y + o.ho + o.wo], [-o.wo, y + o.ho]], N = [[0, 1, 0], [-1, 0, 0], [-1, -1, 0], [1, -1, 0], [1, 0, 0]]; brick(W.s.li, .8 * k); for (let i = 0; i < 5; i++) { const j = (i + 1) % 5; b.poly([[c + I[i][0], I[i][1], tm], [c + I[j][0], I[j][1], tm], [c + O[j][0], O[j][1], tf], [c + O[i][0], O[i][1], tf]], N[i], .5, i ? 1 : 2); } }
   }
   if (lite) { b.paint(HOLE); for (const o of SL) { b.f(c - o.wo * 1.4, c + o.wo * 1.4, o.y, o.y + o.hi, tm - .012, -1); b.f(c - o.wo, c + o.wo, o.y, o.y + o.ho, tf + .012, 1); } }
   brick(W.s.lo + .02 + v, k * .97); const base = s.hp ? H + s.hp - .06 : y0; for (const e of [-1, 1]) { b.e(c + e * h, tm, tf, base, top, e); if (!lite) b.e(c + e * h, tf, th, hs, top, e); }

@@ -3,29 +3,29 @@ import { wall, np, bar, arc, fill, archPts, cross8, front, hip, dome } from './k
 
 const TAU = Math.PI * 2, PI = Math.PI, K = 'cWall', W = 'cWhite', D = 'cDark', Q = { seg: 60 }, NS = { top: false, bot: false };
 const poly = (n, x, z, a, r) => Array.from({ length: n }, (_, i) => { const e = a + (i + .5) * TAU / n, k = r / Math.cos(PI / n); return [x + k * Math.cos(e), z + k * Math.sin(e)]; });
-const sides = (n, x, z, a, r, y) => { const P = poly(n, x, z, a, r); return P.map((p, i) => wall(p, P[(i + 1) % n], [x, z], y)); };       // грани башни как стены
+export const sides = (n, x, z, a, r, y) => { const P = poly(n, x, z, a, r); return P.map((p, i) => wall(p, P[(i + 1) % n], [x, z], y)); };       // грани башни как стены
 const lift = (w, h) => ({ ...w, F: (u, v, t) => w.F(u, v + h, t) });
 const glass = (B, w, u, y, P, t) => B.plate('winS', (a, v, q) => w.F(u + a, y + v, q), P, 0, t, { flat: 1, uv: 1 });
-const keel = (r, h) => [[-r, 0], [r, 0], [r, h * .36], [r * .9, h * .55], [r * .62, h * .74], [r * .24, h * .88], [0, h], [-r * .24, h * .88], [-r * .62, h * .74], [-r * .9, h * .55], [-r, h * .36]];
+export const keel = (r, h) => [[-r, 0], [r, 0], [r, h * .36], [r * .9, h * .55], [r * .62, h * .74], [r * .24, h * .88], [0, h], [-r * .24, h * .88], [-r * .62, h * .74], [-r * .9, h * .55], [-r, h * .36]];
 
 /* ------------------------------------------------------- башни стены */
-function opening(B, w, u, y, ww, h, o = {}) {                          // арочный проём с валиком
+export function opening(B, w, u, y, ww, h, o = {}) {                          // арочный проём с валиком
   fill(B, D, w, u, y, archPts(ww, h, 6), .03); arc(B, o.m || K, w, u, y + h - ww / 2, ww / 2, ww / 2 + (o.f || .24), 0, .14, 6); if (o.sill) bar(B, W, w, u - ww / 2 - .2, u + ww / 2 + .2, y - .16, y, .2);
 }
-function dormer(B, w, u, h, s = 1) {                                   // слуховое окошко на шатре
+export function dormer(B, w, u, h, s = 1) {                                   // слуховое окошко на шатре
   const F = (a, v, t) => w.F(u + a * s, h + v * s, t * s); B.plate(K, F, [[-.5, 0], [.5, 0], [.5, .95], [0, 1.5], [-.5, .95]], -1.1, .16); fill(B, D, { ...w, F }, 0, .16, archPts(.5, .85, 5), .19);
   for (const g of [-1, 1]) B.quad('cGreen', F(0, 1.66, .3), F(g * .74, .84, .3), F(g * .74, .84, -1.2), F(0, 1.66, -1.2), [w.r[0] * g * .8, 1, w.r[2] * g * .8], Q);
 }
-function tent(B, m, n, x, z, a, r0, y0, r1, y1, mid = 0) {             // шатёр: свес, грани, валики по рёбрам
+export function tent(B, m, n, x, z, a, r0, y0, r1, y1, mid = 0) {             // шатёр: свес, грани, валики по рёбрам
   np(B, m, x, z, [[r0, y0], [r1, y1]], n, a); np(B, 'cGreen', x, z, [[r0 * .9, y0 - .12], [r0 + .2, y0 - .12], [r0 + .2, y0 + .06], [r0 - .02, y0 + .12]], n, a);
   const V = (r, y, q, k) => [x + r * k * Math.cos(q), y, z + r * k * Math.sin(q)], c = 1 / Math.cos(PI / n); for (let i = 0; i < n; i++) { const q = a + (i + .5) * TAU / n; B.rod('rib', V(r0, y0, q, c), V(r1, y1, q, c), .085, 4); if (mid) { const e = a + i * TAU / n; B.rod('rib', V(r0, y0, e, 1), V(r1, y1, e, 1), .07, 4); } }
 }
-function vane(B, x, y, z, s = 1, a = 0) {                              // золочёный подзор, шар и флюгер
+export function vane(B, x, y, z, s = 1, a = 0) {                              // золочёный подзор, шар и флюгер
   B.lathe('cGold', x, z, [[.40 * s, y - .25], [.26 * s, y + .3 * s], [.10 * s, y + .9 * s], [.22 * s, y + 1.0 * s], [.24 * s, y + 1.2 * s], [.10 * s, y + 1.36 * s], [.03, y + 1.42 * s]], 8, { seg: 9 }); B.rod('cGold', [x, y + 1.3 * s, z], [x, y + 2.7 * s, z], .045, 4);
   const c = Math.cos(a), q = Math.sin(a); B.plate('cGold', (u, v, t) => [x + u * c - t * q, y + 1.85 * s + v, z + u * q + t * c], [[0, 0], [1.0 * s, 0], [.76 * s, .3 * s], [1.0 * s, .6 * s], [0, .6 * s]], -.025, .025);
 }
 /* четырёхгранная башня: низ с навесными бойницами, четверик, усечённый шатёр со слухами, дозорная вышка, малый шатёр */
-function tower4(B, x, z, a, y, o) {
+export function tower4(B, x, z, a, y, o) {
   const { r0, T, rp, r1, h1, ra, rb, ht, r2, h2, rt, h3, n1 = 2, n2 = 2, d1 = 2, d2 = 1, m = 'tentS', v = 1 } = o, hp = 2.1, hb = T - hp;
   np(B, K, x, z, [[r0 * 1.06, y - 4], [r0 * 1.05, y + .6], [r0, y + hb]], 4, a); np(B, W, x, z, [[r0 * 1.05, y + 1.0], [r0 * 1.05 + .10, y + 1.02], [r0 * 1.05 + .10, y + 1.24], [r0 * 1.04, y + 1.26]], 4, a);
   np(B, K, x, z, [[r0 - .1, y + hb], [rp, y + hb], [rp, y + T - .2]], 4, a); np(B, W, x, z, [[rp, y + T - .24], [rp + .12, y + T - .2], [rp + .12, y + T]], 4, a); np(B, 'cQuay', x, z, [[rp + .12, y + T], [r1 - .1, y + T]], 4, a);
@@ -67,12 +67,6 @@ export function kremlinTowers(B) {
     tent(B, 'tentS', 8, x, z, a, 2.7, y + 28.4, 1.5, y + 35.2); for (const w of sides(8, x, z, a, 2.52, y)) dormer(B, w, 0, 29.2, 1.0); for (const w of sides(8, x, z, a, 1.95, y)) dormer(B, w, 0, 32.4, .72);
     np(B, W, x, z, [[1.5, y + 35.1], [1.75, y + 35.2], [1.75, y + 35.4], [1.45, y + 35.45]], 8, a); np(B, K, x, z, [[1.45, y + 35.3], [1.45, y + 39.2]], 8, a); np(B, W, x, z, [[1.45, y + 38.9], [1.7, y + 39.05], [1.7, y + 39.25]], 8, a); for (const w of sides(8, x, z, a, 1.45, y)) opening(B, w, 0, 36.1, .6, 2.1, { f: .12, m: W });
     tent(B, 'tentS', 8, x, z, a, 1.72, y + 39.3, .14, y + 44.4); vane(B, x, y + 44.4, z, .9, .8);
-  }
-  { // Царская: каменный шатёрик на столбах-кубышках прямо на стене
-    const x = -185.8, z = 137.7, a = .261, y = 10.115; np(B, W, x, z, [[2.6, y - 1.2], [3.0, y - .4], [3.0, y], [0, y + .01]], 4, a); const c = Math.cos(a), s = Math.sin(a);
-    for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const X = x + 2.05 * (i * c - j * s), Z = z + 2.05 * (i * s + j * c), L = p => p.map(([r, h]) => [r, y + h]); B.lathe(K, X, Z, L([[.62, 0], [.62, .45], [.42, .6], [.70, 1.3], [.74, 1.75], [.50, 2.35], [.40, 2.6]]), 12, { smooth: 1, seg: 9 }); B.lathe(W, X, Z, L([[.40, 2.5], [.56, 2.6], [.56, 2.85], [.40, 2.95]]), 12, { seg: 9 }); B.lathe(K, X, Z, L([[.40, 2.9], [.44, 3.3], [.60, 3.6], [.60, 3.9]]), 12, { seg: 9 }); np(B, W, X, Z, [[.62, y + 5.0], [.62, y + 5.4], [.10, y + 7.3]], 4, a); B.ball('cGold', X, y + 7.4, Z, .13, 6); }
-    np(B, K, x, z, [[1.4, y + 3.85], [2.7, y + 3.85], [2.7, y + 4.6]], 4, a); np(B, D, x, z, [[0, y + 3.9], [1.7, y + 3.9]], 4, a); np(B, W, x, z, [[2.7, y + 4.5], [2.95, y + 4.65], [2.95, y + 5.0], [1.9, y + 5.1]], 4, a); for (const w of sides(4, x, z, a, 2.72, y)) { arc(B, W, w, 0, 3.0, 1.25, 1.5, -.5, .06, 8); fill(B, W, w, 0, 4.95, [[-1.3, 0], [1.3, 0], [0, 1.25]], .1); }
-    tent(B, 'tentS', 8, x, z, a, 2.05, y + 5.3, .12, y + 11.2); vane(B, x, y + 11.2, z, .8, .3);
   }
 }
 
