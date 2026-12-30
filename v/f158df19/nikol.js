@@ -78,11 +78,3 @@ export function gateTower(B, F4) {                                            //
   fill(B, I, w, 0, 0, [...V.map(([a, b]) => [a - .04, b]), ...V.slice(0, -1).reverse().map(([a, b]) => [.04 - a, b])], .06); for (const g of [-1, 1]) B.rod(I, w.F(g * 2.7, 5.2, D - .05), w.F(g * 2.7, 4.3, .06), .035, 5);
   { const q = w.F(0, 0, D * .5); B.lathe(I, q[0], q[2], [[.17, y + 8.6], [.17, y + 8.95], [.30, y + 9.12], [.33, y + 9.32], [.24, y + 9.55], [.09, y + 9.75], [.02, y + 9.95]], 12, { smooth: 1, seg: 9 }); }
 }
-
-/* --------------------------------- Кремлёвская стена изнутри: глухие арки, карниз, парапет боевого хода */
-export const WTOP = 10.9;                                                      // боевой ход над плацем
-export function innerWall(B, a, b, N) {                                        // a, b: концы по оси стены, N внутрь
-  const O = 1.9, s = p => [p[0] + N[0] * O, p[1] + N[1] * O], w = wall(s(a), s(b), [(a[0] + b[0]) / 2 - N[0] * 20, (a[1] + b[1]) / 2 - N[1] * 20], y), h = w.l / 2, n = Math.floor((w.l - 14) / 9.1), H = Array.from({ length: n }, (_, i) => ({ uc: (i - (n - 1) / 2) * 9.1, y0: 0, hw: 3.25, h: 9.05 })), D = .95, S = 'brkN';
-  face(B, S, w, -h, h, -4, 0); pierced(B, S, w, -h, h, 0, WTOP, H, 16); for (const o of H) { cheeks(B, S, w, o, o, D, 16, false); const v = on(w, -D); blk(B, S, w, o.uc - o.hw, o.uc + o.hw, -.2, .34, -D, -.12, { noSides: 1, bot: false }); face(B, S, v, o.uc - o.hw, o.uc + o.hw, 0, o.h - o.hw); B.patch(S, 16, 1, (e, q) => { const c = PI * e, u = o.uc + o.hw * cos(c), k = o.h - o.hw + o.hw * sin(c) * q; return { p: v.F(u, k, 0), n: w.n, uv: [u, k] }; }); }
-  cornice(B, S, w, [[0, 9.85], [.10, 9.95], [.10, 10.25], [.32, 10.42], [.32, 10.80], [0, 10.92]], 0); face(B, S, w, -h, h, WTOP, 11.65); B.quad(S, w.F(-h, 11.65, 0), w.F(h, 11.65, 0), w.F(h, 11.65, -.45), w.F(-h, 11.65, -.45), [0, 1, 0], Q); face(B, S, { ...w, n: w.n.map(q => -q) }, -h, h, WTOP, 11.65, -.45);
-}
